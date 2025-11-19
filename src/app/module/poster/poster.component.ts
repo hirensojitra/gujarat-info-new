@@ -35,7 +35,15 @@ import { BaseUrlService } from '../../common/services/baseuri.service';
 import { SEOService } from 'src/app/common/services/seo.service';
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { environment } from 'src/environments/environment';
-import { BehaviorSubject, catchError, firstValueFrom, lastValueFrom, of, switchMap, tap } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  firstValueFrom,
+  lastValueFrom,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { TrackService } from 'src/app/common/services/track.service';
 import {
   trigger,
@@ -283,7 +291,8 @@ export class PosterComponent implements OnInit {
           tap((post) => {
             this.postDetailsDefault = post;
             this.isDeleted = post.deleted;
-            this.postStatus = post.deleted ? 'This image has been deleted'
+            this.postStatus = post.deleted
+              ? 'This image has been deleted'
               : !post.published
               ? 'This image is not published'
               : 'loading';
@@ -598,7 +607,7 @@ export class PosterComponent implements OnInit {
                 strokeOpacity,
                 fontSizeAdjust,
                 fontStretch,
-                visibility
+                visibility,
               } = item.text;
               if (text) {
                 const lines = this.textFormat(text);
@@ -727,8 +736,12 @@ export class PosterComponent implements OnInit {
                 'fill-opacity': fillOpacity ? fillOpacity.toString() : '1',
                 stroke: stroke || 'none',
                 'stroke-width': strokeWidth ? strokeWidth.toString() : '0',
-                'stroke-opacity': strokeOpacity ? strokeOpacity.toString() : '1',
-                'font-size-adjust': fontSizeAdjust ? fontSizeAdjust.toString() : '0',
+                'stroke-opacity': strokeOpacity
+                  ? strokeOpacity.toString()
+                  : '1',
+                'font-size-adjust': fontSizeAdjust
+                  ? fontSizeAdjust.toString()
+                  : '0',
                 'font-stretch': fontStretch || 'normal',
                 visibility: visibility || 'visible',
                 'paint-order': 'stroke fill',
@@ -755,9 +768,39 @@ export class PosterComponent implements OnInit {
                   `drop-shadow(${textShadow.offsetX}px ${textShadow.offsetY}px ${textShadow.blur}px ${textShadow.color})` ||
                   'none';
               }
-              Object.entries(textAttributes).forEach(([key, value]) =>
-                this.renderer.setAttribute(t, key, value)
-              );
+              Object.entries(textAttributes).forEach(([key, value]) => {
+                // 1) Skip null / undefined / empty-string values
+                if (value === null || value === undefined || value === '')
+                  return;
+
+                // 2) Fix opacity → SVG requires 0..1
+                if (key === 'opacity') {
+                  const num = parseFloat(String(value));
+                  if (!Number.isFinite(num) || num < 0 || num > 1) {
+                    value = '1';
+                  } else {
+                    value = String(num);
+                  }
+                }
+
+                // 3) Fix invalid textLength → must be a number; skip if empty/invalid
+                if (key === 'textLength') {
+                  const num = Number(value);
+                  if (Number.isNaN(num)) return; // <-- prevents Safari error: Unexpected end of attribute
+                  value = String(num);
+                }
+
+                // 4) Apply
+                try {
+                  this.renderer.setAttribute(t, key, String(value));
+                } catch (err) {
+                  console.warn(
+                    `Skipping invalid SVG attribute: ${key}=${value}`,
+                    err
+                  );
+                }
+              });
+
               Object.entries(textStyles).forEach(([key, value]) =>
                 this.renderer.setStyle(t, key, value)
               );
@@ -1502,7 +1545,7 @@ export class PosterComponent implements OnInit {
     };
   }
   loginWithFacebook(): void {
-    this.facebookSDKLoaded.subscribe(loaded => {
+    this.facebookSDKLoaded.subscribe((loaded) => {
       if (loaded) {
         FB.login(
           (response: any) => {
