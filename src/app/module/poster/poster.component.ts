@@ -712,14 +712,14 @@ export class PosterComponent implements OnInit {
                 y: y.toString(),
                 dx: dx ? dx.toString() : '0',
                 dy: dy ? dy.toString() : '0',
-                'font-size': fs.toString(),
+                'font-size': fs.toString()+'px',
                 fill: color || '#000000',
                 'text-anchor': textAnchor || 'start',
                 'alignment-baseline': alignmentBaseline || 'middle',
                 'dominant-baseline': dominantBaseline || 'auto',
                 'font-family': fontFamily
-                  ? "'" + fontFamily + "', sans-serif"
-                  : "'Hind Vadodara', sans-serif",
+                  ? fontFamily + ", sans-serif"
+                  : "Hind Vadodara, sans-serif",
                 'font-weight': fw || 'normal',
                 'text-decoration': fontStyle.underline ? 'underline' : 'none',
                 'font-style': fontStyle.italic ? 'italic' : 'normal',
