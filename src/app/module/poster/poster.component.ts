@@ -808,12 +808,19 @@ export class PosterComponent implements OnInit {
               this.renderer.setAttribute(t, 'data-id', uniqueId);
               this.renderer.appendChild(svg, t);
               if (rotate || (originX !== undefined && originY !== undefined)) {
-                const bbox = (t as SVGTextElement).getBBox();
-                const width = bbox.width;
-                const height = bbox.height;
+                // iOS Safari: getBBox() can throw if the element is not yet painted
+                let bboxWidth = 0;
+                let bboxHeight = 0;
+                try {
+                  const bbox = (t as SVGTextElement).getBBox();
+                  bboxWidth = bbox.width;
+                  bboxHeight = bbox.height;
+                } catch (e) {
+                  console.warn('getBBox() failed (iOS Safari):', e);
+                }
                 const transformValue = `rotate(${rotate || 0} ${
-                  x + width / 2
-                } ${y + height / 2})`;
+                  x + bboxWidth / 2
+                } ${y + bboxHeight / 2})`;
                 this.renderer.setAttribute(t, 'transform', transformValue);
               }
               if (this.dataset[s] == undefined && item.editable) {
@@ -1252,13 +1259,17 @@ export class PosterComponent implements OnInit {
     if (this.formData.valid) {
       this.dataset.forEach((field) => {
         const index = parseInt(field.index, 10);
+        // iOS fix: always read from the reactive form control directly,
+        // because valueChanges may not fire on every keystroke on iOS virtual keyboard
+        const controlValue = this.formData.get(field.id)?.value ?? field.value;
         if (!isNaN(index) && this.postDetails?.data) {
-          if (field.type === 'text') {
+          if (field.type === 'text' || field.type === 'date') {
             const textData = this.postDetails.data.filter(
               (_, i) => i === index
             )[0]?.text;
             if (textData) {
-              textData.text = field.value;
+              textData.text = controlValue;
+              field.value = controlValue;
               this.canDownload = false;
             }
           } else if (field.type === 'image') {
@@ -1266,7 +1277,8 @@ export class PosterComponent implements OnInit {
               (_, i) => i === index
             )[0]?.image;
             if (imageData) {
-              imageData.imageUrl = field.value;
+              imageData.imageUrl = controlValue;
+              field.value = controlValue;
               this.canDownload = false;
             }
           }
@@ -1416,10 +1428,13 @@ export class PosterComponent implements OnInit {
     const fontFamilies = this.getFontStylesFromSVG(svgElement);
     await this.loadFonts(fontFamilies);
     const svgString = serializer.serializeToString(svgElement);
-    image.src =
-      'data:image/svg+xml;base64,' +
-      btoa(unescape(encodeURIComponent(svgString)));
+    // iOS fix: btoa() on large SVG strings can fail due to memory limits.
+    // Use Blob + createObjectURL instead. Revoke after load to free memory.
+    const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    const svgObjectUrl = URL.createObjectURL(svgBlob);
+    image.src = svgObjectUrl;
     image.onload = async () => {
+      URL.revokeObjectURL(svgObjectUrl); // free memory after load
       context?.drawImage(image, 0, 0);
       const dataURL = canvas.toDataURL('image/png');
       const timestamp = new Date().toISOString().replace(/:/g, '-');
@@ -1428,14 +1443,6 @@ export class PosterComponent implements OnInit {
       link.href = dataURL;
       this.finalImage = dataURL;
       link.download = fileName;
-      link.target = '_top';
-      const textElements = svgElement.querySelectorAll('text');
-      context &&
-        textElements.forEach((text) => {
-          const fontFamily = text.getAttribute('font-family') || 'Arial'; // Default to Arial if font-family is not specified
-          const fontSize = parseFloat(text.getAttribute('font-size') || '16'); // Default font size to 16 if not specified
-          context.font = `${fontSize}px ${fontFamily}`;
-        });
       this.downloaded = true;
       link.target = '_blank'; // Try to open in new tab
       document.body.appendChild(link); // Required for Firefox
@@ -1457,6 +1464,11 @@ export class PosterComponent implements OnInit {
         }
       );
       this.loaderService.hide();
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(svgObjectUrl);
+      this.loaderService.hide();
+      console.error('Failed to load SVG image for capture');
     };
   }
   async facebookPhoto() {
