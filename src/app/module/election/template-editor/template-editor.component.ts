@@ -96,6 +96,7 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
     'તાલુકા પંચાયત', 'ગ્રામ પંચાયત'
   ];
   activeControlIndex!: number;
+  modeSelectModal: any;
   controlSet: ShapeControl[][] = [];
   categories$: Observable<PostCategory[]>;
   subcategories$: Observable<PostSubcategory[]>;
@@ -345,7 +346,7 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
     private route: ActivatedRoute,
     private PS: ElectionPostDetailRestService,
     private fontService: FontService,
-    private router: Router,
+    public router: Router,
     private http: HttpClient,
     private toastService: ToastService,
     private postThumb: PostThumbService,
@@ -1835,8 +1836,29 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
     this.confirmDelete._element.addEventListener('hide.bs.modal', () => {});
     this.confirmDelete._element.addEventListener('show.bs.modal', () => {});
     this.confirmDelete._element.addEventListener('shown.bs.modal', () => {});
-    this.imgParam && this.getPostById(this.imgParam);
-    !this.imgParam && this.initForm();
+
+    this.modeSelectModal = new bootstrap.Modal(
+      document.getElementById('modeSelectModal')!,
+      { focus: true, keyboard: false, static: 'static' }
+    );
+
+    if (this.imgParam) {
+      this.getPostById(this.imgParam);
+    } else {
+      this.initForm();
+      // Use setTimeout to ensure the modal shows after initialization
+      setTimeout(() => {
+          if (this.modeSelectModal) this.modeSelectModal.show();
+      }, 500);
+    }
+  }
+
+  setTemplateMode(mode: 'campaign' | 'supporter') {
+    if (this.postDetailsForm) {
+      this.postDetailsForm.patchValue({ templateType: mode });
+      this.templateType = mode;
+      this.modeSelectModal?.hide();
+    }
   }
   getFormGroup(item: AbstractControl): FormGroup {
 

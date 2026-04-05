@@ -453,17 +453,17 @@ export class PosterComponent implements OnInit {
         // 1) Synchronous Phase: Lock and Replace bound variables
         const boundVariables = [
           'candidate_name', 'candidate_roll', 'candidate_mobile', 'candidate_seat',
-          'party_name', 'org_name', 'org_type',
+          'party_name', 'org_name', 'org_type', 'org_district', 'org_taluka', 'org_village', 'org_city',
           'candidate_photo', 'candidate_photo_left', 'candidate_photo_right', 'party_symbol'
         ];
 
         for (const item of post.data) {
           const controlName = item.text?.controlName || item.image?.controlName;
 
-          if (this.candidate_id && controlName && boundVariables.includes(controlName)) {
+          if (controlName && boundVariables.includes(controlName)) {
             item.editable = false; // Lock immediately
 
-            if (this.candidateData) {
+            if (this.candidate_id && this.candidateData) {
               // Text Replacement
               if (item.text) {
                 switch (controlName) {
@@ -474,6 +474,10 @@ export class PosterComponent implements OnInit {
                   case 'party_name': item.text.text = this.candidateData.political_party?.name || item.text.text; break;
                   case 'org_name': item.text.text = this.candidateData.organization?.name || item.text.text; break;
                   case 'org_type': item.text.text = this.candidateData.organization?.type || item.text.text; break;
+                  case 'org_district': item.text.text = this.candidateData.organization?.district?.name || item.text.text; break;
+                  case 'org_taluka': item.text.text = this.candidateData.organization?.taluka?.name || item.text.text; break;
+                  case 'org_village': item.text.text = this.candidateData.organization?.village?.name || item.text.text; break;
+                  case 'org_city': item.text.text = this.candidateData.organization?.city?.name || item.text.text; break;
                 }
               }
 

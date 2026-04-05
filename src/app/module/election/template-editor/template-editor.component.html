@@ -86,7 +86,7 @@
                                         <input type="number" id="download_counter" class="form-control"
                                             formControlName="download_counter">
                                     </div>
-                                    <div class="form-group col-12 mb-3" [class.d-none]="selectedElement!==-1">
+                                    <div class="form-group col-12 mb-3" [class.d-none]="selectedElement!==-1 || postDetailsForm.get('id')?.value">
                                         <label class="form-label fw-bold">Template Mode</label>
                                         <div class="btn-group w-100" role="group">
                                             <input type="radio" class="btn-check" id="modeCampaign" name="templateType" formControlName="templateType" value="campaign">
@@ -647,15 +647,61 @@
     </form>
 </div>
 
+<div id="modeSelectModal" class="modal fade" tabindex="-1" role="dialog" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content border-0 overflow-hidden rounded-4">
+            <div class="modal-body p-5">
+                <div class="text-center mb-4">
+                    <div class="avatar rounded-circle bg-primary-subtle text-primary p-3 d-inline-flex mb-3">
+                        <i class="fa fa-layer-group fa-3x"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1">New Election Template</h3>
+                    <p class="text-muted small">Choose the purpose of this template.</p>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <button type="button" class="btn btn-outline-primary w-100 text-start p-4 d-flex align-items-center mb-0" (click)="setTemplateMode('campaign')">
+                            <div class="me-3">
+                                <i class="fa fa-bullhorn h2 mb-0"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0 fw-bold">🎯 Campaign Mode</h5>
+                                <p class="mb-0 small text-muted opacity-75">For candidate and organization information posters (Campaign Staff only).</p>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="col-12">
+                        <button type="button" class="btn btn-outline-primary w-100 text-start p-4 d-flex align-items-center mb-0" (click)="setTemplateMode('supporter')">
+                            <div class="me-3">
+                                <i class="fa fa-heart h2 mb-0"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0 fw-bold">🤝 Supporter Mode</h5>
+                                <p class="mb-0 small text-muted opacity-75">For citizen interaction with name, photo, and mobile inputs.</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-center border-0 bg-light-subtle">
+                <button type="button" class="btn btn-link link-secondary text-decoration-none py-2" (click)="router.navigate(['/election/template-editor'])">
+                    <i class="fa fa-close me-1"></i> Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="confirmDelete" class="modal fade" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
-        <div class="modal-content">
+        <div class="modal-content text-start">
             <div class="modal-header">
                 <h5 class="modal-title">Confirm Delete</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p>Are you sure you want to delete?</p>
+                <p>Are you sure you want to delete this template element?</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
