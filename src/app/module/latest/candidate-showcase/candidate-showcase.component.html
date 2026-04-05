@@ -1,0 +1,91 @@
+<!-- Loading State -->
+<div class="h-100 d-flex flex-column align-items-center justify-content-center" *ngIf="loading">
+  <div class="spinner-border text-primary" role="status"></div>
+  <div class="mt-3">Loading Candidate data...</div>
+</div>
+
+<div class="h-100 d-flex flex-column overflow-auto bg-light" *ngIf="!loading && candidate">
+
+  <!-- Main Header & Nav -->
+  <nav class="navbar navbar-light bg-white border-bottom px-3 d-flex justify-content-between">
+    <a routerLink="/latest" class="navbar-brand">
+      <img src="assets/images/svg/logo.svg" alt="PostNew" height="30">
+      <span class="ms-2 fw-bold text-dark">Elections</span>
+    </a>
+  </nav>
+
+  <!-- Candidate Info Banner -->
+  <div class="bg-white border-bottom shadow-sm py-4">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-auto">
+          <!-- Photo -->
+          <div class="rounded-circle overflow-hidden border shadow-sm bg-light" style="width: 100px; height: 100px;">
+            <img *ngIf="candidate.img_front" [src]="backendUrl + candidate.img_front" class="w-100 h-100"
+              style="object-fit: contain;">
+            <i *ngIf="!candidate.img_front" class="fa fa-user fa-3x mt-3 ms-4 text-muted"></i>
+          </div>
+        </div>
+        <div class="col">
+          <h2 class="mb-1 fw-bold">{{ candidate.full_name }}</h2>
+          <h6 class="text-muted d-flex align-items-center gap-2 mb-2">
+            <span *ngIf="candidate.political_party" class="badge text-bg-primary">
+              <i class="fa fa-flag me-1"></i> {{ candidate.political_party.name }}
+            </span>
+            <span *ngIf="candidate.seat_name"><i class="fa fa-map-marker me-1"></i> {{ candidate.seat_name }}</span>
+          </h6>
+          <p class="mb-0 text-muted small" *ngIf="candidate.organization">
+            <strong>Organization:</strong> {{ candidate.organization.name }} ({{ candidate.organization.type }})
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Masonry Grid for Templates -->
+  <div class="flex-grow-1 p-3">
+    <div class="container">
+      <h4 class="mb-4">Assigned Posters</h4>
+
+      <div *ngIf="templates.length === 0" class="text-center py-5 text-muted">
+        <i class="fa fa-image fa-3x mb-3 d-block opacity-25"></i>
+        <p>No posters assigned to this candidate's organization.</p>
+      </div>
+
+      <div class="row g-3" #masonryGrid data-masonry='{"percentPosition": true}' *ngIf="templates.length > 0">
+        <ng-container *ngFor="let tpl of templates">
+          <div class="col-lg-3 col-md-4 col-sm-6 col-12 masonry-box">
+            <a class="text-decoration-none d-block" [routerLink]="getPosterLink(tpl).split('?')[0]"
+              [queryParams]="{ candidate_id: candidate.id, mode: tpl.role }" target="_blank">
+              <div class="card p-3 rounded-4 border-0 shadow-sm card-hover">
+                <img [src]="getThumbnail(tpl)" alt="Template Thumbnail"
+                  class="w-100 img-fluid d-block card-img-top rounded-3 shadow-sm border"
+                  (load)="masonryInstance?.layout()">
+                <div class="card-body px-0 pb-0 mt-3 pt-0">
+                  <h6 class="card-title text-dark fw-bold text-truncate mb-1">{{ tpl.label || 'Poster Template' }}</h6>
+                  <p class="card-text text-muted small mb-0 w-100">
+                    <span class="badge" [ngClass]="tpl.role === 'campaigner' ? 'bg-success' : 'bg-info'">
+                      {{ tpl.role | titlecase }}
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </a>
+          </div>
+        </ng-container>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<style>
+  .card-hover {
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15) !important;
+  }
+</style>

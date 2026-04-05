@@ -1,0 +1,61 @@
+<div class="row align-items-center justify-content-center min-vh-100">
+  <div class="col-12 col-md-8 col-lg-6 col-xxl-4 position-relative">
+    <div class="card bg-white mt-5">
+      <div class="card-body p-sm-5 text-center">
+        <h3 class="mb-4 text-primary">Public Supporter Portal</h3>
+        <p class="text-body-secondary mb-4">Select your candidate to generate a supporter poster.</p>
+
+        <div *ngIf="loading" class="d-flex justify-content-center mb-4">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+        </div>
+
+        <form *ngIf="!loading">
+          <div class="mb-4 text-start">
+            <label class="form-label" for="orgSelect">1. Election Organization</label>
+            <select 
+              id="orgSelect"
+              class="form-select" 
+              name="selectedOrgId" 
+              [(ngModel)]="selectedOrgId" 
+              (change)="onOrgChange()">
+              <option value="" disabled selected>-- Select Organization --</option>
+              <option *ngFor="let org of organizations" [value]="org.id">
+                {{ org.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="mb-4 text-start" *ngIf="selectedOrgId">
+            <label class="form-label" for="candidateSelect">2. Choose Candidate</label>
+            <select 
+              id="candidateSelect"
+              class="form-select" 
+              name="selectedCandidateId" 
+              [(ngModel)]="selectedCandidateId" 
+              (change)="onCandidateChange()">
+              <option value="" disabled selected>-- Select Candidate --</option>
+              <option *ngFor="let cand of candidatesForOrg" [value]="cand.id">
+                {{ cand.full_name }} ({{ cand.seat_name || 'No Ward' }})
+              </option>
+            </select>
+            <div *ngIf="candidatesForOrg.length === 0" class="text-danger mt-2 small">
+              No active candidates available for this organization.
+            </div>
+          </div>
+
+          <button 
+            type="button" 
+            class="btn btn-primary w-100" 
+            [disabled]="!selectedCandidateId"
+            (click)="generatePoster()">
+            Continue to Customize Poster
+            <i class="ti ti-arrow-right ms-2"></i>
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>

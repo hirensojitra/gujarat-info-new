@@ -168,6 +168,7 @@ export interface ImageElement {
   shape: string;
   origin: string;
   placeholder: string;
+  controlName?: string | null;
   svgProperties: SvgProperties;
   rotate: number;
 }

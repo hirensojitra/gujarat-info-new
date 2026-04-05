@@ -162,7 +162,7 @@ export class SvgImageService {
 
     const aspect = aspectRatios[shape] || { ratio: 1, divisor: 1 };
     const width = r * 2;
-    const height = (width * aspect.ratio) / aspect.divisor;
+    const height = (width * aspect.divisor) / aspect.ratio;
 
     return { w: width, h: height };
   }

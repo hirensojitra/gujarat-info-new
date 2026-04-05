@@ -56,6 +56,8 @@ import {
   group,
 } from '@angular/animations';
 import { ColorService } from 'src/app/common/services/color.service';
+import { ElectionService } from '../../common/services/election.service';
+import { ElectionPostDetailRestService } from 'src/app/common/services/election-post-detail-rest.service';
 declare const bootstrap: any;
 declare var FB: any;
 interface MatchObject {
@@ -111,6 +113,9 @@ export class PosterComponent implements OnInit {
   postDetailsDefault: PostDetails | undefined;
   postDetails: PostDetails | undefined;
   imgParam: string;
+  candidate_id: string | null = null;
+  mode: string | null = null;
+  candidateData: any = null;
   isDeleted: boolean | undefined;
   dataProccessed: boolean | undefined;
   postStatus: string | undefined = 'loading';
@@ -187,7 +192,9 @@ export class PosterComponent implements OnInit {
     @Inject(PLATFORM_ID) private platformId: Object,
     private transferState: TransferState,
     private trackService: TrackService,
-    private colorService: ColorService
+    private colorService: ColorService,
+    private electionService: ElectionService,
+    private electionPostService: ElectionPostDetailRestService
   ) {
     this.inputTextForm = this.fb.group({
       text: ['', Validators.required],
@@ -244,7 +251,11 @@ export class PosterComponent implements OnInit {
       const id = params.get('img');
       if (id) {
         // fetch the real post from your service
-        this.postDetailsDefault = await firstValueFrom(this.PS.getPostById(id));
+        try {
+           this.postDetailsDefault = await firstValueFrom(this.electionPostService.getPostById(id));
+        } catch (e) {
+           this.postDetailsDefault = await firstValueFrom(this.PS.getPostById(id));
+        }
         if (this.postDetailsDefault) {
           // now override all SEO tags with the actual post data
           await this.changeMetadataDynamically();
@@ -275,10 +286,29 @@ export class PosterComponent implements OnInit {
         .pipe(
           tap((params) => {
             this.imgParam = params.get('img')!;
+            this.candidate_id = this.route.snapshot.queryParams['candidate_id'];
+            this.mode = this.route.snapshot.queryParams['mode'];
             this.postStatus = 'loading';
           }),
           switchMap((params) => {
             const id = params.get('img')!;
+            if (this.candidate_id) {
+              return this.electionService.getCandidateById(this.candidate_id).pipe(
+                tap(cand => this.candidateData = cand),
+                switchMap(() => {
+                  if (
+                    this.postDetailsDefault &&
+                    !this.postDetailsDefault.deleted &&
+                    this.postDetailsDefault.published
+                  ) {
+                    return of(this.postDetailsDefault);
+                  }
+                  return this.electionPostService.getPostById(id).pipe(
+                    catchError(() => this.PS.getPostById(id))
+                  );
+                })
+              );
+            }
             if (
               this.postDetailsDefault &&
               !this.postDetailsDefault.deleted &&
@@ -286,7 +316,10 @@ export class PosterComponent implements OnInit {
             ) {
               return of(this.postDetailsDefault);
             }
-            return this.PS.getPostById(id);
+            // Try election service first for election IDs, then fallback to regular posters
+            return this.electionPostService.getPostById(id).pipe(
+                catchError(() => this.PS.getPostById(id))
+            );
           }),
           tap((post) => {
             this.postDetailsDefault = post;
@@ -417,6 +450,47 @@ export class PosterComponent implements OnInit {
       this.isDeleted = post.deleted;
       if (!post.deleted) {
         this.postStatus = 'loading';
+        // 1) Synchronous Phase: Lock and Replace bound variables
+        const boundVariables = [
+          'candidate_name', 'candidate_roll', 'candidate_mobile', 'candidate_seat',
+          'party_name', 'org_name', 'org_type',
+          'candidate_photo', 'candidate_photo_left', 'candidate_photo_right', 'party_symbol'
+        ];
+
+        for (const item of post.data) {
+          const controlName = item.text?.controlName || item.image?.controlName;
+
+          if (this.candidate_id && controlName && boundVariables.includes(controlName)) {
+            item.editable = false; // Lock immediately
+
+            if (this.candidateData) {
+              // Text Replacement
+              if (item.text) {
+                switch (controlName) {
+                  case 'candidate_name': item.text.text = this.candidateData.full_name || item.text.text; break;
+                  case 'candidate_roll': item.text.text = this.candidateData.electoral_roll_name || item.text.text; break;
+                  case 'candidate_mobile': item.text.text = this.candidateData.mobile_number || item.text.text; break;
+                  case 'candidate_seat': item.text.text = this.candidateData.seat_name || item.text.text; break;
+                  case 'party_name': item.text.text = this.candidateData.political_party?.name || item.text.text; break;
+                  case 'org_name': item.text.text = this.candidateData.organization?.name || item.text.text; break;
+                  case 'org_type': item.text.text = this.candidateData.organization?.type || item.text.text; break;
+                }
+              }
+
+              // Image Sync Reference
+              if (item.image) {
+                switch (controlName) {
+                  case 'candidate_photo': item.image.imageUrl = this.candidateData.img_front || item.image.imageUrl; break;
+                  case 'candidate_photo_left': item.image.imageUrl = this.candidateData.img_left || item.image.imageUrl; break;
+                  case 'candidate_photo_right': item.image.imageUrl = this.candidateData.img_right || item.image.imageUrl; break;
+                  case 'party_symbol': item.image.imageUrl = this.candidateData.political_party?.symbol_url || item.image.imageUrl; break;
+                }
+              }
+            }
+          }
+        }
+
+        // 2) Asynchronous Phase: Image Conversion/Hydration
         try {
           const bg = await this.getImageDataUrl(post.backgroundurl);
           post.backgroundurl = bg;
@@ -424,18 +498,18 @@ export class PosterComponent implements OnInit {
           console.error('Error fetching background image URL:', err);
         }
 
-        // Handle images in post.data
         for (const item of post.data) {
           if (item.image && item.image.imageUrl) {
             try {
-              item.image.imageUrl = await this.getImageDataUrl(
-                item.image.imageUrl
-              );
+              item.image.imageUrl = await this.getImageDataUrl(item.image.imageUrl);
             } catch (err) {
               console.error('Error fetching image URL:', err);
             }
           }
         }
+        
+        // 3) Trigger Initial Render
+        await this.initialize();
         // Update post status with download counter
         if (this.postDetails.download_counter) {
           this.postStatus =
@@ -485,8 +559,16 @@ export class PosterComponent implements OnInit {
     this.imageCropper._element.addEventListener('show.bs.modal', () => {});
   }
   async getImageDataUrl(imageUrl: string): Promise<string> {
+    if (!imageUrl) return '';
+    
+    // Prefix if it's a relative path (e.g. uploads/...)
+    if (!imageUrl.startsWith('http') && !imageUrl.startsWith('data:') && !imageUrl.startsWith('assets/')) {
+       // Clean up leading slashes to prevent double slashes (e.g. GraphApi + / + /uploads)
+       const cleanedPath = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+       imageUrl = `${environment.GraphApi}/${cleanedPath}`;
+    }
+
     try {
-      // Fetch the image
       const response = await fetch(imageUrl);
       const blob = await response.blob();
 
@@ -510,6 +592,7 @@ export class PosterComponent implements OnInit {
     }
   }
   async drawSVG() {
+    this.dataset = [];
     if (this.postDetails) {
       const backgroundurl = this.postDetails.backgroundurl;
       const svg = this.imageDraw.nativeElement;
@@ -609,9 +692,10 @@ export class PosterComponent implements OnInit {
                 fontStretch,
                 visibility,
               } = item.text;
+
               if (text) {
                 const lines = this.textFormat(text);
-                item.editable &&
+                !item.editable &&
                   this.renderer.setStyle(t, 'pointer-events', 'none');
                 if (lines.length === 1) {
                   const textElement = this.renderer.createText(text);
@@ -715,12 +799,10 @@ export class PosterComponent implements OnInit {
                 'font-size': fs.toString()+'px',
                 fill: color || '#000000',
                 'text-anchor': textAnchor || 'start',
-                'alignment-baseline': alignmentBaseline || 'middle',
+                // 'alignment-baseline': alignmentBaseline || 'middle',
                 'dominant-baseline': dominantBaseline || 'auto',
-                'font-family': fontFamily
-                  ? fontFamily + ", sans-serif"
-                  : "Hind Vadodara, sans-serif",
-                'font-weight': fw || 'normal',
+                'font-family': fontFamily ? fontFamily + ", sans-serif" : "Hind Vadodara, sans-serif",
+                'font-weight': fw || '400',
                 'text-decoration': fontStyle.underline ? 'underline' : 'none',
                 'font-style': fontStyle.italic ? 'italic' : 'normal',
                 opacity: opacity ? opacity.toString() : '1',
@@ -736,12 +818,8 @@ export class PosterComponent implements OnInit {
                 'fill-opacity': fillOpacity ? fillOpacity.toString() : '1',
                 stroke: stroke || 'none',
                 'stroke-width': strokeWidth ? strokeWidth.toString() : '0',
-                'stroke-opacity': strokeOpacity
-                  ? strokeOpacity.toString()
-                  : '1',
-                'font-size-adjust': fontSizeAdjust
-                  ? fontSizeAdjust.toString()
-                  : '0',
+                'stroke-opacity': strokeOpacity ? strokeOpacity.toString() : '1',
+                'font-size-adjust': fontSizeAdjust ? fontSizeAdjust.toString() : '0',
                 'font-stretch': fontStretch || 'normal',
                 visibility: visibility || 'visible',
                 'paint-order': 'stroke fill',
@@ -755,13 +833,10 @@ export class PosterComponent implements OnInit {
               // Apply other text styles
               let textStyles: Record<string, string> = {
                 '-webkit-user-select': 'none',
-                'letter-spacing': letterSpacing
-                  ? `${letterSpacing}px`
-                  : 'normal',
-                'line-height': lineHeight ? `${lineHeight}` : 'normal',
-                'text-transform': textTransformation || 'none',
-                'word-spacing': wordSpacing ? `${wordSpacing}px` : 'normal',
-                'font-variant': fontVariant || 'normal',
+                'letter-spacing': letterSpacing ? `${letterSpacing}px` : '0',
+                'word-spacing': wordSpacing ? `${wordSpacing}px` : '0',
+                'line-height': lineHeight ? `${lineHeight}` : '1.5',
+                'text-transform': textTransformation || 'none'
               };
               if (textShadow.enable) {
                 textAttributes['filter'] =
@@ -836,13 +911,13 @@ export class PosterComponent implements OnInit {
                   dependency: dependency,
                 });
               }
-              this.renderer.addClass(t, 'pointer-events-none');
-              item.editable &&
+               if (item.editable) {
                 this.renderer.listen(t, 'click', () => {
                   this.selectedIndex = i;
                   this.selectedID = uniqueId;
                   this.setText();
                 });
+              }
               // const fontLink = this.getFontPath(fontFamily, fw) || 'Hind_Vadodara/HindVadodara-Regular';
               // await this.loadFont(`assets/fonts/${fontLink}.ttf`)
               if (item.editable) {
@@ -886,7 +961,9 @@ export class PosterComponent implements OnInit {
                 placeholder,
                 svgProperties,
                 rotate,
+                controlName,
               } = item.image;
+
               const { w, h } = this.commonService.calculateWH(item.image);
               let element: any;
               switch (shape) {
@@ -942,9 +1019,8 @@ export class PosterComponent implements OnInit {
               if (element !== null) {
                 // Set common attributes for all shapes
                 const id = uniqueId;
-                this.renderer.addClass(element, 'pointer-events-none');
                 this.renderer.setAttribute(element, 'fill', 'url(#' + id + ')');
-                item.editable &&
+                !item.editable &&
                   this.renderer.setStyle(element, 'pointer-events', 'none');
                 this.renderer.setStyle(element, 'filter', 'url(#shadow)');
                 const imagePattern = this.renderer.createElement(
@@ -965,18 +1041,20 @@ export class PosterComponent implements OnInit {
                 if (this.dataset[s] == undefined && item.editable) {
                   this.dataset.push({
                     id: uniqueId,
-                    value: '',
+                    value: imageUrl || '',
                     index: i.toString(),
                     type: 'image',
                     title: item.title,
+                    controlName: controlName,
                   });
                 }
-                item.editable &&
+                if (item.editable) {
                   this.renderer.listen(element, 'click', () => {
                     this.selectedIndex = i;
                     this.selectedID = uniqueId;
                     this.setImage();
                   });
+                }
                 const image = this.renderer.createElement(
                   'image',
                   'http://www.w3.org/2000/svg'

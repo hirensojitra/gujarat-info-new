@@ -46,16 +46,48 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
       role: ['OWNER', 'ADMINISTRATOR'],
       subItems: [
         {
-          label: 'Districts New',
+          label: 'Districts',
           link: '/view/district',
         },
         {
-          label: 'Taluka New',
+          label: 'Taluka',
           link: '/view/taluka',
         },
         {
-          label: 'Village New',
+          label: 'Village',
           link: '/view/village',
+        },
+        {
+          label: 'Cities',
+          link: '/view/city',
+        },
+      ],
+    },
+    {
+      label: 'Elections',
+      icon: 'fa-users',
+      link: '/election',
+      role: ['ADMINISTRATOR', 'OWNER'],
+      subItems: [
+        {
+          label: 'Political Parties',
+          link: '/election/parties',
+        },
+        {
+          label: 'Organizations',
+          link: '/election/organizations',
+        },
+        {
+          label: 'Candidates',
+          link: '/election/candidates',
+        },
+        {
+          label: '🗳️ Poster Hub',
+          link: '/election/poster-hub',
+        },
+        {
+          label: '🎨 Template Editor',
+          link: '/election/template-editor',
         },
       ],
     },

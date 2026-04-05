@@ -1,0 +1,260 @@
+import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ElectionService } from 'src/app/common/services/election.service';
+import { GraphOrganizationService } from 'src/app/common/services/graph-organization.service';
+import { ToastService } from 'src/app/common/services/toast.service';
+import { environment } from 'src/environments/environment';
+
+declare var Cropper: any;
+
+@Component({
+  selector: 'app-candidate-detail',
+  templateUrl: './candidate-detail.component.html',
+  styleUrls: ['./candidate-detail.component.scss']
+})
+export class CandidateDetailComponent implements OnInit {
+
+  candidateForm: FormGroup;
+  isNew = true;
+  isSaving = false;
+  isLoading = false;
+
+  /** Set after first successful save — unlocks the photo section */
+  savedId: string | null = null;
+
+  parties: any[] = [];
+  organizations: any[] = [];
+  filteredOrganizations: any[] = [];
+  filterOrgType = '';
+
+  // Photo state
+  imagePreviews: { front: string | null; left: string | null; right: string | null } =
+    { front: null, left: null, right: null };
+  imageUploading: { front: boolean; left: boolean; right: boolean } =
+    { front: false, left: false, right: false };
+
+  // Cropper state
+  cropperActive = false;
+  cropperAngle: 'front' | 'left' | 'right' | null = null;
+  cropperImageSrc = '';
+  cropper: any;
+
+  readonly backendUrl = environment.GraphApi;
+  readonly CROP_RATIO = 3 / 4;
+
+  readonly orgTypes = [
+    'મહાનગર પાલિકા', 'નગર પાલિકા', 'જિલ્લા પંચાયત',
+    'તાલુકા પંચાયત', 'ગ્રામ પંચાયત'
+  ];
+
+  readonly photoSlots = [
+    { angle: 'front', label: 'Front', icon: 'fa-user' },
+    { angle: 'left',  label: 'Left Angle', icon: 'fa-arrow-left' },
+    { angle: 'right', label: 'Right Angle', icon: 'fa-arrow-right' },
+  ] as const;
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private fb: FormBuilder,
+    private electionService: ElectionService,
+    private orgService: GraphOrganizationService,
+    private toastService: ToastService
+  ) {
+    this.candidateForm = this.fb.group({
+      full_name: ['', Validators.required],
+      electoral_roll_name: [''],
+      mobile_number: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
+      party_id: [''],
+      organization_id: ['', Validators.required],
+      seat_name: [''],
+      is_active: [true]
+    });
+  }
+
+  ngOnInit(): void {
+    this.loadParties();
+    this.loadOrganizations();
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id && id !== 'new') {
+      this.isNew = false;
+      this.savedId = id;
+      this.loadCandidate(id);
+    }
+  }
+
+  loadCandidate(id: string): void {
+    this.isLoading = true;
+    this.electionService.getCandidateById(id).subscribe({
+      next: (c) => {
+        this.candidateForm.patchValue({
+          full_name: c.full_name,
+          electoral_roll_name: c.electoral_roll_name || '',
+          mobile_number: c.mobile_number,
+          party_id: c.political_party?.id || '',
+          organization_id: c.organization?.id || '',
+          seat_name: c.seat_name || '',
+          is_active: c.is_active
+        });
+        this.imagePreviews = {
+          front: c.img_front ? this.backendUrl + c.img_front : null,
+          left:  c.img_left  ? this.backendUrl + c.img_left  : null,
+          right: c.img_right ? this.backendUrl + c.img_right : null,
+        };
+        this.isLoading = false;
+      },
+      error: () => {
+        this.toastService.show('Failed to load candidate.', { class: 'bg-danger', title: 'Error' });
+        this.isLoading = false;
+      }
+    });
+  }
+
+  loadParties(): void {
+    this.electionService.getParties().subscribe({
+      next: (data) => { this.parties = data.filter((p: any) => p.is_active); }
+    });
+  }
+
+  loadOrganizations(): void {
+    this.orgService.getOrganizations().subscribe({
+      next: (data) => {
+        this.organizations = data;
+        this.filteredOrganizations = data;
+      }
+    });
+  }
+
+  onOrgTypeFilter(): void {
+    this.filteredOrganizations = this.filterOrgType
+      ? this.organizations.filter((o: any) => o.type === this.filterOrgType)
+      : this.organizations;
+  }
+
+  saveCandidate(): void {
+    if (this.candidateForm.invalid) {
+      this.candidateForm.markAllAsTouched();
+      return;
+    }
+    this.isSaving = true;
+    const payload = { ...this.candidateForm.value };
+    ['party_id', 'organization_id'].forEach(k => { if (!payload[k]) delete payload[k]; });
+
+    if (this.isNew) {
+      this.electionService.createCandidate(payload).subscribe({
+        next: (created) => {
+          this.isSaving = false;
+          this.isNew = false;
+          this.savedId = created.id;
+          this.toastService.show(
+            'Profile saved! Add photos in the section below.',
+            { class: 'bg-success', title: 'Registered' }
+          );
+        },
+        error: () => {
+          this.isSaving = false;
+          this.toastService.show('Failed to save candidate.', { class: 'bg-danger', title: 'Error' });
+        }
+      });
+    } else {
+      this.electionService.updateCandidate({ id: this.savedId, ...payload }).subscribe({
+        next: () => {
+          this.isSaving = false;
+          this.toastService.show('Candidate updated.', { class: 'bg-success', title: 'Saved' });
+        },
+        error: () => {
+          this.isSaving = false;
+          this.toastService.show('Failed to update candidate.', { class: 'bg-danger', title: 'Error' });
+        }
+      });
+    }
+  }
+
+  goBack(): void {
+    this.router.navigate(['/election/candidates']);
+  }
+
+  // ─── Photo / Cropper ──────────────────────────────────────────────────────
+
+  onImageFileChange(event: any, angle: 'front' | 'left' | 'right'): void {
+    const file: File = event.target.files[0];
+    if (!file) return;
+    if (file.type !== 'image/png') {
+      this.toastService.show('PNG only (preserves transparency).', {
+        class: 'bg-warning text-dark', title: 'Invalid Format'
+      });
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e: any) => {
+      this.cropperImageSrc = e.target.result;
+      this.cropperAngle    = angle;
+      this.cropperActive   = true;
+      event.target.value = '';
+      setTimeout(() => {
+        const img = document.getElementById('cropper-img') as HTMLImageElement;
+        if (this.cropper) this.cropper.destroy();
+        this.cropper = new Cropper(img, {
+          aspectRatio: this.CROP_RATIO,
+          viewMode: 1,
+          dragMode: 'move',
+          autoCropArea: 1,
+          responsive: true,
+          guides: true,
+          center: true,
+          cropBoxMovable: true,
+          cropBoxResizable: true,
+        });
+      }, 100);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  cancelCrop(): void {
+    if (this.cropper) { this.cropper.destroy(); this.cropper = null; }
+    this.cropperActive   = false;
+    this.cropperAngle    = null;
+    this.cropperImageSrc = '';
+  }
+
+  confirmCrop(): void {
+    if (!this.cropper || !this.cropperAngle || !this.savedId) return;
+    const angle = this.cropperAngle;
+    const canvas = this.cropper.getCroppedCanvas({
+      width: 300, height: 400, fillColor: 'transparent'
+    });
+    canvas.toBlob((blob: any) => {
+      if (!blob) return;
+      const file = new File([blob], `candidate_${angle}_${Date.now()}.png`, { type: 'image/png' });
+      this.cancelCrop();
+      this._uploadPhoto(file, angle);
+    }, 'image/png');
+  }
+
+  private _uploadPhoto(file: File, angle: 'front' | 'left' | 'right'): void {
+    const reader = new FileReader();
+    reader.onload = (e: any) => this.imagePreviews[angle] = e.target.result;
+    reader.readAsDataURL(file);
+
+    this.imageUploading[angle] = true;
+    this.electionService.uploadCandidateImage(this.savedId!, angle, file).subscribe({
+      next: (updated) => {
+        this.imageUploading[angle] = false;
+        if (updated.img_front) this.imagePreviews.front = this.backendUrl + updated.img_front;
+        if (updated.img_left)  this.imagePreviews.left  = this.backendUrl + updated.img_left;
+        if (updated.img_right) this.imagePreviews.right = this.backendUrl + updated.img_right;
+        this.toastService.show(
+          `${angle.charAt(0).toUpperCase() + angle.slice(1)} photo saved!`,
+          { class: 'bg-success', title: 'Uploaded' }
+        );
+      },
+      error: () => {
+        this.imageUploading[angle] = false;
+        this.toastService.show('Upload failed.', { class: 'bg-danger', title: 'Error' });
+      }
+    });
+  }
+}

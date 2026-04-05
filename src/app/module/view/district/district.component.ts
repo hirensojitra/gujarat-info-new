@@ -1,7 +1,9 @@
-import { AfterViewInit, Component, ElementRef, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { District } from 'src/app/common/interfaces/commonInterfaces';
 import { GraphDistrictService } from 'src/app/common/services/graph-district.service';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 declare const bootstrap: any;
 let seq = 1;
@@ -11,7 +13,7 @@ let seq = 1;
   templateUrl: './district.component.html',
   styleUrls: ['./district.component.scss'],
 })
-export class DistrictComponent implements OnInit, AfterViewInit {
+export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
   // state properties
   districtData = {
     getDistrictStats: {
@@ -39,18 +41,23 @@ export class DistrictComponent implements OnInit, AfterViewInit {
     limit: 10,
     sortBy: 'name',
     sortOrder: 'ASC',
+    search: '',
   };
   deletedDistrictPagination = {
     page: 1,
     limit: 10,
     sortBy: 'name',
     sortOrder: 'ASC',
+    search: '',
   };
   totalActiveDistricts = 0;
   totalDeletedDistricts = 0;
 
   selectedActiveDistricts: string[] = [];
   selectedDeletedDistricts: string[] = [];
+
+  activeSearchSubject = new Subject<string>();
+  deletedSearchSubject = new Subject<string>();
 
   constructor(
     private districtService: GraphDistrictService,
@@ -71,8 +78,63 @@ export class DistrictComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     console.log('ngOnInit', seq++);
+    
+    this.activeSearchSubject.pipe(debounceTime(400), distinctUntilChanged()).subscribe(value => {
+      this.activeDistrictPagination.search = value;
+      this.activeDistrictPagination.page = 1;
+      this.districtService.getDistricts(this.activeDistrictPagination).subscribe(res => {
+        this.districts = res.data.getDistricts;
+        // Optionally fetch stats again if filtering affects total count,
+        // but currently getDistricts doesn't return count.
+        // We will call loadDistrictData to properly update the counts on search.
+        this.loadDistrictData();
+      });
+    });
+
+    this.deletedSearchSubject.pipe(debounceTime(400), distinctUntilChanged()).subscribe(value => {
+      this.deletedDistrictPagination.search = value;
+      this.deletedDistrictPagination.page = 1;
+      this.districtService.getDeletedDistricts(this.deletedDistrictPagination).subscribe(res => {
+        this.deletedDistricts = res.data.getDeletedDistricts;
+        this.loadDistrictData();
+      });
+    });
+
     this.loadDistrictData();
     this.initForm();
+  }
+
+  ngOnDestroy(): void {
+    this.activeSearchSubject.complete();
+    this.deletedSearchSubject.complete();
+  }
+
+  onActiveSearch(event: any) {
+    this.activeSearchSubject.next(event.target.value);
+  }
+
+  onDeletedSearch(event: any) {
+    this.deletedSearchSubject.next(event.target.value);
+  }
+
+  sortActive(column: string) {
+    if (this.activeDistrictPagination.sortBy === column) {
+      this.activeDistrictPagination.sortOrder = this.activeDistrictPagination.sortOrder === 'ASC' ? 'DESC' : 'ASC';
+    } else {
+      this.activeDistrictPagination.sortBy = column;
+      this.activeDistrictPagination.sortOrder = 'ASC';
+    }
+    this.loadDistrictData();
+  }
+
+  sortDeleted(column: string) {
+    if (this.deletedDistrictPagination.sortBy === column) {
+      this.deletedDistrictPagination.sortOrder = this.deletedDistrictPagination.sortOrder === 'ASC' ? 'DESC' : 'ASC';
+    } else {
+      this.deletedDistrictPagination.sortBy = column;
+      this.deletedDistrictPagination.sortOrder = 'ASC';
+    }
+    this.loadDistrictData();
   }
 
   updateSelectedActiveDistricts() {
@@ -280,7 +342,7 @@ export class DistrictComponent implements OnInit, AfterViewInit {
     if (this.activeDistrictPagination.page === page) return;
     this.activeDistrictPagination.page = page;
     this.districtService
-      .getDistricts(page, this.activeDistrictPagination.limit)
+      .getDistricts(this.activeDistrictPagination)
       .subscribe((res) => {
         this.districts = res.data.getDistricts;
       });
@@ -291,7 +353,7 @@ export class DistrictComponent implements OnInit, AfterViewInit {
     if (this.activeDistrictPagination.limit === limit) return;
     this.activeDistrictPagination.limit = limit;
     this.activeDistrictPagination.page = 1;
-    this.districtService.getDistricts(1, limit).subscribe((res) => {
+    this.districtService.getDistricts(this.activeDistrictPagination).subscribe((res) => {
       this.districts = res.data.getDistricts;
     });
   }
@@ -301,7 +363,7 @@ export class DistrictComponent implements OnInit, AfterViewInit {
     if (this.deletedDistrictPagination.page === page) return;
     this.deletedDistrictPagination.page = page;
     this.districtService
-      .getDeletedDistricts(page, this.deletedDistrictPagination.limit)
+      .getDeletedDistricts(this.deletedDistrictPagination)
       .subscribe((res) => {
         this.deletedDistricts = res.data.getDeletedDistricts;
       });
@@ -312,7 +374,7 @@ export class DistrictComponent implements OnInit, AfterViewInit {
     if (this.deletedDistrictPagination.limit === limit) return;
     this.deletedDistrictPagination.limit = limit;
     this.deletedDistrictPagination.page = 1;
-    this.districtService.getDeletedDistricts(1, limit).subscribe((res) => {
+    this.districtService.getDeletedDistricts(this.deletedDistrictPagination).subscribe((res) => {
       this.deletedDistricts = res.data.getDeletedDistricts;
     });
   }

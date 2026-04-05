@@ -1,0 +1,244 @@
+import { Injectable } from '@angular/core';
+import { Apollo, gql } from 'apollo-angular';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+// Political Party Queries & Mutations
+const GET_PARTIES = gql`
+  query getPoliticalParties {
+    getPoliticalParties {
+      id
+      name
+      symbol_url
+      basic_info
+      is_active
+    }
+  }
+`;
+
+const CREATE_PARTY = gql`
+  mutation createPoliticalParty($name: String!, $symbol_url: String, $basic_info: String, $is_active: Boolean) {
+    createPoliticalParty(name: $name, symbol_url: $symbol_url, basic_info: $basic_info, is_active: $is_active) {
+      id
+      name
+      symbol_url
+      basic_info
+      is_active
+    }
+  }
+`;
+
+const UPDATE_PARTY = gql`
+  mutation updatePoliticalParty($id: ID!, $name: String, $symbol_url: String, $basic_info: String, $is_active: Boolean) {
+    updatePoliticalParty(id: $id, name: $name, symbol_url: $symbol_url, basic_info: $basic_info, is_active: $is_active) {
+      id
+      name
+      symbol_url
+      basic_info
+      is_active
+    }
+  }
+`;
+
+const DELETE_PARTY = gql`
+  mutation deletePoliticalParty($id: ID!) {
+    deletePoliticalParty(id: $id)
+  }
+`;
+
+// Candidate Queries & Mutations
+const GET_CANDIDATES = gql`
+  query getCandidates($organization_id: ID) {
+    getCandidates(organization_id: $organization_id) {
+      id
+      full_name
+      electoral_roll_name
+      mobile_number
+      party_id
+      seat_name
+      organization_id
+      img_front
+      img_left
+      img_right
+      is_active
+      political_party {
+        id
+        name
+      }
+      organization {
+        id
+        name
+        type
+      }
+    }
+  }
+`;
+
+const GET_CANDIDATE_BY_ID = gql`
+  query getCandidate($id: ID!) {
+    getCandidate(id: $id) {
+      id
+      full_name
+      electoral_roll_name
+      mobile_number
+      seat_name
+      img_front
+      img_left
+      img_right
+      is_active
+      political_party { id name symbol_url }
+      organization { id name type }
+    }
+  }
+`;
+
+const UPLOAD_CANDIDATE_IMAGE = gql`
+  mutation uploadCandidateImage($candidate_id: ID!, $angle: String!, $image: Upload!) {
+    uploadCandidateImage(candidate_id: $candidate_id, angle: $angle, image: $image) {
+      id
+      img_front
+      img_left
+      img_right
+    }
+  }
+`;
+
+const CREATE_CANDIDATE = gql`
+  mutation createCandidate(
+    $full_name: String!
+    $electoral_roll_name: String
+    $mobile_number: String!
+    $party_id: ID
+    $seat_name: String
+    $organization_id: ID
+    $is_active: Boolean
+  ) {
+    createCandidate(
+      full_name: $full_name
+      electoral_roll_name: $electoral_roll_name
+      mobile_number: $mobile_number
+      party_id: $party_id
+      seat_name: $seat_name
+      organization_id: $organization_id
+      is_active: $is_active
+    ) {
+      id
+      full_name
+    }
+  }
+`;
+
+const UPDATE_CANDIDATE = gql`
+  mutation updateCandidate(
+    $id: ID!
+    $full_name: String
+    $electoral_roll_name: String
+    $mobile_number: String
+    $party_id: ID
+    $seat_name: String
+    $organization_id: ID
+    $is_active: Boolean
+  ) {
+    updateCandidate(
+      id: $id
+      full_name: $full_name
+      electoral_roll_name: $electoral_roll_name
+      mobile_number: $mobile_number
+      party_id: $party_id
+      seat_name: $seat_name
+      organization_id: $organization_id
+      is_active: $is_active
+    ) {
+      id
+      full_name
+    }
+  }
+`;
+
+const DELETE_CANDIDATE = gql`
+  mutation deleteCandidate($id: ID!) {
+    deleteCandidate(id: $id)
+  }
+`;
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ElectionService {
+  constructor(private apollo: Apollo) {}
+
+  // Parties
+  getParties(): Observable<any[]> {
+    return this.apollo.query<any>({
+      query: GET_PARTIES,
+      fetchPolicy: 'network-only'
+    }).pipe(map(res => res.data.getPoliticalParties));
+  }
+
+  createParty(data: any): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: CREATE_PARTY,
+      variables: data,
+    }).pipe(map(res => res.data.createPoliticalParty));
+  }
+
+  updateParty(data: any): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: UPDATE_PARTY,
+      variables: data,
+    }).pipe(map(res => res.data.updatePoliticalParty));
+  }
+
+  deleteParty(id: string): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: DELETE_PARTY,
+      variables: { id },
+    }).pipe(map(res => res.data.deletePoliticalParty));
+  }
+
+  // Candidates
+  getCandidates(organization_id?: string): Observable<any[]> {
+    return this.apollo.query<any>({
+      query: GET_CANDIDATES,
+      variables: { organization_id },
+      fetchPolicy: 'network-only'
+    }).pipe(map(res => res.data.getCandidates));
+  }
+
+  getCandidateById(id: string): Observable<any> {
+    return this.apollo.query<any>({
+      query: GET_CANDIDATE_BY_ID,
+      variables: { id },
+      fetchPolicy: 'network-only'
+    }).pipe(map(res => res.data.getCandidate));
+  }
+
+  createCandidate(data: any): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: CREATE_CANDIDATE,
+      variables: data,
+    }).pipe(map(res => res.data.createCandidate));
+  }
+
+  updateCandidate(data: any): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: UPDATE_CANDIDATE,
+      variables: data,
+    }).pipe(map(res => res.data.updateCandidate));
+  }
+
+  deleteCandidate(id: string): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: DELETE_CANDIDATE,
+      variables: { id },
+    }).pipe(map(res => res.data.deleteCandidate));
+  }
+
+  uploadCandidateImage(candidate_id: string, angle: string, image: File): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: UPLOAD_CANDIDATE_IMAGE,
+      variables: { candidate_id, angle, image },
+      context: { useMultipart: true }
+    }).pipe(map(res => res.data.uploadCandidateImage));
+  }
+}

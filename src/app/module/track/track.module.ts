@@ -3,15 +3,19 @@ import { CommonModule } from '@angular/common';
 
 import { TrackRoutingModule } from './track-routing.module';
 import { TrackViewComponent } from './track-view/track-view.component';
+import { TrackListComponent } from './track-list/track-list.component';
+import { PageSidebarModule } from 'src/app/common/component/page-sidebar/page-sidebar.module';
 
 
 @NgModule({
   declarations: [
-    TrackViewComponent
+    TrackViewComponent,
+    TrackListComponent
   ],
   imports: [
     CommonModule,
-    TrackRoutingModule
+    TrackRoutingModule,
+    PageSidebarModule
   ]
 })
 export class TrackModule { }

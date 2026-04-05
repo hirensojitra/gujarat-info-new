@@ -10,5 +10,6 @@ export interface District {
     limit?: number;
     sortBy?: string;
     sortOrder?: string;
+    search?: string;
   }
   

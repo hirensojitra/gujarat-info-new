@@ -5,6 +5,9 @@ import { TrackService } from 'src/app/common/services/track.service';
 import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { RoleService } from 'src/app/common/services/role.service';
 import { Role } from 'src/app/graphql/types/role.types';
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 @Component({
   selector: 'app-track-view',
@@ -43,8 +46,8 @@ export class TrackViewComponent implements OnInit {
         this.trackedData = data.map(d => {
           const valueData = typeof d.value_data === 'string' ? JSON.parse(d.value_data) : d.value_data;
           return {
-            ...valueData,
-            timestamp: d.timestamp
+            timestamp: new Date(d.timestamp).toLocaleString(),
+            ...valueData
           }
         });
         if (this.trackedData.length > 0) {
@@ -59,18 +62,36 @@ export class TrackViewComponent implements OnInit {
   }
 
   exportExcel(): void {
-    if (this.imgParam) {
-      this.trackService.generateExcel(this.imgParam).subscribe(blob => {
-        this.trackService.downloadFile(blob, `${this.imgParam}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      });
-    }
+    if (!this.imgParam || this.trackedData.length === 0) return;
+    
+    const worksheet = XLSX.utils.json_to_sheet(this.trackedData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'TrackData');
+    
+    // Save the file
+    XLSX.writeFile(workbook, `${this.imgParam}.xlsx`);
   }
 
   exportPdf(): void {
-    if (this.imgParam) {
-      this.trackService.generatePdf(this.imgParam).subscribe(blob => {
-        this.trackService.downloadFile(blob, `${this.imgParam}.pdf`, 'application/pdf');
-      });
-    }
+    if (!this.imgParam || this.trackedData.length === 0) return;
+
+    const doc = new jsPDF('landscape');
+    
+    doc.setFontSize(16);
+    doc.text(`Track Data - ${this.imgParam}`, 14, 15);
+    
+    // Create rows arrays correctly matching the headers
+    const body = this.trackedData.map(row => {
+      return this.tableHeaders.map(header => row[header] !== undefined && row[header] !== null ? row[header].toString() : '');
+    });
+
+    autoTable(doc, {
+      head: [this.tableHeaders],
+      body: body,
+      startY: 20,
+      styles: { fontSize: 8 }
+    });
+    
+    doc.save(`${this.imgParam}.pdf`);
   }
 }

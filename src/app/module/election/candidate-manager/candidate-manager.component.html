@@ -1,0 +1,167 @@
+<div class="h-100 overflow-only-y d-flex flex-column position-absolute w-100">
+  <nav class="navbar navbar-expand-lg navbar-light bg-light px-3 border-bottom">
+    <a class="navbar-brand fw-bold" href="javascript:void(0)">Candidate Profiles</a>
+    <span class="badge bg-secondary ms-2" *ngIf="!isLoading">{{ filteredCandidates.length }}</span>
+  </nav>
+
+  <div class="flex-grow-1 p-3 bg-white position-relative">
+    <div class="position-absolute h-100 w-100 d-flex flex-column pe-3">
+      
+      <!-- Toolbar -->
+      <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-3">
+          <input type="text" class="form-control rounded-pill shadow-sm"
+                 placeholder="Search name, mobile, seat, org…"
+                 [(ngModel)]="searchTerm" (ngModelChange)="filterCandidates()">
+        </div>
+        <div class="col-md-3">
+          <select class="form-select rounded-pill shadow-sm"
+                  [(ngModel)]="filterOrgType" (ngModelChange)="filterCandidates()">
+            <option value="">All Types</option>
+            <option *ngFor="let t of orgTypes" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+        <div class="col-md-6 ms-auto d-flex justify-content-end">
+          <button class="btn btn-success text-white shadow-sm" (click)="goToNew()">
+            <i class="fa fa-plus me-2"></i> Register Profile
+          </button>
+        </div>
+      </div>
+
+      <!-- Content Section -->
+      <div class="flex-grow-1 position-relative bg-white border rounded shadow-sm">
+        
+        <div *ngIf="isLoading" class="d-flex justify-content-center align-items-center h-100">
+          <div class="spinner-border text-primary" role="status"></div>
+        </div>
+
+        <div *ngIf="!isLoading && filteredCandidates.length === 0" class="text-center py-5 h-100 d-flex flex-column justify-content-center align-items-center">
+          <i class="fa fa-id-badge fa-3x text-muted mb-3"></i>
+          <h5 class="text-muted">No candidates found</h5>
+          <p class="text-muted small">Try adjusting your search or filter.</p>
+        </div>
+
+        <!-- ── MOBILE cards ── -->
+        <div class="d-md-none position-absolute overflow-y-auto h-100 w-100" *ngIf="!isLoading && filteredCandidates.length > 0">
+          <div *ngFor="let c of filteredCandidates"
+               class="mx-3 mt-3 rounded-3 shadow-sm overflow-hidden bg-white border">
+            <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom"
+                 style="background:linear-gradient(135deg,#f8fff8,#edfbf0);">
+              <!-- Thumbs -->
+              <div class="d-flex gap-1 flex-shrink-0">
+                <ng-container *ngFor="let s of [{k:'img_front',l:'F'},{k:'img_left',l:'L'},{k:'img_right',l:'R'}]">
+                  <img *ngIf="c[s.k]" [src]="backendUrl + c[s.k]" class="rounded border"
+                       style="width:28px;height:37px;object-fit:cover;">
+                  <span *ngIf="!c[s.k]"
+                        class="d-inline-flex align-items-center justify-content-center rounded border bg-light text-muted fw-bold"
+                        style="width:28px;height:37px;font-size:9px;">{{s.l}}</span>
+                </ng-container>
+              </div>
+              <!-- Name -->
+              <div class="flex-grow-1 overflow-hidden">
+                <div class="fw-bold text-truncate" style="font-size:14px;">{{ c.full_name }}</div>
+                <div class="text-muted" style="font-size:11px;">{{ c.organization?.name || '—' }}</div>
+              </div>
+              <!-- Status -->
+              <div class="form-check form-switch m-0 flex-shrink-0">
+                <input class="form-check-input" type="checkbox" role="switch"
+                       [checked]="c.is_active" (change)="toggleActive(c)">
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 px-3 py-2">
+              <div class="flex-grow-1">
+                <span *ngIf="c.organization" class="badge bg-secondary me-1" style="font-size:10px;">
+                  {{ c.organization.type }}
+                </span>
+                <span *ngIf="c.seat_name" class="text-muted" style="font-size:11px;">
+                  <i class="fa fa-map-marker me-1"></i>{{ c.seat_name }}
+                </span>
+              </div>
+              <div class="d-flex gap-2 flex-shrink-0">
+                <button class="btn btn-sm btn-outline-dark rounded-pill px-3" (click)="goToCandidate(c.id)">
+                  <i class="fa fa-edit me-1"></i>Edit
+                </button>
+                <button class="btn btn-sm btn-outline-danger rounded-pill px-2" (click)="confirmDelete(c)">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+
+        <!-- ── DESKTOP table ── -->
+        <div class="d-none d-md-block position-absolute overflow-y-auto h-100 w-100" *ngIf="!isLoading && filteredCandidates.length > 0">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light sticky-top">
+              <tr>
+                <th class="border-0 p-3" width="90">Photos</th>
+                <th class="border-0 p-3">Name / Roll</th>
+                <th class="border-0 p-3">Party</th>
+                <th class="border-0 p-3">Organization</th>
+                <th class="text-center border-0 p-3" width="80">Active</th>
+                <th class="border-0 p-3 text-center" width="100">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of filteredCandidates"
+                  class="candidate-row" style="cursor:pointer;" (click)="goToCandidate(c.id)">
+                <!-- Photos -->
+                <td class="p-2" (click)="$event.stopPropagation()">
+                  <div class="d-flex gap-1">
+                    <ng-container *ngFor="let s of [{k:'img_front',l:'F'},{k:'img_left',l:'L'},{k:'img_right',l:'R'}]">
+                      <img *ngIf="c[s.k]" [src]="backendUrl + c[s.k]" class="rounded border"
+                           style="width:24px;height:32px;object-fit:cover;" [title]="s.l">
+                      <span *ngIf="!c[s.k]"
+                            class="d-inline-flex align-items-center justify-content-center rounded border bg-light text-muted"
+                            style="width:24px;height:32px;font-size:9px;">{{s.l}}</span>
+                    </ng-container>
+                  </div>
+                </td>
+                <!-- Name -->
+                <td class="p-3">
+                  <div class="fw-bold text-dark">{{ c.full_name }}</div>
+                  <div class="small text-muted">{{ c.electoral_roll_name || c.mobile_number }}</div>
+                </td>
+                <!-- Party -->
+                <td class="p-3">
+                  <span class="badge bg-primary text-wrap lh-base" style="font-size:10px;">
+                    {{ getPartyName(c.party_id) }}
+                  </span>
+                </td>
+                <!-- Org -->
+                <td class="p-3">
+                  <div class="fw-semibold text-dark small" *ngIf="c.organization">
+                    {{ c.organization.name }}
+                  </div>
+                  <span *ngIf="c.organization" class="badge bg-secondary" style="font-size:10px;">
+                    {{ c.organization.type }}
+                  </span>
+                  <div class="small text-muted mt-1" *ngIf="c.seat_name">{{ c.seat_name }}</div>
+                </td>
+                <!-- Active -->
+                <td class="text-center p-3" (click)="$event.stopPropagation()">
+                  <div class="form-check form-switch d-inline-block m-0">
+                    <input class="form-check-input" type="checkbox" role="switch"
+                           [checked]="c.is_active" (change)="toggleActive(c)">
+                  </div>
+                </td>
+                <!-- Actions -->
+                <td class="p-3 text-center" (click)="$event.stopPropagation()">
+                  <div class="d-flex justify-content-center gap-1">
+                    <button class="btn btn-sm btn-outline-dark" (click)="goToCandidate(c.id)" title="Edit">
+                      <i class="fa fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" (click)="confirmDelete(c)" title="Delete">
+                      <i class="fa fa-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

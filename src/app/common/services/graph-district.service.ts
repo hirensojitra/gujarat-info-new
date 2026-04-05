@@ -21,16 +21,16 @@ export class GraphDistrictService {
     });
   }
 
-  getDistricts(page: number = 1, limit: number = 10): Observable<any> {
-    const variables = { pagination: { page, limit, sortBy: 'name', sortOrder: 'ASC' } };
+  getDistricts(pagination: PaginationInput): Observable<any> {
+    const variables = { pagination };
     return this.http.post<any>(this.graphUrl, {
       query: GET_DISTRICTS,
       variables,
     });
   }
 
-  getDeletedDistricts(page: number = 1, limit: number = 10): Observable<any> {
-    const variables = { pagination: { page, limit, sortBy: 'name', sortOrder: 'ASC' } };
+  getDeletedDistricts(pagination: PaginationInput): Observable<any> {
+    const variables = { pagination };
     return this.http.post<any>(this.graphUrl, {
       query: GET_DELETED_DISTRICTS,
       variables,

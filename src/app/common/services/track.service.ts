@@ -84,72 +84,34 @@ export class TrackService {
     );
   }
 
-  generateExcel(imgParam: string): Observable<Blob> {
+  getAllTrackedPosters(): Observable<any[]> {
     const query = `
-      query ExportTrackExcel($imgParam: String!) {
-        exportTrackExcel(imgParam: $imgParam)
+      query GetAllTrackedPosters {
+        getAllTrackedPosters {
+          img_id
+          total_downloads
+          latest_download
+        }
+      }
+    `;
+
+    return this.sendGraphQLRequest(query).pipe(
+      map((data) => data.getAllTrackedPosters)
+    );
+  }
+
+  deleteTrackData(imgParam: string): Observable<string> {
+    const mutation = `
+      mutation DeleteTrackData($imgParam: String!) {
+        deleteTrackData(imgParam: $imgParam) {
+          message
+        }
       }
     `;
     const variables = { imgParam };
 
-    return this.sendGraphQLRequest(query, variables).pipe(
-      map((data) => data.exportTrackExcel),
-      catchError((error) => {
-        console.error('Error getting Excel URL from GraphQL:', error);
-        return throwError(() => new Error('Failed to get Excel file URL'));
-      }),
-      switchMap((fileUrl: string) => {
-        if (!fileUrl) {
-          return throwError(() => new Error('Excel file URL is empty'));
-        }
-        const fullFileUrl = fileUrl.startsWith('/') ? environment.MasterApi + fileUrl : fileUrl;
-        return this.http.get(fullFileUrl, { responseType: 'blob' }).pipe(
-          catchError((downloadError) => {
-            console.error('Error downloading Excel file:', downloadError);
-            return throwError(() => new Error('Failed to download Excel file'));
-          })
-        );
-      })
+    return this.sendGraphQLRequest(mutation, variables).pipe(
+      map((data) => data.deleteTrackData.message)
     );
-  }
-
-  generatePdf(imgParam: string): Observable<Blob> {
-    const query = `
-      query ExportTrackPdf($imgParam: String!) {
-        exportTrackPdf(imgParam: $imgParam)
-      }
-    `;
-    const variables = { imgParam };
-
-    return this.sendGraphQLRequest(query, variables).pipe(
-      map((data) => data.exportTrackPdf),
-      catchError((error) => {
-        console.error('Error getting PDF URL from GraphQL:', error);
-        return throwError(() => new Error('Failed to get PDF file URL'));
-      }),
-      switchMap((fileUrl: string) => {
-        if (!fileUrl) {
-          return throwError(() => new Error('PDF file URL is empty'));
-        }
-        const fullFileUrl = fileUrl.startsWith('/') ? environment.MasterApi + fileUrl : fileUrl;
-        return this.http.get(fullFileUrl, { responseType: 'blob' }).pipe(
-          catchError((downloadError) => {
-            console.error('Error downloading PDF file:', downloadError);
-            return throwError(() => new Error('Failed to download PDF file'));
-          })
-        );
-      })
-    );
-  }
-
-  downloadFile(blob: Blob, filename: string, type: string) {
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
   }
 }

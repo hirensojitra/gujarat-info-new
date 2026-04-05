@@ -1,6 +1,8 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { LatestComponent } from './latest.component';
+import { CandidateShowcaseComponent } from './candidate-showcase/candidate-showcase.component';
+import { OrgShowcaseComponent } from './org-showcase/org-showcase.component';
 
 const routes: Routes = [{
   path: '',
@@ -18,6 +20,12 @@ const routes: Routes = [{
     'og:title': 'Web Application Poster Generation Service | PostNew',
     'og:description': 'Generate personalized posters for campaigns and festivals with Gujarat Info’s web application. Easily customize with your photos, names, and contact details.',
   }
+}, {
+  path: 'candidate-showcase/:id',
+  component: CandidateShowcaseComponent
+}, {
+  path: 'org-showcase/:id',
+  component: OrgShowcaseComponent
 }];
 
 @NgModule({

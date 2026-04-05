@@ -179,6 +179,7 @@ export interface ImageElement {
   svgProperties: SvgProperties;
   rotate: number;
   editable?: boolean;
+  controlName?: string;
 }
 
 export interface PostDetails {
@@ -209,6 +210,8 @@ export interface PostDetails {
   track: boolean;
   category?: PostCategory;
   subcategory?: PostSubcategory;
+  target_organization_type?: string;
+  templateType?: string;
 }
 
 export interface PostCategory {

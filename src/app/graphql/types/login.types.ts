@@ -40,6 +40,7 @@ export interface UserPublicInfo {
 export interface LoginInput {
   login_id: string;
   pass_key: string;
+  rememberMe?: boolean;
 }
 
 export interface LoginPayload {

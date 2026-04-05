@@ -18,7 +18,7 @@ export class AuthCookieService {
   constructor(private cookie: CookieService) {}
 
   setToken(token: string, rememberMe: boolean = false): void {
-    const expires = rememberMe ? this.getFutureDate(30) : undefined;
+    const expires = rememberMe ? this.getFutureDate(7) : this.getFutureDate(1);
     this.cookie.set('token', token, {
       ...this.cookieOptions,
       expires: expires,
@@ -35,7 +35,7 @@ export class AuthCookieService {
 
   setUser(user: UserPublicInfo, rememberMe: boolean = false): void {
     console.log('Setting user in cookie:', JSON.stringify(user)); // Add this line for debugging
-    const expires = rememberMe ? this.getFutureDate(30) : undefined;
+    const expires = rememberMe ? this.getFutureDate(7) : this.getFutureDate(1);
     this.cookie.set('user', JSON.stringify(user), {
       ...this.cookieOptions,
       expires: expires,

@@ -9,6 +9,7 @@ const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'district' },
       { path: 'district', loadChildren: () => import('./district/district.module').then(m => m.DistrictModule) },
+      { path: 'city', loadChildren: () => import('./city/city.module').then(m => m.CityModule) },
       { path: 'taluka', loadChildren: () => import('./taluka/taluka.module').then(m => m.TalukaModule) },
       { path: 'village', loadChildren: () => import('./village/village.module').then(m => m.VillageModule) },
     ]

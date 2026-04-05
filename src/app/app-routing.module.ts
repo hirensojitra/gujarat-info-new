@@ -65,6 +65,18 @@ const routes: Routes = [
           },
         ],
       },
+      {
+        path: 'support/:orgSlug',
+        children: [
+          {
+            path: '',
+            loadChildren: () =>
+              import('./module/support/support.module').then(
+                (m) => m.SupportModule
+              ),
+          },
+        ],
+      },
       
       {
         path: 'authentication',
@@ -288,7 +300,15 @@ const routes: Routes = [
             (m) => m.TrackModule
           ),
       },
-      
+      {
+        path: 'election',
+        canActivate: [AuthGuard, RoleGuard],
+        data: { roles: ['owner', 'administrator'] },
+        loadChildren: () =>
+          import('./module/election/election.module').then(
+            (m) => m.ElectionModule
+          ),
+      },
     ],
   },
   {

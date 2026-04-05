@@ -29,16 +29,19 @@
     <div class="tab-pane fade show active position-relative h-100" id="1a" role="tabpanel" aria-labelledby="tab1a">
 
       <div class="position-absolute h-100 w-100 d-flex flex-column">
-        <div class="row g-2 align-items-center">
-          <div class="col-12 ms-auto d-flex">
-            <button class="btn btn-success text-white flex-grow-1" (click)="openDistrictModal()">
+        <div class="row g-2 align-items-center mb-2">
+          <div class="col-md-4">
+            <input type="text" class="form-control" placeholder="Search districts..." (keyup)="onActiveSearch($event)">
+          </div>
+          <div class="col-md-8 ms-auto d-flex justify-content-end">
+            <button class="btn btn-success text-white" (click)="openDistrictModal()">
               <i class="fa fa-plus me-2"></i> Add District
             </button>
-            <button class="btn btn-danger ms-2 flex-grow-1" *ngIf="selectedActiveDistricts.length > 0"
+            <button class="btn btn-danger ms-2" *ngIf="selectedActiveDistricts.length > 0"
               (click)="deleteSelectedDistricts()">
               <i class="fa fa-trash me-2"></i>Delete Selected
             </button>
-            <button class="btn btn-secondary ms-2 flex-grow-1" *ngIf="selectedActiveDistricts.length > 0"
+            <button class="btn btn-secondary ms-2" *ngIf="selectedActiveDistricts.length > 0"
               (click)="editSelectedDistricts()">
               <i class="fa fa-edit me-2"></i>Edit Selected
             </button>
@@ -51,9 +54,9 @@
                 <tr>
                   <th></th>
                   <th>SR.</th>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Gujarati Name</th>
+                  <th (click)="sortActive('id')" style="cursor: pointer;">ID <i class="fa fa-sort{{ activeDistrictPagination.sortBy === 'id' ? (activeDistrictPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                  <th (click)="sortActive('name')" style="cursor: pointer;">Name <i class="fa fa-sort{{ activeDistrictPagination.sortBy === 'name' ? (activeDistrictPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                  <th (click)="sortActive('gu_name')" style="cursor: pointer;">Gujarati Name <i class="fa fa-sort{{ activeDistrictPagination.sortBy === 'gu_name' ? (activeDistrictPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -90,9 +93,12 @@
     <div class="tab-pane fade position-relative h-100" id="2a" role="tabpanel" aria-labelledby="tab2a">
       <div class="position-absolute h-100 w-100 d-flex flex-column">
         <!-- toolbar -->
-        <div class="row g-2 align-items-center">
-          <div class="col-12 ms-auto d-flex">
-            <button class="btn btn-secondary flex-grow-1" *ngIf="selectedDeletedDistricts.length > 0"
+        <div class="row g-2 align-items-center mb-2">
+          <div class="col-md-4">
+            <input type="text" class="form-control" placeholder="Search deleted districts..." (keyup)="onDeletedSearch($event)">
+          </div>
+          <div class="col-md-8 ms-auto d-flex justify-content-end">
+            <button class="btn btn-secondary" *ngIf="selectedDeletedDistricts.length > 0"
               (click)="restoreSelectedDistricts()">
               <i class="fa fa-refresh me-2"></i> Restore Selected
             </button>
@@ -107,9 +113,9 @@
                 <tr>
                   <th></th>
                   <th>Sr.</th>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Gujarati Name</th>
+                  <th (click)="sortDeleted('id')" style="cursor: pointer;">ID <i class="fa fa-sort{{ deletedDistrictPagination.sortBy === 'id' ? (deletedDistrictPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                  <th (click)="sortDeleted('name')" style="cursor: pointer;">Name <i class="fa fa-sort{{ deletedDistrictPagination.sortBy === 'name' ? (deletedDistrictPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                  <th (click)="sortDeleted('gu_name')" style="cursor: pointer;">Gujarati Name <i class="fa fa-sort{{ deletedDistrictPagination.sortBy === 'gu_name' ? (deletedDistrictPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
                   <th>Actions</th>
                 </tr>
               </thead>

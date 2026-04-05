@@ -55,3 +55,27 @@ export interface selectKey {
     id: string;
     name: string;
 }
+
+export interface City {
+    id: string,
+    name: string,
+    gu_name?: string,
+    is_metro: boolean,
+    selected?: boolean,
+    is_deleted: boolean
+}
+
+export interface Organization {
+    id: string,
+    name: string,
+    type: string,
+    district_id?: string,
+    taluka_id?: string,
+    village_id?: string,
+    city_id?: string,
+    district?: any,
+    taluka?: any,
+    village?: any,
+    city?: any,
+    is_deleted: boolean
+}
