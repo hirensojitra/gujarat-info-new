@@ -61,6 +61,7 @@ const GET_CANDIDATES = gql`
       img_left
       img_right
       is_active
+      evm_index
       political_party {
         id
         name
@@ -86,6 +87,7 @@ const GET_CANDIDATE_BY_ID = gql`
       img_left
       img_right
       is_active
+      evm_index
       political_party { id name symbol_url }
       organization { id name type }
     }
@@ -112,6 +114,7 @@ const CREATE_CANDIDATE = gql`
     $seat_name: String
     $organization_id: ID
     $is_active: Boolean
+    $evm_index: Int
   ) {
     createCandidate(
       full_name: $full_name
@@ -121,6 +124,7 @@ const CREATE_CANDIDATE = gql`
       seat_name: $seat_name
       organization_id: $organization_id
       is_active: $is_active
+      evm_index: $evm_index
     ) {
       id
       full_name
@@ -138,6 +142,7 @@ const UPDATE_CANDIDATE = gql`
     $seat_name: String
     $organization_id: ID
     $is_active: Boolean
+    $evm_index: Int
   ) {
     updateCandidate(
       id: $id
@@ -148,6 +153,7 @@ const UPDATE_CANDIDATE = gql`
       seat_name: $seat_name
       organization_id: $organization_id
       is_active: $is_active
+      evm_index: $evm_index
     ) {
       id
       full_name

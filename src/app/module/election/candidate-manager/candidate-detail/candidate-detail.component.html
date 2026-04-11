@@ -1,64 +1,66 @@
-<div class="h-100 overflow-only-y d-flex flex-column position-absolute w-100">
+<div class="h-100 d-flex flex-column position-absolute w-100 overflow-hidden" style="background:#f4f6fb;">
 
-  <nav class="navbar navbar-expand-lg navbar-light bg-light px-3 border-bottom">
-    <button class="btn btn-sm btn-outline-dark me-3" (click)="goBack()" title="Back to Candidates">
-      <i class="fa fa-arrow-left"></i>
+  <!-- ─── Top Bar ─────────────────────────────────────────────────────────── -->
+  <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom bg-white shadow-sm flex-shrink-0" style="z-index: 10;">
+    <button class="btn btn-sm btn-light border rounded-pill px-3 shadow-none fw-semibold" (click)="goBack()">
+      <i class="fa fa-arrow-left me-1"></i>
+      <span class="d-none d-sm-inline">Candidates</span>
     </button>
-    <a class="navbar-brand fw-bold m-0" href="javascript:void(0)">
-      {{ isNew ? 'Register New Candidate' : 'Edit Candidate' }}
-    </a>
-  </nav>
+    <i class="fa fa-user-circle text-primary fs-5 ms-2"></i>
+    <div class="flex-grow-1 overflow-hidden ms-1">
+      <div class="fw-bold text-truncate" style="font-size:15px;">{{ isNew ? 'Register Candidate' : 'Candidate Profile' }}</div>
+    </div>
+  </div>
 
-  <div class="flex-grow-1 p-3 bg-white position-relative">
-    <div class="position-absolute h-100 w-100 overflow-y-auto pe-3">
+  <!-- ─── Scrollable body ──────────────────────────────────────────────────── -->
+  <div class="flex-grow-1 overflow-y-auto">
 
-      <div *ngIf="isLoading" class="d-flex justify-content-center align-items-center h-100">
+    <div class="position-relative w-100">
+      
+      <!-- Loading state -->
+      <div *ngIf="isLoading" class="d-flex justify-content-center align-items-center" style="height: 200px;">
         <div class="spinner-border text-primary" role="status"></div>
       </div>
 
-      <div *ngIf="!isLoading" class="pb-4" style="max-width:860px; margin:0 auto;">
-
-      <!-- ══ SECTION 1: Profile ════════════════════════════════════════════ -->
-      <div class="card border-0 shadow-sm mb-3">
-        <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+      <div *ngIf="!isLoading" class="pb-5 px-md-4 py-4" style="max-width: 900px; margin: 0 auto;">
+        
+        <div class="row g-4 m-0 w-100">
+          <!-- ══ MAIN COLUMN ════════════════════════════════════════════ -->
+          <div class="col-12 d-flex flex-column px-2 pb-5 mb-5">
+            <div class="card border-0 shadow-sm rounded-4 flex-grow-1 overflow-hidden mb-4">
+              <div class="card-header bg-white border-bottom-0 d-flex align-items-center gap-3 px-4 pt-4 pb-2">
           <span class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
                 style="width:32px;height:32px;">
             <i class="fa fa-user text-success" style="font-size:14px;"></i>
           </span>
           <div>
-            <span class="fw-bold d-block" style="font-size:15px;">Profile Information</span>
+            <span class="fw-bold d-block" style="font-size:15px;">Step 1: Profile Information</span>
             <small class="text-muted">Name, contact, party &amp; organization</small>
           </div>
         </div>
 
-        <div class="card-body p-4">
+        <div class="card-body px-4 pb-4 pt-2">
           <form [formGroup]="candidateForm">
 
-            <h6 class="text-primary border-bottom pb-2 mb-3">Identity</h6>
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold text-secondary">
+            <h6 class="text-secondary fw-bold border-bottom pb-2 mb-3 mt-1" style="font-size: 13px; text-transform: uppercase;">Identity Details</h6>
+            <div class="row g-4 mb-4">
+              <div class="col-md-6">
+                <label class="form-label fw-medium text-dark small mb-1">
                   Full Name <span class="text-danger">*</span>
                 </label>
-                <input type="text" class="form-control" formControlName="full_name"
+                <input type="text" class="form-control px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="full_name"
+                       placeholder="Enter full name"
                        [class.is-invalid]="candidateForm.get('full_name')?.touched && candidateForm.get('full_name')?.invalid">
                 <div class="invalid-feedback">Full name is required.</div>
               </div>
-              <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold text-secondary">Electoral Roll Name</label>
-                <input type="text" class="form-control" formControlName="electoral_roll_name">
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold text-secondary">
+              <div class="col-md-6">
+                <label class="form-label fw-medium text-dark small mb-1">
                   Mobile <span class="text-danger">*</span>
                 </label>
                 <div class="input-group"
                      [class.is-invalid]="candidateForm.get('mobile_number')?.touched && candidateForm.get('mobile_number')?.invalid">
-                  <span class="input-group-text">+91</span>
-                  <input type="text" class="form-control" formControlName="mobile_number" maxlength="10"
+                  <span class="input-group-text bg-light border-0 text-muted fs-6 px-3 py-2">+91</span>
+                  <input type="text" class="form-control px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="mobile_number" maxlength="10" placeholder="10-digit number"
                          [class.is-invalid]="candidateForm.get('mobile_number')?.touched && candidateForm.get('mobile_number')?.invalid">
                 </div>
                 <div class="text-danger mt-1" style="font-size:12px;"
@@ -66,30 +68,37 @@
                   Enter a valid 10-digit mobile number.
                 </div>
               </div>
-              <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold text-secondary">Party</label>
-                <select class="form-select" formControlName="party_id">
+            </div>
+
+            <div class="row g-4 mb-4">
+              <div class="col-md-6">
+                <label class="form-label fw-medium text-dark small mb-1">Electoral Roll Name</label>
+                <input type="text" class="form-control px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" placeholder="Name as per electoral roll" formControlName="electoral_roll_name">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-medium text-dark small mb-1">Party</label>
+                <select class="form-select px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="party_id">
                   <option value="">Independent / None</option>
                   <option *ngFor="let p of parties" [value]="p.id">{{ p.name }}</option>
                 </select>
               </div>
             </div>
 
-            <h6 class="text-primary border-bottom pb-2 mt-2 mb-3">Organization</h6>
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold text-secondary">Filter by Type</label>
-                <select class="form-select" [(ngModel)]="filterOrgType"
+            <h6 class="text-secondary fw-bold border-bottom pb-2 mt-4 mb-3" style="font-size: 13px; text-transform: uppercase;">Organization Details</h6>
+            <div class="row g-4 mb-4">
+              <div class="col-md-6">
+                <label class="form-label fw-medium text-dark small mb-1">Filter by Type</label>
+                <select class="form-select px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" [(ngModel)]="filterOrgType"
                         [ngModelOptions]="{standalone:true}" (ngModelChange)="onOrgTypeFilter()">
                   <option value="">All Types</option>
                   <option *ngFor="let t of orgTypes" [value]="t">{{ t }}</option>
                 </select>
               </div>
-              <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold text-secondary">
+              <div class="col-md-6">
+                <label class="form-label fw-medium text-dark small mb-1">
                   Organization <span class="text-danger">*</span>
                 </label>
-                <select class="form-select" formControlName="organization_id"
+                <select class="form-select px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="organization_id"
                         [class.is-invalid]="candidateForm.get('organization_id')?.touched && candidateForm.get('organization_id')?.invalid">
                   <option value="" disabled>Select Organization</option>
                   <option *ngFor="let org of filteredOrganizations" [value]="org.id">{{ org.name }}</option>
@@ -98,123 +107,125 @@
               </div>
             </div>
 
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold text-secondary">Seat / Ward</label>
-                <input type="text" class="form-control" formControlName="seat_name"
+            <div class="row g-4 mb-4">
+              <div class="col-md-6">
+                <label class="form-label fw-medium text-dark small mb-1">Seat / Ward</label>
+                <input type="text" class="form-control px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="seat_name"
                        placeholder="e.g. Ward 14, North constituency">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-medium text-dark small mb-1">EVM Index / Ballot Number</label>
+                <input type="number" class="form-control px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="evm_index"
+                       placeholder="e.g. 1" min="1">
               </div>
             </div>
 
-            <div class="border rounded p-3 bg-light d-flex align-items-center justify-content-between">
+            <div class="p-3 bg-light rounded-3 d-flex align-items-center justify-content-between border-0 mt-3">
               <div>
-                <span class="fw-semibold">Active Status</span><br>
-                <small class="text-muted">Visible in poster APIs when active</small>
+                <span class="fw-bold text-dark d-block" style="font-size: 14px;">Active Status</span>
+                <small class="text-muted" style="font-size: 12px;">Visible in poster APIs when active</small>
               </div>
-              <div class="form-check form-switch fs-4 m-0">
-                <input class="form-check-input" type="checkbox" role="switch" formControlName="is_active">
+              <div class="form-check form-switch fs-5 m-0 d-flex align-items-center">
+                <input class="form-check-input shadow-none cursor-pointer" type="checkbox" role="switch" formControlName="is_active" style="cursor: pointer; margin-top: 0;">
               </div>
             </div>
 
           </form>
         </div>
-
-        <div class="card-footer bg-white border-top p-3 d-flex justify-content-end gap-2">
-          <button class="btn btn-light px-4" (click)="goBack()">Cancel</button>
-          <button class="btn btn-success px-4 fw-bold"
+        
+        <div class="card-footer bg-white border-top p-4 d-flex justify-content-end gap-3">
+          <button class="btn btn-light px-4 rounded-pill fw-semibold text-secondary shadow-sm transition-all" (click)="goBack()">Cancel</button>
+          <button class="btn btn-primary px-4 rounded-pill fw-bold shadow-sm d-flex align-items-center gap-2 transition-all"
                   (click)="saveCandidate()"
                   [disabled]="isSaving || candidateForm.invalid">
-            <span *ngIf="isSaving" class="spinner-border spinner-border-sm me-1" role="status"></span>
-            <i *ngIf="!isSaving" class="fa fa-save me-1"></i>
-            {{ isNew ? 'Save Profile & Continue to Photos' : 'Update Profile' }}
+            <div *ngIf="isSaving" class="spinner-border spinner-border-sm" role="status"></div>
+            <i *ngIf="!isSaving" class="fa fa-save"></i>
+            <span>{{ isNew ? 'Save Profile & Continue' : 'Update Profile' }}</span>
           </button>
         </div>
-      </div>
+      </div> <!-- End Profile Card -->
 
-      <!-- ══ SECTION 2: Photos — locked until saved ═══════════════════════ -->
-
+      <!-- ══ SECTION 2: Photos (Now part of the main flow) ═══════════════════════ -->
       <!-- Locked placeholder -->
       <div *ngIf="!savedId"
-           class="card border-0 shadow-sm mb-3"
-           style="border:2px dashed #dee2e6!important; opacity:.55;">
-        <div class="card-body text-center py-4 text-muted">
-          <i class="fa fa-camera fa-2x mb-2 d-block"></i>
-          <p class="mb-0 fw-semibold">Photo section unlocks after saving the profile above</p>
-          <small>Save the form to activate this section.</small>
+           class="card border-0 shadow-sm rounded-4"
+           style="background-color: #fcfcfc; border: 2px dashed #e2e8f0!important; opacity:0.8;">
+        <div class="card-body text-center d-flex flex-column align-items-center justify-content-center py-5 text-muted h-100">
+          <span class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+             <i class="fa fa-camera fa-xl text-secondary"></i>
+          </span>
+          <h5 class="mb-1 fw-bold text-dark">Photo Gallery</h5>
+          <p class="small text-muted mb-0 px-4">Save the profile data on the left to unlock candidate photo assignments.</p>
         </div>
       </div>
 
       <!-- Unlocked photo section -->
-      <div *ngIf="savedId" class="card border-0 shadow-sm mb-3">
-        <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+      <div *ngIf="savedId" class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-bottom-0 d-flex align-items-center gap-3 px-4 pt-4 pb-2">
           <span class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
                 style="width:32px;height:32px;">
             <i class="fa fa-camera text-primary" style="font-size:14px;"></i>
           </span>
           <div>
-            <span class="fw-bold d-block" style="font-size:15px;">Candidate Photos</span>
+            <span class="fw-bold d-block" style="font-size:15px;">Step 2: Candidate Photos</span>
             <small class="text-muted">PNG only · 3:4 ratio · output: 300×400 px</small>
           </div>
         </div>
 
-        <!-- Crop view -->
-        <div *ngIf="cropperActive" class="card-body bg-dark">
-          <div class="d-flex flex-column align-items-center p-2">
-            <p class="text-white-50 small mb-3">
-              <span class="badge bg-warning text-dark me-2">3:4 Fixed Ratio</span>
-              Drag to position · resize corners
-            </p>
-            <div style="max-width:100%;">
-              <img id="cropper-img" [src]="cropperImageSrc" style="display:block;max-width:100%;">
-            </div>
-            <p class="text-white-50 small mt-3 mb-0">
-              <i class="fa fa-info-circle me-1 text-info"></i>
-              Output will be saved as 300×400 transparent PNG
-            </p>
-          </div>
-          <div class="d-flex justify-content-end gap-2 pt-3 px-2 pb-2">
-            <button class="btn btn-outline-secondary text-white px-4" (click)="cancelCrop()">
-              <i class="fa fa-times me-1"></i>Cancel
-            </button>
-            <button class="btn btn-success px-4 fw-bold" (click)="confirmCrop()">
-              <i class="fa fa-check me-1"></i>Crop &amp; Upload
-            </button>
-          </div>
-        </div>
-
         <!-- Photo slots view -->
-        <div *ngIf="!cropperActive" class="card-body p-4">
-          <p class="text-muted small mb-4">
-            <i class="fa fa-info-circle me-1 text-primary"></i>
-            Front face is used in most poster designs. Left and right angles enable 3D composition templates.
-          </p>
+        <div class="card-body px-4 pb-4">
+          <div class="alert alert-light border rounded-3 p-3 mb-4 text-muted small d-flex align-items-start shadow-sm" style="background-color: #f8fafc;">
+            <i class="fa fa-info-circle text-primary fs-5 mt-1 me-3 flex-shrink-0"></i>
+            <div><strong>Front face</strong> is absolutely required for main posters. <br> Left &amp; Right angles are optional for 3D compositions.</div>
+          </div>
           <div class="row g-3">
-            <div class="col-4" *ngFor="let slot of photoSlots">
-              <div class="border rounded-3 text-center p-3 h-100" style="background:#f8f9fa;">
-                <div class="fw-semibold mb-3" style="font-size:13px;">
-                  <i class="fa me-1" [ngClass]="slot.icon"></i>{{ slot.label }}
+            <div class="col-4" *ngFor="let slot of photoSlots; let i = index">
+              <div class="border shadow-sm rounded-4 text-center p-3 h-100 position-relative d-flex flex-column align-items-center"
+                   [ngStyle]="{'background-color': imagePreviews[slot.angle] ? '#f0fdf4' : '#ffffff', 'border-color': imagePreviews[slot.angle] ? '#bbf7d0!important' : '#e2e8f0!important'}">
+                
+                <div class="d-flex w-100 justify-content-between align-items-center mb-3">
+                   <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                     <i class="fa text-muted" [ngClass]="slot.icon"></i>
+                     <span style="font-size: 13px;" class="text-truncate">{{ slot.label }}</span>
+                   </div>
+                   <!-- Status Badge -->
+                   <span *ngIf="imagePreviews[slot.angle]" class="badge bg-success bg-opacity-10 text-success border border-success px-2" style="font-size:10px;">
+                     Uploaded
+                   </span>
+                   <span *ngIf="!imagePreviews[slot.angle]" [ngClass]="i === 0 ? 'bg-danger bg-opacity-10 text-danger border-danger' : 'bg-secondary bg-opacity-10 text-secondary border-secondary'" class="badge border px-2" style="font-size:10px;">
+                     {{ i === 0 ? 'Required' : 'Optional' }}
+                   </span>
                 </div>
-                <!-- Preview -->
-                <div class="mx-auto mb-3 position-relative rounded overflow-hidden border"
-                     style="width:75px;height:100px;background:#e9ecef;">
+                
+                <!-- Preview (Responsive Full Width of Column, strictly 3:4) -->
+                <div class="mb-4 position-relative rounded-3 overflow-hidden w-100"
+                     style="aspect-ratio: 3/4; background: #f1f5f9; box-shadow: inset 0px 2px 5px rgba(0,0,0,0.06); border: 1px dashed #cbd5e1;">
+                  
                   <img *ngIf="imagePreviews[slot.angle]"
                        [src]="imagePreviews[slot.angle]"
                        class="w-100 h-100" style="object-fit:cover;">
+                  
                   <div *ngIf="!imagePreviews[slot.angle]"
-                       class="w-100 h-100 d-flex align-items-center justify-content-center text-muted">
-                    <i class="fa fa-image fa-lg"></i>
+                       class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-secondary">
+                    <i class="fa fa-image mb-2" style="opacity: 0.3; font-size: 2rem;"></i>
+                    <span class="small fw-semibold" style="font-size: 10px; opacity: 0.6;">3:4</span>
                   </div>
+
                   <!-- Upload spinner overlay -->
                   <div *ngIf="imageUploading[slot.angle]"
-                       class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75">
-                    <div class="spinner-border spinner-border-sm text-primary"></div>
+                       class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75 backdrop-blur">
+                    <div class="spinner-border text-primary" role="status"></div>
                   </div>
                 </div>
+
                 <!-- File pick label -->
-                <label class="btn btn-outline-primary btn-sm w-100" style="font-size:12px;"
+                <label class="btn w-100 rounded-pill fw-bold shadow-sm transition-all px-2 m-0 mt-auto"
+                       [ngClass]="imagePreviews[slot.angle] ? 'btn-light border text-primary' : 'btn-primary'"
+                       style="font-size: 12px;"
                        [class.disabled]="imageUploading[slot.angle]">
-                  <i class="fa fa-crop me-1"></i>
-                  {{ imagePreviews[slot.angle] ? 'Replace' : 'Crop & Upload' }}
+                  <i class="fa me-1" [ngClass]="imagePreviews[slot.angle] ? 'fa-refresh' : 'fa-upload'"></i>
+                  <span class="d-none d-xl-inline">{{ imagePreviews[slot.angle] ? 'Replace Photo' : 'Upload Format' }}</span>
+                  <span class="d-inline d-xl-none">{{ imagePreviews[slot.angle] ? 'Replace' : 'Upload' }}</span>
                   <input type="file" class="d-none" accept="image/png"
                          (change)="onImageFileChange($event, slot.angle)"
                          [disabled]="imageUploading[slot.angle]">
@@ -223,8 +234,65 @@
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </div> <!-- End col-12 Main Column -->
+    </div> <!-- End row -->
+  </div> <!-- End pad container -->
+</div> <!-- End position-relative -->
+</div> <!-- End flex-grow-1 -->
+</div> <!-- End root -->
 
+<!-- Cropper Modal -->
+<div class="modal fade" id="candidateCropperModal" tabindex="-1" data-bs-backdrop="static" aria-labelledby="candidateCropperModalLabel" aria-hidden="true" style="z-index: 1060;">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-md-down">
+    <div class="modal-content shadow-lg border-0" style="border-radius: 12px; overflow: hidden;">
+      
+      <!-- Sleek Header -->
+      <div class="modal-header bg-white border-bottom-0 pb-3">
+        <h5 class="modal-title fw-bolder text-dark" id="candidateCropperModalLabel">Adjust Photo</h5>
+        <button type="button" class="btn-close" (click)="cancelCrop()" aria-label="Close"></button>
+      </div>
+      
+      <div class="modal-body p-0 d-flex flex-column" style="background-color: #f8f9fa;">
+        
+        <!-- Cropper area (Edge to edge) -->
+        <div class="w-100 position-relative" style="height: 60vh; background: #e9ecef; display: flex; align-items: center; justify-content: center;">
+           <img id="candidate-cropper-img" [src]="cropperImageSrc" alt="Crop" style="max-width: 100%; max-height: 100%; display: block;">
+        </div>
+
+        <!-- Elegant Toolbar -->
+        <div class="bg-white border-top p-3 d-flex justify-content-center align-items-center gap-3">
+           
+           <div class="btn-group shadow-sm">
+             <button class="btn btn-light border" (click)="rotateCropper(-90)" title="Rotate Left">
+               <i class="fa fa-undo text-secondary"></i>
+             </button>
+             <button class="btn btn-light border" (click)="rotateCropper(90)" title="Rotate Right">
+               <i class="fa fa-repeat text-secondary"></i>
+             </button>
+           </div>
+
+           <div class="btn-group shadow-sm">
+             <button class="btn btn-light border" (click)="flipXCrop()" title="Flip Horizontal">
+               <i class="fa fa-arrows-h text-secondary"></i>
+             </button>
+             <button class="btn btn-light border" (click)="flipYCrop()" title="Flip Vertical">
+               <i class="fa fa-arrows-v text-secondary"></i>
+             </button>
+           </div>
+           
+           <button class="btn btn-light border shadow-sm px-3" (click)="resetCrop()" title="Reset">
+             <i class="fa fa-refresh text-secondary"></i> <span class="ms-1 small text-secondary fw-semibold">Reset</span>
+           </button>
+        </div>
+      </div>
+      
+      <!-- Footer -->
+      <div class="modal-footer bg-white border-top-0 pt-0 pb-3 px-4 d-flex justify-content-between">
+        <button type="button" class="btn btn-light shadow-sm px-4 rounded-pill fw-semibold text-secondary" (click)="cancelCrop()">Cancel</button>
+        <button type="button" class="btn btn-primary shadow-sm px-4 rounded-pill fw-bold" (click)="confirmCrop()">
+            <i class="fa fa-check me-1"></i> Confirm &amp; Save
+        </button>
       </div>
     </div>
   </div>

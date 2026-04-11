@@ -1,14 +1,14 @@
 <div class="h-100 overflow-only-y d-flex flex-column position-absolute w-100">
     <ul class="nav nav-pills p-3 pb-0" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="tab-village-active" data-bs-toggle="pill"
-                data-bs-target="#village-active" type="button" role="tab" aria-selected="true">
+            <button class="nav-link" [class.active]="activeTab === 'active'" id="tab-village-active" data-bs-toggle="pill"
+                data-bs-target="#village-active" type="button" role="tab" [attr.aria-selected]="activeTab === 'active'" (click)="setActiveTab('active')">
                 Active Villages <span class="badge bg-light text-dark ms-1">{{ totalActiveVillages }}</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tab-village-deleted" data-bs-toggle="pill" data-bs-target="#village-deleted"
-                type="button" role="tab" aria-selected="false">
+            <button class="nav-link" [class.active]="activeTab === 'deleted'" id="tab-village-deleted" data-bs-toggle="pill" data-bs-target="#village-deleted"
+                type="button" role="tab" [attr.aria-selected]="activeTab === 'deleted'" (click)="setActiveTab('deleted')">
                 Deleted Villages <span class="badge bg-light text-dark ms-1">{{ totalDeletedVillages }}</span>
             </button>
         </li>
@@ -16,19 +16,19 @@
 
     <div class="tab-content flex-grow-1 p-3 bg-white">
         <!-- Active Villages Tab -->
-        <div class="tab-pane fade show active position-relative h-100" id="village-active" role="tabpanel">
+        <div class="tab-pane fade position-relative h-100" [class.show]="activeTab === 'active'" [class.active]="activeTab === 'active'" id="village-active" role="tabpanel">
             <div class="position-absolute h-100 w-100 d-flex flex-column">
                 <div class="row g-2 align-items-center">
                     <div class="col-md-3">
                         <select class="form-select" [(ngModel)]="selectedDistrictId" (change)="onDistrictChange()">
-                            <option [ngValue]="null" disabled selected>Select District</option>
-                            <option *ngFor="let d of districts" [ngValue]="d.id">{{ d.name }} ({{ d.gu_name }})</option>
+                            <option [value]="''" disabled selected>Select District</option>
+                            <option *ngFor="let d of districts" [value]="d.id">{{ d.name }} ({{ d.gu_name }})</option>
                         </select>
                     </div>
                     <div class="col-md-3">
                         <select class="form-select" [(ngModel)]="selectedTalukaId" (change)="onTalukaChange()">
-                            <option [ngValue]="null" disabled selected>Select Taluka</option>
-                            <option *ngFor="let t of talukas" [ngValue]="t.id">{{ t.name }} ({{ t.gu_name }})</option>
+                            <option [value]="''" disabled selected>Select Taluka</option>
+                            <option *ngFor="let t of talukas" [value]="t.id">{{ t.name }} ({{ t.gu_name }})</option>
                         </select>
                     </div>
                     <div class="col ms-auto d-flex">
@@ -54,9 +54,9 @@
                                 <tr>
                                     <th width="50">Select</th>
                                     <th width="80">#</th>
-                                    <th width="80">ID</th>
-                                    <th>Name</th>
-                                    <th>Gujarati Name</th>
+                                    <th width="80" (click)="sortActive('id')" style="cursor: pointer;">ID <i class="fa fa-sort{{ activeVillagePagination.sortBy === 'id' ? (activeVillagePagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                                    <th (click)="sortActive('name')" style="cursor: pointer;">Name <i class="fa fa-sort{{ activeVillagePagination.sortBy === 'name' ? (activeVillagePagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                                    <th (click)="sortActive('gu_name')" style="cursor: pointer;">Gujarati Name <i class="fa fa-sort{{ activeVillagePagination.sortBy === 'gu_name' ? (activeVillagePagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
                                     <th width="120">Actions</th>
                                 </tr>
                             </thead>
@@ -94,7 +94,7 @@
         </div>
 
         <!-- Deleted Villages Tab -->
-        <div class="tab-pane fade position-relative h-100" id="village-deleted" role="tabpanel">
+        <div class="tab-pane fade position-relative h-100" [class.show]="activeTab === 'deleted'" [class.active]="activeTab === 'deleted'" id="village-deleted" role="tabpanel">
             <div class="position-absolute h-100 w-100 d-flex flex-column">
                 <div class="row g-2 align-items-center">
                     <div class="col ms-auto d-flex">
@@ -112,8 +112,8 @@
                                 <tr>
                                     <th width="50">Select</th>
                                     <th width="80">#</th>
-                                    <th>Name</th>
-                                    <th>Gujarati Name</th>
+                                    <th (click)="sortDeleted('name')" style="cursor: pointer;">Name <i class="fa fa-sort{{ deletedVillagePagination.sortBy === 'name' ? (deletedVillagePagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                                    <th (click)="sortDeleted('gu_name')" style="cursor: pointer;">Gujarati Name <i class="fa fa-sort{{ deletedVillagePagination.sortBy === 'gu_name' ? (deletedVillagePagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
                                     <th width="120">Actions</th>
                                 </tr>
                             </thead>

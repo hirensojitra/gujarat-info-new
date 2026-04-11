@@ -6,6 +6,7 @@ import {
   OnInit,
 } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GraphVillageService } from 'src/app/common/services/graph-village.service';
 import { District, Taluka, Village } from 'src/app/graphql/types/village.types';
 import { catchError } from 'rxjs/operators';
@@ -36,20 +37,88 @@ export class VillageComponent implements OnInit {
   needUpdate = false;
 
   readonly DEFAULT_LIMIT = 10;
-  activeVillagePagination = { page: 1, limit: this.DEFAULT_LIMIT };
-  deletedVillagePagination = { page: 1, limit: this.DEFAULT_LIMIT };
+  activeVillagePagination: any = { page: 1, limit: this.DEFAULT_LIMIT, sortBy: 'name', sortOrder: 'ASC' };
+  deletedVillagePagination: any = { page: 1, limit: this.DEFAULT_LIMIT, sortBy: 'name', sortOrder: 'ASC' };
+  activeTab: string = 'active';
 
   constructor(
     private fb: FormBuilder,
     private el: ElementRef,
     private villageService: GraphVillageService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private route: ActivatedRoute,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
     this.initForm();
+    
+    // Read from route
+    const p = this.route.snapshot.queryParams;
+    if (p['districtId']) this.selectedDistrictId = p['districtId'];
+    if (p['talukaId']) this.selectedTalukaId = p['talukaId'];
+    if (p['activePage']) this.activeVillagePagination.page = +p['activePage'];
+    if (p['activeLimit']) this.activeVillagePagination.limit = +p['activeLimit'];
+    if (p['activeSortBy']) this.activeVillagePagination.sortBy = p['activeSortBy'];
+    if (p['activeSortOrder']) this.activeVillagePagination.sortOrder = p['activeSortOrder'];
+
+    if (p['deletedPage']) this.deletedVillagePagination.page = +p['deletedPage'];
+    if (p['deletedLimit']) this.deletedVillagePagination.limit = +p['deletedLimit'];
+    if (p['deletedSortBy']) this.deletedVillagePagination.sortBy = p['deletedSortBy'];
+    if (p['deletedSortOrder']) this.deletedVillagePagination.sortOrder = p['deletedSortOrder'];
+    
+    if (p['tab']) this.activeTab = p['tab'];
+
     this.loadAllDistricts();
     this.initModal();
+    this.updateUrl();
+  }
+
+  updateUrl(): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        districtId: this.selectedDistrictId || null,
+        talukaId: this.selectedTalukaId || null,
+        activePage: this.activeVillagePagination.page,
+        activeLimit: this.activeVillagePagination.limit,
+        activeSortBy: this.activeVillagePagination.sortBy,
+        activeSortOrder: this.activeVillagePagination.sortOrder,
+        deletedPage: this.deletedVillagePagination.page,
+        deletedLimit: this.deletedVillagePagination.limit,
+        deletedSortBy: this.deletedVillagePagination.sortBy,
+        deletedSortOrder: this.deletedVillagePagination.sortOrder,
+        tab: this.activeTab
+      },
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  setActiveTab(tab: string): void {
+    this.activeTab = tab;
+    this.updateUrl();
+  }
+
+  sortActive(column: string): void {
+    if (this.activeVillagePagination.sortBy === column) {
+      this.activeVillagePagination.sortOrder = this.activeVillagePagination.sortOrder === 'ASC' ? 'DESC' : 'ASC';
+    } else {
+      this.activeVillagePagination.sortBy = column;
+      this.activeVillagePagination.sortOrder = 'ASC';
+    }
+    this.updateUrl();
+    this.loadVillageData();
+  }
+
+  sortDeleted(column: string): void {
+    if (this.deletedVillagePagination.sortBy === column) {
+      this.deletedVillagePagination.sortOrder = this.deletedVillagePagination.sortOrder === 'ASC' ? 'DESC' : 'ASC';
+    } else {
+      this.deletedVillagePagination.sortBy = column;
+      this.deletedVillagePagination.sortOrder = 'ASC';
+    }
+    this.updateUrl();
+    this.loadVillageData();
   }
 
   private initModal(): void {
@@ -85,12 +154,14 @@ export class VillageComponent implements OnInit {
 
   onDistrictChange(): void {
     this.selectedTalukaId = '';
+    this.updateUrl();
     this.loadAllTalukas();
   }
 
   onTalukaChange(): void {
-    this.activeVillagePagination = { page: 1, limit: this.DEFAULT_LIMIT };
-    this.deletedVillagePagination = { page: 1, limit: this.DEFAULT_LIMIT };
+    this.activeVillagePagination.page = 1;
+    this.deletedVillagePagination.page = 1;
+    this.updateUrl();
     this.loadVillageData();
   }
 
@@ -99,8 +170,10 @@ export class VillageComponent implements OnInit {
       catchError(err => { console.error(err); return of({ data: { getDistricts: [] } }); })
     ).subscribe((res) => {
       this.districts = res?.data?.getDistricts || [];
-      if (this.districts.length) {
+      if (this.districts.length && !this.selectedDistrictId) {
         this.selectedDistrictId = this.districts[0].id;
+      }
+      if (this.selectedDistrictId) {
         this.loadAllTalukas();
       }
     });
@@ -111,8 +184,10 @@ export class VillageComponent implements OnInit {
       catchError(err => { console.error(err); return of({ data: { getTalukasByDistrictId: [] } }); })
     ).subscribe((res) => {
       this.talukas = res?.data?.getTalukasByDistrictId || [];
-      if (this.talukas.length) {
+      if (this.talukas.length && !this.selectedTalukaId) {
         this.selectedTalukaId = this.talukas[0].id;
+      }
+      if (this.selectedTalukaId) {
         this.loadVillageData();
       }
     });
@@ -130,9 +205,9 @@ export class VillageComponent implements OnInit {
     ).subscribe((res) => {
       const response = res?.data?.getVillageStatsByTaluka;
       if (!response) return;
-      this.selectedDistrictId = response.selectedDistrictId;
-      this.selectedTalukaId = response.selectedTalukaId;
-      this.talukas = response.talukas || [];
+      if (!this.selectedDistrictId) this.selectedDistrictId = response.selectedDistrictId;
+      if (!this.selectedTalukaId) this.selectedTalukaId = response.selectedTalukaId;
+      if (!this.talukas?.length) this.talukas = response.talukas || [];
       this.villages = (response.activeVillagesByTalukaId || []).map(v => ({ ...v, selected: false }));
       this.deletedVillages = (response.deletedVillagesByTalukaId || []).map(v => ({ ...v, selected: false }));
       this.totalActiveVillages = response.totalActiveVillagesByTalukaId;
@@ -235,6 +310,7 @@ export class VillageComponent implements OnInit {
   changeActiveVillagePage(page: number): void {
     if (this.activeVillagePagination.page === page) return;
     this.activeVillagePagination.page = page;
+    this.updateUrl();
     this.loadVillageData();
   }
 
@@ -242,12 +318,14 @@ export class VillageComponent implements OnInit {
     if (this.activeVillagePagination.limit === limit) return;
     this.activeVillagePagination.limit = limit;
     this.activeVillagePagination.page = 1;
+    this.updateUrl();
     this.loadVillageData();
   }
 
   changeDeletedVillagePage(page: number): void {
     if (this.deletedVillagePagination.page === page) return;
     this.deletedVillagePagination.page = page;
+    this.updateUrl();
     this.loadVillageData();
   }
 
@@ -255,6 +333,7 @@ export class VillageComponent implements OnInit {
     if (this.deletedVillagePagination.limit === limit) return;
     this.deletedVillagePagination.limit = limit;
     this.deletedVillagePagination.page = 1;
+    this.updateUrl();
     this.loadVillageData();
   }
 }

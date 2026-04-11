@@ -12,11 +12,20 @@ import { environment } from 'src/environments/environment';
 export class CandidateManagerComponent implements OnInit {
   candidates: any[] = [];
   filteredCandidates: any[] = [];
+  pagedCandidates: any[] = [];
   parties: any[] = [];
   isLoading = true;
 
   searchTerm = '';
   filterOrgType = '';
+
+  pagination = {
+    page: 1,
+    limit: 10,
+    sortBy: 'id',
+    sortOrder: 'DESC'
+  };
+  totalCandidates = 0;
 
   readonly backendUrl = environment.GraphApi;
 
@@ -58,6 +67,17 @@ export class CandidateManagerComponent implements OnInit {
     });
   }
 
+  onSearch(event: any) {
+    this.searchTerm = event.target.value;
+    this.pagination.page = 1;
+    this.filterCandidates();
+  }
+
+  onOrgTypeChange() {
+    this.pagination.page = 1;
+    this.filterCandidates();
+  }
+
   filterCandidates(): void {
     let temp = [...this.candidates];
     if (this.filterOrgType) {
@@ -66,13 +86,57 @@ export class CandidateManagerComponent implements OnInit {
     if (this.searchTerm) {
       const q = this.searchTerm.toLowerCase();
       temp = temp.filter(c =>
-        c.full_name.toLowerCase().includes(q) ||
-        c.mobile_number.includes(q) ||
+        c.full_name?.toLowerCase().includes(q) ||
+        c.mobile_number?.includes(q) ||
         (c.seat_name && c.seat_name.toLowerCase().includes(q)) ||
         (c.organization?.name && c.organization.name.toLowerCase().includes(q))
       );
     }
+    
+    // Sort
+    temp.sort((a, b) => {
+      let valA = a[this.pagination.sortBy] || '';
+      let valB = b[this.pagination.sortBy] || '';
+      if (typeof valA === 'string') valA = valA.toLowerCase();
+      if (typeof valB === 'string') valB = valB.toLowerCase();
+      
+      if (valA < valB) return this.pagination.sortOrder === 'ASC' ? -1 : 1;
+      if (valA > valB) return this.pagination.sortOrder === 'ASC' ? 1 : -1;
+      return 0;
+    });
+
     this.filteredCandidates = temp;
+    this.totalCandidates = temp.length;
+    this.applyPagination();
+  }
+
+  applyPagination(): void {
+    const startIndex = (this.pagination.page - 1) * this.pagination.limit;
+    const endIndex = startIndex + this.pagination.limit;
+    this.pagedCandidates = this.filteredCandidates.slice(startIndex, endIndex);
+  }
+
+  sort(column: string) {
+    if (this.pagination.sortBy === column) {
+      this.pagination.sortOrder = this.pagination.sortOrder === 'ASC' ? 'DESC' : 'ASC';
+    } else {
+      this.pagination.sortBy = column;
+      this.pagination.sortOrder = 'ASC';
+    }
+    this.filterCandidates();
+  }
+
+  changePage(page: number) {
+    if (this.pagination.page === page) return;
+    this.pagination.page = page;
+    this.applyPagination();
+  }
+
+  changePageSize(limit: number) {
+    if (this.pagination.limit === limit) return;
+    this.pagination.limit = limit;
+    this.pagination.page = 1;
+    this.applyPagination();
   }
 
   getPartyName(partyId: string): string {

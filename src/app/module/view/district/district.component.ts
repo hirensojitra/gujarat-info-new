@@ -4,6 +4,7 @@ import { District } from 'src/app/common/interfaces/commonInterfaces';
 import { GraphDistrictService } from 'src/app/common/services/graph-district.service';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { ActivatedRoute, Router } from '@angular/router';
 
 declare const bootstrap: any;
 let seq = 1;
@@ -59,10 +60,14 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
   activeSearchSubject = new Subject<string>();
   deletedSearchSubject = new Subject<string>();
 
+  activeTab: string = 'active';
+
   constructor(
     private districtService: GraphDistrictService,
     private fb: FormBuilder,
-    private el: ElementRef
+    private el: ElementRef,
+    private route: ActivatedRoute,
+    private router: Router
   ) {}
 
   ngAfterViewInit(): void {
@@ -79,9 +84,26 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     console.log('ngOnInit', seq++);
     
+    // Read query params for initial state
+    const p = this.route.snapshot.queryParams;
+    if (p['activePage']) this.activeDistrictPagination.page = +p['activePage'];
+    if (p['activeLimit']) this.activeDistrictPagination.limit = +p['activeLimit'];
+    if (p['activeSortBy']) this.activeDistrictPagination.sortBy = p['activeSortBy'];
+    if (p['activeSortOrder']) this.activeDistrictPagination.sortOrder = p['activeSortOrder'];
+    if (p['activeSearch']) this.activeDistrictPagination.search = p['activeSearch'];
+
+    if (p['deletedPage']) this.deletedDistrictPagination.page = +p['deletedPage'];
+    if (p['deletedLimit']) this.deletedDistrictPagination.limit = +p['deletedLimit'];
+    if (p['deletedSortBy']) this.deletedDistrictPagination.sortBy = p['deletedSortBy'];
+    if (p['deletedSortOrder']) this.deletedDistrictPagination.sortOrder = p['deletedSortOrder'];
+    if (p['deletedSearch']) this.deletedDistrictPagination.search = p['deletedSearch'];
+
+    if (p['tab']) this.activeTab = p['tab'];
+
     this.activeSearchSubject.pipe(debounceTime(400), distinctUntilChanged()).subscribe(value => {
       this.activeDistrictPagination.search = value;
       this.activeDistrictPagination.page = 1;
+      this.updateUrl();
       this.districtService.getDistricts(this.activeDistrictPagination).subscribe(res => {
         this.districts = res.data.getDistricts;
         // Optionally fetch stats again if filtering affects total count,
@@ -94,6 +116,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
     this.deletedSearchSubject.pipe(debounceTime(400), distinctUntilChanged()).subscribe(value => {
       this.deletedDistrictPagination.search = value;
       this.deletedDistrictPagination.page = 1;
+      this.updateUrl();
       this.districtService.getDeletedDistricts(this.deletedDistrictPagination).subscribe(res => {
         this.deletedDistricts = res.data.getDeletedDistricts;
         this.loadDistrictData();
@@ -107,6 +130,31 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.activeSearchSubject.complete();
     this.deletedSearchSubject.complete();
+  }
+
+  updateUrl() {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        activePage: this.activeDistrictPagination.page,
+        activeLimit: this.activeDistrictPagination.limit,
+        activeSortBy: this.activeDistrictPagination.sortBy,
+        activeSortOrder: this.activeDistrictPagination.sortOrder,
+        activeSearch: this.activeDistrictPagination.search || null,
+        deletedPage: this.deletedDistrictPagination.page,
+        deletedLimit: this.deletedDistrictPagination.limit,
+        deletedSortBy: this.deletedDistrictPagination.sortBy,
+        deletedSortOrder: this.deletedDistrictPagination.sortOrder,
+        deletedSearch: this.deletedDistrictPagination.search || null,
+        tab: this.activeTab
+      },
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  setActiveTab(tab: string) {
+    this.activeTab = tab;
+    this.updateUrl();
   }
 
   onActiveSearch(event: any) {
@@ -124,6 +172,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
       this.activeDistrictPagination.sortBy = column;
       this.activeDistrictPagination.sortOrder = 'ASC';
     }
+    this.updateUrl();
     this.loadDistrictData();
   }
 
@@ -134,6 +183,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
       this.deletedDistrictPagination.sortBy = column;
       this.deletedDistrictPagination.sortOrder = 'ASC';
     }
+    this.updateUrl();
     this.loadDistrictData();
   }
 
@@ -341,6 +391,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log('changeActivePage', seq++);
     if (this.activeDistrictPagination.page === page) return;
     this.activeDistrictPagination.page = page;
+    this.updateUrl();
     this.districtService
       .getDistricts(this.activeDistrictPagination)
       .subscribe((res) => {
@@ -353,6 +404,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.activeDistrictPagination.limit === limit) return;
     this.activeDistrictPagination.limit = limit;
     this.activeDistrictPagination.page = 1;
+    this.updateUrl();
     this.districtService.getDistricts(this.activeDistrictPagination).subscribe((res) => {
       this.districts = res.data.getDistricts;
     });
@@ -362,6 +414,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log('changeDeletedPage', seq++);
     if (this.deletedDistrictPagination.page === page) return;
     this.deletedDistrictPagination.page = page;
+    this.updateUrl();
     this.districtService
       .getDeletedDistricts(this.deletedDistrictPagination)
       .subscribe((res) => {
@@ -374,6 +427,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.deletedDistrictPagination.limit === limit) return;
     this.deletedDistrictPagination.limit = limit;
     this.deletedDistrictPagination.page = 1;
+    this.updateUrl();
     this.districtService.getDeletedDistricts(this.deletedDistrictPagination).subscribe((res) => {
       this.deletedDistricts = res.data.getDeletedDistricts;
     });

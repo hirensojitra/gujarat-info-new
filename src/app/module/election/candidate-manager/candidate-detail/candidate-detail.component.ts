@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, AfterViewInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ElectionService } from 'src/app/common/services/election.service';
@@ -7,13 +7,14 @@ import { ToastService } from 'src/app/common/services/toast.service';
 import { environment } from 'src/environments/environment';
 
 declare var Cropper: any;
+declare const bootstrap: any;
 
 @Component({
   selector: 'app-candidate-detail',
   templateUrl: './candidate-detail.component.html',
   styleUrls: ['./candidate-detail.component.scss']
 })
-export class CandidateDetailComponent implements OnInit {
+export class CandidateDetailComponent implements OnInit, AfterViewInit {
 
   candidateForm: FormGroup;
   isNew = true;
@@ -39,6 +40,7 @@ export class CandidateDetailComponent implements OnInit {
   cropperAngle: 'front' | 'left' | 'right' | null = null;
   cropperImageSrc = '';
   cropper: any;
+  cropperModal: any;
 
   readonly backendUrl = environment.GraphApi;
   readonly CROP_RATIO = 3 / 4;
@@ -69,6 +71,7 @@ export class CandidateDetailComponent implements OnInit {
       party_id: [''],
       organization_id: ['', Validators.required],
       seat_name: [''],
+      evm_index: [null],
       is_active: [true]
     });
   }
@@ -85,6 +88,22 @@ export class CandidateDetailComponent implements OnInit {
     }
   }
 
+  ngAfterViewInit(): void {
+    const cropperEl = document.getElementById('candidateCropperModal');
+    if (cropperEl) {
+      this.cropperModal = new bootstrap.Modal(cropperEl, { focus: false, keyboard: false });
+      cropperEl.addEventListener('hide.bs.modal', () => {
+        if (this.cropper) {
+           this.cropper.destroy();
+           this.cropper = null;
+        }
+        this.cropperActive = false;
+        this.cropperAngle = null;
+        this.cropperImageSrc = '';
+      });
+    }
+  }
+
   loadCandidate(id: string): void {
     this.isLoading = true;
     this.electionService.getCandidateById(id).subscribe({
@@ -96,6 +115,7 @@ export class CandidateDetailComponent implements OnInit {
           party_id: c.political_party?.id || '',
           organization_id: c.organization?.id || '',
           seat_name: c.seat_name || '',
+          evm_index: c.evm_index || null,
           is_active: c.is_active
         });
         this.imagePreviews = {
@@ -194,8 +214,28 @@ export class CandidateDetailComponent implements OnInit {
       this.cropperAngle    = angle;
       this.cropperActive   = true;
       event.target.value = '';
+
+      if (!this.cropperModal) {
+          const cropperEl = document.getElementById('candidateCropperModal');
+          if (cropperEl) {
+            this.cropperModal = new bootstrap.Modal(cropperEl, { focus: false, keyboard: false });
+            cropperEl.addEventListener('hide.bs.modal', () => {
+              if (this.cropper) {
+                 this.cropper.destroy();
+                 this.cropper = null;
+              }
+              this.cropperActive = false;
+              this.cropperAngle = null;
+              this.cropperImageSrc = '';
+            });
+          }
+      }
+      if (this.cropperModal) {
+         this.cropperModal.show();
+      }
+
       setTimeout(() => {
-        const img = document.getElementById('cropper-img') as HTMLImageElement;
+        const img = document.getElementById('candidate-cropper-img') as HTMLImageElement;
         if (this.cropper) this.cropper.destroy();
         this.cropper = new Cropper(img, {
           aspectRatio: this.CROP_RATIO,
@@ -208,23 +248,30 @@ export class CandidateDetailComponent implements OnInit {
           cropBoxMovable: true,
           cropBoxResizable: true,
         });
-      }, 100);
+      }, 300);
     };
     reader.readAsDataURL(file);
   }
 
   cancelCrop(): void {
-    if (this.cropper) { this.cropper.destroy(); this.cropper = null; }
-    this.cropperActive   = false;
-    this.cropperAngle    = null;
-    this.cropperImageSrc = '';
+    if (this.cropperModal) {
+      this.cropperModal.hide();
+    }
   }
 
   confirmCrop(): void {
     if (!this.cropper || !this.cropperAngle || !this.savedId) return;
     const angle = this.cropperAngle;
+    
+    // Maintain 3:4 ratio strictly using the actual natural width
+    const cropData = this.cropper.getData();
+    const targetWidth = Math.round(cropData.width);
+    const targetHeight = Math.round(targetWidth * (4 / 3));
+
     const canvas = this.cropper.getCroppedCanvas({
-      width: 300, height: 400, fillColor: 'transparent'
+      width: targetWidth,
+      height: targetHeight,
+      fillColor: 'transparent'
     });
     canvas.toBlob((blob: any) => {
       if (!blob) return;
@@ -232,6 +279,33 @@ export class CandidateDetailComponent implements OnInit {
       this.cancelCrop();
       this._uploadPhoto(file, angle);
     }, 'image/png');
+  }
+
+  // --- Toolbar controls ---
+  rotateCropper(degrees: number): void {
+    if (this.cropper) {
+      this.cropper.rotate(degrees);
+    }
+  }
+
+  flipXCrop(): void {
+    if (this.cropper) {
+      const data = this.cropper.getData();
+      this.cropper.scaleX(-data.scaleX || -1);
+    }
+  }
+
+  flipYCrop(): void {
+    if (this.cropper) {
+      const data = this.cropper.getData();
+      this.cropper.scaleY(-data.scaleY || -1);
+    }
+  }
+
+  resetCrop(): void {
+    if (this.cropper) {
+      this.cropper.reset();
+    }
   }
 
   private _uploadPhoto(file: File, angle: 'front' | 'left' | 'right'): void {

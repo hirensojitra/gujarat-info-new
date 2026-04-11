@@ -9,14 +9,14 @@
     <div class="collapse navbar-collapse" id="districtNav">
       <ul class="navbar-nav me-auto mb-2 mb-lg-0 nav nav-pills" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
-          <button class="nav-link active" id="tab1a" data-bs-toggle="pill" data-bs-target="#1a" type="button" role="tab"
-            aria-controls="1a" aria-selected="true">
+          <button class="nav-link" [class.active]="activeTab === 'active'" id="tab1a" data-bs-toggle="pill" data-bs-target="#1a" type="button" role="tab"
+            aria-controls="1a" [attr.aria-selected]="activeTab === 'active'" (click)="setActiveTab('active')">
             Active Districts
           </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link" id="tab2a" data-bs-toggle="pill" data-bs-target="#2a" type="button" role="tab"
-            aria-controls="2a" aria-selected="false">
+          <button class="nav-link" [class.active]="activeTab === 'deleted'" id="tab2a" data-bs-toggle="pill" data-bs-target="#2a" type="button" role="tab"
+            aria-controls="2a" [attr.aria-selected]="activeTab === 'deleted'" (click)="setActiveTab('deleted')">
             Deleted Districts
           </button>
         </li>
@@ -26,12 +26,12 @@
 
   <!-- TAB CONTENT -->
   <div class="tab-content flex-grow-1 p-3 bg-white">
-    <div class="tab-pane fade show active position-relative h-100" id="1a" role="tabpanel" aria-labelledby="tab1a">
+    <div class="tab-pane fade position-relative h-100" [class.show]="activeTab === 'active'" [class.active]="activeTab === 'active'" id="1a" role="tabpanel" aria-labelledby="tab1a">
 
       <div class="position-absolute h-100 w-100 d-flex flex-column">
         <div class="row g-2 align-items-center mb-2">
           <div class="col-md-4">
-            <input type="text" class="form-control" placeholder="Search districts..." (keyup)="onActiveSearch($event)">
+            <input type="text" class="form-control" placeholder="Search districts..." (keyup)="onActiveSearch($event)" [value]="activeDistrictPagination.search">
           </div>
           <div class="col-md-8 ms-auto d-flex justify-content-end">
             <button class="btn btn-success text-white" (click)="openDistrictModal()">
@@ -90,12 +90,12 @@
           class="mt-0 mb-0 px-3"></div>
       </div>
     </div>
-    <div class="tab-pane fade position-relative h-100" id="2a" role="tabpanel" aria-labelledby="tab2a">
+    <div class="tab-pane fade position-relative h-100" [class.show]="activeTab === 'deleted'" [class.active]="activeTab === 'deleted'" id="2a" role="tabpanel" aria-labelledby="tab2a">
       <div class="position-absolute h-100 w-100 d-flex flex-column">
         <!-- toolbar -->
         <div class="row g-2 align-items-center mb-2">
           <div class="col-md-4">
-            <input type="text" class="form-control" placeholder="Search deleted districts..." (keyup)="onDeletedSearch($event)">
+            <input type="text" class="form-control" placeholder="Search deleted districts..." (keyup)="onDeletedSearch($event)" [value]="deletedDistrictPagination.search">
           </div>
           <div class="col-md-8 ms-auto d-flex justify-content-end">
             <button class="btn btn-secondary" *ngIf="selectedDeletedDistricts.length > 0"

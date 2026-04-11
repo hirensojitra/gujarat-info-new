@@ -1,5 +1,4 @@
-import './polyfills.server.mjs';
-import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}from"./chunk-JKKGY7PL.mjs";var m=e`
+import{m as r,o as e}from"./chunk-6YFDLQOU.js";import{B as t,ka as l,pa as o}from"./chunk-F5IBYK6Y.js";var m=e`
   query getPoliticalParties {
     getPoliticalParties {
       id
@@ -47,6 +46,7 @@ import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}fr
       img_left
       img_right
       is_active
+      evm_index
       political_party {
         id
         name
@@ -58,7 +58,7 @@ import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}fr
       }
     }
   }
-`,g=e`
+`,$=e`
   query getCandidate($id: ID!) {
     getCandidate(id: $id) {
       id
@@ -70,11 +70,12 @@ import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}fr
       img_left
       img_right
       is_active
+      evm_index
       political_party { id name symbol_url }
       organization { id name type }
     }
   }
-`,$=e`
+`,g=e`
   mutation uploadCandidateImage($candidate_id: ID!, $angle: String!, $image: Upload!) {
     uploadCandidateImage(candidate_id: $candidate_id, angle: $angle, image: $image) {
       id
@@ -92,6 +93,7 @@ import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}fr
     $seat_name: String
     $organization_id: ID
     $is_active: Boolean
+    $evm_index: Int
   ) {
     createCandidate(
       full_name: $full_name
@@ -101,6 +103,7 @@ import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}fr
       seat_name: $seat_name
       organization_id: $organization_id
       is_active: $is_active
+      evm_index: $evm_index
     ) {
       id
       full_name
@@ -116,6 +119,7 @@ import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}fr
     $seat_name: String
     $organization_id: ID
     $is_active: Boolean
+    $evm_index: Int
   ) {
     updateCandidate(
       id: $id
@@ -126,6 +130,7 @@ import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}fr
       seat_name: $seat_name
       organization_id: $organization_id
       is_active: $is_active
+      evm_index: $evm_index
     ) {
       id
       full_name
@@ -135,4 +140,4 @@ import{m as r,o as e}from"./chunk-2325MUPR.mjs";import{B as i,ka as l,pa as o}fr
   mutation deleteCandidate($id: ID!) {
     deleteCandidate(id: $id)
   }
-`,I=(()=>{class n{constructor(a){this.apollo=a}getParties(){return this.apollo.query({query:m,fetchPolicy:"network-only"}).pipe(i(a=>a.data.getPoliticalParties))}createParty(a){return this.apollo.mutate({mutation:s,variables:a}).pipe(i(t=>t.data.createPoliticalParty))}updateParty(a){return this.apollo.mutate({mutation:c,variables:a}).pipe(i(t=>t.data.updatePoliticalParty))}deleteParty(a){return this.apollo.mutate({mutation:u,variables:{id:a}}).pipe(i(t=>t.data.deletePoliticalParty))}getCandidates(a){return this.apollo.query({query:p,variables:{organization_id:a},fetchPolicy:"network-only"}).pipe(i(t=>t.data.getCandidates))}getCandidateById(a){return this.apollo.query({query:g,variables:{id:a},fetchPolicy:"network-only"}).pipe(i(t=>t.data.getCandidate))}createCandidate(a){return this.apollo.mutate({mutation:y,variables:a}).pipe(i(t=>t.data.createCandidate))}updateCandidate(a){return this.apollo.mutate({mutation:b,variables:a}).pipe(i(t=>t.data.updateCandidate))}deleteCandidate(a){return this.apollo.mutate({mutation:f,variables:{id:a}}).pipe(i(t=>t.data.deleteCandidate))}uploadCandidateImage(a,t,d){return this.apollo.mutate({mutation:$,variables:{candidate_id:a,angle:t,image:d},context:{useMultipart:!0}}).pipe(i(_=>_.data.uploadCandidateImage))}static{this.\u0275fac=function(t){return new(t||n)(o(r))}}static{this.\u0275prov=l({token:n,factory:n.\u0275fac,providedIn:"root"})}}return n})();export{I as a};
+`,D=(()=>{class n{constructor(a){this.apollo=a}getParties(){return this.apollo.query({query:m,fetchPolicy:"network-only"}).pipe(t(a=>a.data.getPoliticalParties))}createParty(a){return this.apollo.mutate({mutation:s,variables:a}).pipe(t(i=>i.data.createPoliticalParty))}updateParty(a){return this.apollo.mutate({mutation:c,variables:a}).pipe(t(i=>i.data.updatePoliticalParty))}deleteParty(a){return this.apollo.mutate({mutation:u,variables:{id:a}}).pipe(t(i=>i.data.deletePoliticalParty))}getCandidates(a){return this.apollo.query({query:p,variables:{organization_id:a},fetchPolicy:"network-only"}).pipe(t(i=>i.data.getCandidates))}getCandidateById(a){return this.apollo.query({query:$,variables:{id:a},fetchPolicy:"network-only"}).pipe(t(i=>i.data.getCandidate))}createCandidate(a){return this.apollo.mutate({mutation:y,variables:a}).pipe(t(i=>i.data.createCandidate))}updateCandidate(a){return this.apollo.mutate({mutation:b,variables:a}).pipe(t(i=>i.data.updateCandidate))}deleteCandidate(a){return this.apollo.mutate({mutation:f,variables:{id:a}}).pipe(t(i=>i.data.deleteCandidate))}uploadCandidateImage(a,i,d){return this.apollo.mutate({mutation:g,variables:{candidate_id:a,angle:i,image:d},context:{useMultipart:!0}}).pipe(t(_=>_.data.uploadCandidateImage))}static{this.\u0275fac=function(i){return new(i||n)(o(r))}}static{this.\u0275prov=l({token:n,factory:n.\u0275fac,providedIn:"root"})}}return n})();export{D as a};

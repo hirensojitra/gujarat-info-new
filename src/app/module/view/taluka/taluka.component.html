@@ -2,22 +2,22 @@
     <ul class="nav nav-pills p-3 pb-0" role="tablist">
         <li class="nav-item me-2" role="presentation">
             <select class="form-select" [(ngModel)]="selectedDistrictId" (change)="onDistrictChange()">
-                <option [ngValue]="null" disabled>Select District</option>
-                <option *ngFor="let district of districts" [ngValue]="district.id">
+                <option [value]="''" disabled>Select District</option>
+                <option *ngFor="let district of districts" [value]="district.id">
                     {{ district.name }} ({{ district.gu_name }})
                 </option>
             </select>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="tab-taluka-active" data-bs-toggle="pill" data-bs-target="#taluka-active"
-                type="button" role="tab">
+            <button class="nav-link" [class.active]="activeTab === 'active'" id="tab-taluka-active" data-bs-toggle="pill" data-bs-target="#taluka-active"
+                type="button" role="tab" (click)="setActiveTab('active')">
                 Active Talukas
                 <span class="badge bg-success ms-1">{{ totalActiveTalukas }}</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tab-taluka-deleted" data-bs-toggle="pill" data-bs-target="#taluka-deleted"
-                type="button" role="tab">
+            <button class="nav-link" [class.active]="activeTab === 'deleted'" id="tab-taluka-deleted" data-bs-toggle="pill" data-bs-target="#taluka-deleted"
+                type="button" role="tab" (click)="setActiveTab('deleted')">
                 Deleted Talukas
                 <span class="badge bg-danger ms-1">{{ totalDeletedTalukas }}</span>
             </button>
@@ -25,7 +25,7 @@
     </ul>
     <div class="tab-content flex-grow-1 p-3 bg-white">
         <!-- Active Talukas -->
-        <div class="tab-pane fade show active position-relative h-100" id="taluka-active" role="tabpanel">
+        <div class="tab-pane fade position-relative h-100" [class.show]="activeTab === 'active'" [class.active]="activeTab === 'active'" id="taluka-active" role="tabpanel">
             <div class="position-absolute h-100 w-100 d-flex flex-column">
                 <div class="row g-2 align-items-center">
                     <div class="col-12 ms-auto d-flex">
@@ -50,9 +50,9 @@
                                 <tr>
                                     <th>Select</th>
                                     <th>#</th>
-                                    <th>ID</th>
-                                    <th>Name</th>
-                                    <th>Gujarati Name</th>
+                                    <th (click)="sortActive('id')" style="cursor: pointer;">ID <i class="fa fa-sort{{ activeTalukaPagination.sortBy === 'id' ? (activeTalukaPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                                    <th (click)="sortActive('name')" style="cursor: pointer;">Name <i class="fa fa-sort{{ activeTalukaPagination.sortBy === 'name' ? (activeTalukaPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                                    <th (click)="sortActive('gu_name')" style="cursor: pointer;">Gujarati Name <i class="fa fa-sort{{ activeTalukaPagination.sortBy === 'gu_name' ? (activeTalukaPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -90,7 +90,7 @@
         </div>
 
         <!-- Deleted Talukas -->
-        <div class="tab-pane fade position-relative h-100" id="taluka-deleted" role="tabpanel">
+        <div class="tab-pane fade position-relative h-100" [class.show]="activeTab === 'deleted'" [class.active]="activeTab === 'deleted'" id="taluka-deleted" role="tabpanel">
             <div class="position-absolute h-100 w-100 d-flex flex-column">
                 <div class="row g-2 align-items-center">
                     <div class="col-auto ms-auto d-flex">
@@ -108,9 +108,9 @@
                                 <tr>
                                     <th>Select</th>
                                     <th>#</th>
-                                    <th>ID</th>
-                                    <th>Name</th>
-                                    <th>Gujarati Name</th>
+                                    <th (click)="sortDeleted('id')" style="cursor: pointer;">ID <i class="fa fa-sort{{ deletedTalukaPagination.sortBy === 'id' ? (deletedTalukaPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                                    <th (click)="sortDeleted('name')" style="cursor: pointer;">Name <i class="fa fa-sort{{ deletedTalukaPagination.sortBy === 'name' ? (deletedTalukaPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
+                                    <th (click)="sortDeleted('gu_name')" style="cursor: pointer;">Gujarati Name <i class="fa fa-sort{{ deletedTalukaPagination.sortBy === 'gu_name' ? (deletedTalukaPagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }}"></i></th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>

@@ -7,6 +7,7 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GraphTalukaService } from 'src/app/common/services/graph-taluka.service';
 import { District } from 'src/app/graphql/types/village.types';
 declare const bootstrap: any;
@@ -37,18 +38,21 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
   talukaModalElement: any;
   talukaModalOptions = { backdrop: false, keyboard: false };
   talukaModalTitle = 'Add Taluka';
-  activeTalukaPagination = { page: 1, limit: 10 };
-  deletedTalukaPagination = { page: 1, limit: 10 };
+  activeTalukaPagination: any = { page: 1, limit: 10, sortBy: 'name', sortOrder: 'ASC' };
+  deletedTalukaPagination: any = { page: 1, limit: 10, sortBy: 'name', sortOrder: 'ASC' };
   totalActiveTalukas = 0;
   totalDeletedTalukas = 0;
   selectedDistrictId: string = '';
   loading = true;
+  activeTab: string = 'active';
 
   constructor(
     private talukaService: GraphTalukaService,
     private fb: FormBuilder,
     private el: ElementRef,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private route: ActivatedRoute,
+    private router: Router
   ) {}
 
   ngAfterViewInit(): void {
@@ -66,10 +70,73 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     this.initForm();
+    
+    // Read from route
+    const p = this.route.snapshot.queryParams;
+    if (p['districtId']) this.selectedDistrictId = p['districtId'];
+    if (p['activePage']) this.activeTalukaPagination.page = +p['activePage'];
+    if (p['activeLimit']) this.activeTalukaPagination.limit = +p['activeLimit'];
+    if (p['activeSortBy']) this.activeTalukaPagination.sortBy = p['activeSortBy'];
+    if (p['activeSortOrder']) this.activeTalukaPagination.sortOrder = p['activeSortOrder'];
+
+    if (p['deletedPage']) this.deletedTalukaPagination.page = +p['deletedPage'];
+    if (p['deletedLimit']) this.deletedTalukaPagination.limit = +p['deletedLimit'];
+    if (p['deletedSortBy']) this.deletedTalukaPagination.sortBy = p['deletedSortBy'];
+    if (p['deletedSortOrder']) this.deletedTalukaPagination.sortOrder = p['deletedSortOrder'];
+    
+    if (p['tab']) this.activeTab = p['tab'];
+
     if (!this.selectedDistrictId) await this.loadSelectedId();
     await this.loadAllDistricts();
     await this.loadTalukaData();
+    this.updateUrl();
     this.loading = false;
+  }
+
+  updateUrl(): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        districtId: this.selectedDistrictId || null,
+        activePage: this.activeTalukaPagination.page,
+        activeLimit: this.activeTalukaPagination.limit,
+        activeSortBy: this.activeTalukaPagination.sortBy,
+        activeSortOrder: this.activeTalukaPagination.sortOrder,
+        deletedPage: this.deletedTalukaPagination.page,
+        deletedLimit: this.deletedTalukaPagination.limit,
+        deletedSortBy: this.deletedTalukaPagination.sortBy,
+        deletedSortOrder: this.deletedTalukaPagination.sortOrder,
+        tab: this.activeTab
+      },
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  setActiveTab(tab: string): void {
+    this.activeTab = tab;
+    this.updateUrl();
+  }
+
+  sortActive(column: string): void {
+    if (this.activeTalukaPagination.sortBy === column) {
+      this.activeTalukaPagination.sortOrder = this.activeTalukaPagination.sortOrder === 'ASC' ? 'DESC' : 'ASC';
+    } else {
+      this.activeTalukaPagination.sortBy = column;
+      this.activeTalukaPagination.sortOrder = 'ASC';
+    }
+    this.updateUrl();
+    this.loadTalukaData();
+  }
+
+  sortDeleted(column: string): void {
+    if (this.deletedTalukaPagination.sortBy === column) {
+      this.deletedTalukaPagination.sortOrder = this.deletedTalukaPagination.sortOrder === 'ASC' ? 'DESC' : 'ASC';
+    } else {
+      this.deletedTalukaPagination.sortBy = column;
+      this.deletedTalukaPagination.sortOrder = 'ASC';
+    }
+    this.updateUrl();
+    this.loadTalukaData();
   }
 
   initForm(): void {
@@ -109,8 +176,9 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onDistrictChange(): void {
-    this.activeTalukaPagination = { page: 1, limit: 10 };
-    this.deletedTalukaPagination = { page: 1, limit: 10 };
+    this.activeTalukaPagination.page = 1;
+    this.deletedTalukaPagination.page = 1;
+    this.updateUrl();
     this.loadTalukaData();
   }
 
@@ -152,7 +220,7 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
           if (!response) return;
 
           this.talukaData = response;
-          this.selectedDistrictId = response.selectedId;
+          if (!this.selectedDistrictId) this.selectedDistrictId = response.selectedId;
           this.talukas = (response.activeTalukasByDistrictId || []).map(
             (t) => ({ ...t, selected: false })
           );
@@ -163,7 +231,7 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
           this.selectedDeletedTalukas = [];
           this.totalActiveTalukas = response.totalActiveTalukasByDistrictId;
           this.totalDeletedTalukas = response.totalDeletedTalukasByDistrictId;
-          this.districts = response.districts;
+          // Not reassigning this.districts to prevent ngModel select reset
 
           this.loading = false;
           this.cdr.detectChanges();
@@ -273,6 +341,7 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
   changeActivePage(page: number): void {
     if (this.activeTalukaPagination.page !== page) {
       this.activeTalukaPagination.page = page;
+      this.updateUrl();
       this.loadTalukaData();
     }
   }
@@ -281,6 +350,7 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.activeTalukaPagination.limit !== limit) {
       this.activeTalukaPagination.limit = limit;
       this.activeTalukaPagination.page = 1;
+      this.updateUrl();
       this.loadTalukaData();
     }
   }
@@ -288,6 +358,7 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
   changeDeletedPage(page: number): void {
     if (this.deletedTalukaPagination.page !== page) {
       this.deletedTalukaPagination.page = page;
+      this.updateUrl();
       this.loadTalukaData();
     }
   }
@@ -296,6 +367,7 @@ export class TalukaComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.deletedTalukaPagination.limit !== limit) {
       this.deletedTalukaPagination.limit = limit;
       this.deletedTalukaPagination.page = 1;
+      this.updateUrl();
       this.loadTalukaData();
     }
   }
