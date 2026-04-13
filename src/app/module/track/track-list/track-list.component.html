@@ -55,8 +55,17 @@
                 
                 <td class="px-4 py-4">
                   <div class="d-flex align-items-center gap-3">
-                    <div class="avatar shadow-sm rounded bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 45px; height: 45px;">
-                      {{ poster.img_id | slice:0:2 | uppercase }}
+                    <!-- Poster thumbnail with initials fallback -->
+                    <div class="position-relative flex-shrink-0" style="width:52px;height:52px;">
+                      <img [src]="thumbUrl + poster.img_id"
+                           [alt]="poster.img_id"
+                           class="rounded-2 shadow-sm border object-fit-cover w-100 h-100"
+                           style="object-fit:cover;"
+                           (error)="onThumbError($event, poster.img_id)">
+                      <!-- Initials fallback (hidden until image errors) -->
+                      <div class="avatar shadow-sm rounded-2 bg-primary text-white d-none align-items-center justify-content-center fw-bold w-100 h-100 position-absolute top-0 start-0" style="font-size:1rem;">
+                        {{ poster.img_id | slice:0:2 | uppercase }}
+                      </div>
                     </div>
                     <div>
                       <h6 class="mb-0 fw-bold text-dark">{{ poster.img_id }}</h6>
@@ -74,10 +83,11 @@
                 
                 <td class="px-4 py-4 text-center">
                   <div class="d-flex flex-column align-items-center">
-                    <span class="fw-semibold text-dark">{{ poster.latest_download | date:'mediumDate' }}</span>
-                    <span class="text-muted small"><i class="fa fa-clock-o me-1"></i>{{ poster.latest_download | date:'shortTime' }}</span>
+                    <span class="fw-semibold text-dark">{{ poster.latest_download ? (poster.latest_download | date:'mediumDate') : '—' }}</span>
+                    <span class="text-muted small"><i class="fa fa-clock-o me-1"></i>{{ poster.latest_download ? (poster.latest_download | date:'shortTime') : 'No activity' }}</span>
                   </div>
                 </td>
+
                 
                 <td class="px-4 py-4 text-center">
                   <div class="btn-group shadow-sm rounded-pill overflow-hidden" role="group">

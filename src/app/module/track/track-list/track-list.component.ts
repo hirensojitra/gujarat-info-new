@@ -5,6 +5,7 @@ import { RoleService } from 'src/app/common/services/role.service';
 import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { Role } from 'src/app/graphql/types/role.types';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'app-track-list',
@@ -17,6 +18,8 @@ export class TrackListComponent implements OnInit {
   user: UserPublicInfo | null = null;
   roles: Role[] = [];
   userRole: string | null = null;
+  /** Base URL for poster thumbnails */
+  thumbUrl = environment.MasterApi + '/thumb-images/';
 
   constructor(
     private trackService: TrackService,
@@ -42,7 +45,22 @@ export class TrackListComponent implements OnInit {
     this.loading = true;
     this.trackService.getAllTrackedPosters().subscribe(
       data => {
-        this.trackedPosters = data;
+        // Normalize latest_download: the backend may send either an ISO string
+        // or a Unix epoch integer (ms). Angular's date pipe needs a valid Date.
+        this.trackedPosters = data.map(p => ({
+          ...p,
+          latest_download: p.latest_download
+            ? new Date(
+                Number.isFinite(+p.latest_download) && `${+p.latest_download}` === `${p.latest_download}`
+                  ? +p.latest_download   // epoch int
+                  : p.latest_download    // ISO string
+              ).toISOString()
+            : null
+        })).sort((a, b) => {
+          const dA = a.latest_download ? new Date(a.latest_download).getTime() : 0;
+          const dB = b.latest_download ? new Date(b.latest_download).getTime() : 0;
+          return dB - dA;
+        });
         this.loading = false;
       },
       error => {
@@ -54,6 +72,14 @@ export class TrackListComponent implements OnInit {
 
   canManage(): boolean {
     return this.userRole === 'OWNER' || this.userRole === 'ADMINISTRATOR';
+  }
+
+  /** Hide broken thumbnail img and show the initials fallback */
+  onThumbError(event: Event, id: string): void {
+    const img = event.target as HTMLImageElement;
+    img.style.display = 'none';
+    const fallback = img.nextElementSibling as HTMLElement;
+    if (fallback) fallback.style.display = 'flex';
   }
 
   confirmDelete(imgParam: string): void {

@@ -71,6 +71,12 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
     return !!controls.find(control => control.id === controlId && control.active);
   }
 
+  /** Returns true when the current rotate form value equals the given preset degree.
+   *  Coerces to number to avoid NG7 string/number comparison errors in templates. */
+  isRotationActive(deg: number): boolean {
+    return +(this.formData?.get('rotate')?.value ?? -1) === deg;
+  }
+
   getWeight(c: AbstractControl): string[] {
     const selectedFontFamily = c.value;
     const f = this.fontFamilies.find(family => family.family === selectedFontFamily);

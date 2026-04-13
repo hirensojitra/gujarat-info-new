@@ -113,9 +113,64 @@
             </div>
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'rotate')">
-            <div class="form-group col-6">
-                <label for="rotate" class="form-label">Rotate</label>
-                <input type="text" id="rotate" class="form-control" formControlName="rotate">
+            <div class="col-12">
+                <!-- Rotation Dial Card -->
+                <div class="rotation-card border rounded-3 p-3 bg-light-subtle">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <label class="form-label mb-0 fw-semibold text-secondary small text-uppercase" style="letter-spacing:.5px">
+                            <i class="fa fa-rotate-right me-1"></i>Rotation
+                        </label>
+                        <!-- Live degree badge -->
+                        <span class="badge rounded-pill bg-dark text-white fw-bold fs-6 px-3 py-1 d-inline-flex align-items-center gap-1">
+                            <span>{{ formData.get('rotate')?.value ?? 0 }}</span>
+                            <small style="font-size:.7em;opacity:.7">°</small>
+                        </span>
+                    </div>
+
+                    <!-- Range slider -->
+                    <input type="range" class="form-range mb-3" id="rotateSlider"
+                           min="0" max="360" step="1"
+                           formControlName="rotate"
+                           style="accent-color:#0d6efd;">
+
+                    <!-- Preset angle buttons -->
+                    <div class="d-flex gap-2 flex-wrap">
+                        <ng-container *ngFor="let deg of [0, 45, 90, 135, 180]">
+                            <button type="button"
+                                class="btn btn-sm flex-fill preset-angle-btn d-flex flex-column align-items-center justify-content-center py-2 px-1 rounded-3 border"
+                                [class.btn-primary]="isRotationActive(deg)"
+                                [class.btn-outline-secondary]="!isRotationActive(deg)"
+                                (click)="formData.get('rotate')?.setValue(deg)"
+                                [title]="deg + '°'">
+                                <!-- Mini rotation indicator icon -->
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                     [style.transform]="'rotate(' + deg + 'deg)'"
+                                     style="transition:transform .2s ease">
+                                    <rect x="4" y="4" width="16" height="10" rx="2"
+                                          [attr.fill]="isRotationActive(deg) ? '#fff' : '#6c757d'"
+                                          opacity="0.8"/>
+                                    <text x="12" y="14" text-anchor="middle" font-size="6"
+                                          [attr.fill]="isRotationActive(deg) ? '#fff' : '#343a40'"
+                                          font-family="sans-serif">R</text>
+                                </svg>
+                                <span style="font-size:.75rem;font-weight:600;margin-top:2px">{{ deg }}°</span>
+                            </button>
+                        </ng-container>
+                    </div>
+                </div>
+                
+                <div class="rotation-pivot-card border rounded-3 p-3 bg-light-subtle mt-3">
+                    <label class="form-label mb-2 fw-semibold text-secondary small text-uppercase" style="letter-spacing:.5px">
+                        <i class="fa fa-crosshairs me-1"></i>Rotation Pivot
+                    </label>
+                    <select class="form-select border-secondary" formControlName="originX">
+                        <option [ngValue]="0">Center (Photoshop Style)</option>
+                        <option [ngValue]="1">Text Anchor (Swing)</option>
+                        <option [ngValue]="2">Left Edge</option>
+                        <option [ngValue]="3">Right Edge</option>
+                    </select>
+                    <small class="text-muted d-block mt-2">Determines the central point around which the text spins.</small>
+                </div>
             </div>
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'typography')">

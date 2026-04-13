@@ -722,13 +722,12 @@ export class PosterComponent implements OnInit {
                   if (fontFamily) {
                     switch (textAnchor) {
                       case 'middle':
-                        // For middle alignment, calculate the total width of the text and divide by 2
-                        const totalWidth = lines.reduce(
-                          (sum, line) =>
-                            sum + this.getTextWidth(line, fs, fontFamily),
-                          0
-                        );
-                        dxOffset = totalWidth / 2;
+                        // For middle alignment, calculate the max width of the text and divide by 2
+                        const maxWidthMiddle = lines.reduce((maxWidth, line) => {
+                          const lineWidth = this.getTextWidth(line, fs, fontFamily);
+                          return lineWidth > maxWidth ? lineWidth : maxWidth;
+                        }, 0);
+                        dxOffset = maxWidthMiddle / 2;
                         break;
                       case 'end':
                         // For end alignment, calculate the total width of the text
@@ -835,12 +834,15 @@ export class PosterComponent implements OnInit {
               if (textEffects) {
               }
               // Apply other text styles
+              // Note: 'white-space' is NOT a valid SVG presentation attribute.
+              // Setting it on a <text> element causes iOS Safari/WebKit to drop
+              // the style block silently, preventing text from rendering.
               let textStyles: Record<string, string> = {
                 '-webkit-user-select': 'none',
                 'letter-spacing': letterSpacing ? `${letterSpacing}px` : '0',
                 'word-spacing': wordSpacing ? `${wordSpacing}px` : '0',
                 'line-height': lineHeight ? `${lineHeight}` : '1.5',
-                'text-transform': textTransformation || 'none'
+                'text-transform': textTransformation || 'none',
               };
               if (textShadow.enable) {
                 textAttributes['filter'] =
@@ -887,19 +889,28 @@ export class PosterComponent implements OnInit {
               this.renderer.setAttribute(t, 'data-id', uniqueId);
               this.renderer.appendChild(svg, t);
               if (rotate || (originX !== undefined && originY !== undefined)) {
-                // iOS Safari: getBBox() can throw if the element is not yet painted
-                let bboxWidth = 0;
-                let bboxHeight = 0;
-                try {
-                  const bbox = (t as SVGTextElement).getBBox();
-                  bboxWidth = bbox.width;
-                  bboxHeight = bbox.height;
-                } catch (e) {
-                  console.warn('getBBox() failed (iOS Safari):', e);
+                let cx = x;
+                let cy = y;
+                const originPref = Number(originX || 0);
+                if (text && originPref !== 1) { // 1 = Anchor (X, Y)
+                  const lines = this.textFormat(text);
+                  const maxW = lines.reduce((max, line) => {
+                    const w = this.getTextWidth(line, fs, fontFamily);
+                    return w > max ? w : max;
+                  }, 0);
+                  
+                  if (originPref === 2) {
+                     cx = (textAnchor === 'middle') ? x - maxW/2 : (textAnchor === 'end' ? x - maxW : x);
+                  } else if (originPref === 3) {
+                     cx = (textAnchor === 'middle') ? x + maxW/2 : (textAnchor === 'end' ? x : x + maxW);
+                  } else { // Center
+                     if (textAnchor === 'middle') cx = x;
+                     else if (textAnchor === 'end') cx = x - maxW / 2;
+                     else cx = x + maxW / 2;
+                  }
+                  cy = y - (fs * 0.35); // Visual center
                 }
-                const transformValue = `rotate(${rotate || 0} ${
-                  x + bboxWidth / 2
-                } ${y + bboxHeight / 2})`;
+                const transformValue = `rotate(${rotate || 0} ${cx} ${cy})`;
                 this.renderer.setAttribute(t, 'transform', transformValue);
               }
               if (this.dataset[s] == undefined && item.editable) {
@@ -919,7 +930,7 @@ export class PosterComponent implements OnInit {
                 this.renderer.listen(t, 'click', () => {
                   this.selectedIndex = i;
                   this.selectedID = uniqueId;
-                  this.setText();
+                  // this.setText();
                 });
               }
               // const fontLink = this.getFontPath(fontFamily, fw) || 'Hind_Vadodara/HindVadodara-Regular';
@@ -1056,7 +1067,7 @@ export class PosterComponent implements OnInit {
                   this.renderer.listen(element, 'click', () => {
                     this.selectedIndex = i;
                     this.selectedID = uniqueId;
-                    this.setImage();
+                    // this.setImage();
                   });
                 }
                 const image = this.renderer.createElement(
@@ -1142,13 +1153,16 @@ export class PosterComponent implements OnInit {
       } else {
         await this.setupDependency(key, data);
       }
-      const filteredData = this.apiData[key].filter(
-        (item) => item.id == data.value
-      );
-      if (filteredData.length) {
+      // data.value now holds the display name (not an ID), so set the SVG text directly.
+      // Also try to find a full match by name as a safety check.
+      if (data.value) {
+        const nameKey = data.lang == 'gu' ? 'gu_name' : 'name';
+        const matched = (this.apiData[key] || []).find(
+          (item) => item[nameKey] === data.value || String(item.id) === String(data.value)
+        );
         this.renderer.setValue(
           data.text,
-          filteredData[0][data.lang == 'gu' ? 'gu_name' : 'name']
+          matched ? matched[nameKey] : data.value
         );
       }
     }
@@ -1192,7 +1206,14 @@ export class PosterComponent implements OnInit {
               this.fb.control(field.value, Validators.required)
             );
             this.formData.get(field.id)?.valueChanges.subscribe((v) => {
-              textData.text = v;
+              let displayText = v;
+              if (field.controlName && this.apiData[field.controlName]) {
+                const matched = this.apiData[field.controlName].find((item: any) => String(item.id) === String(v));
+                if (matched) {
+                  displayText = field.lang === 'gu' ? matched.gu_name : matched.name;
+                }
+              }
+              textData.text = displayText;
               field.value = v;
             });
             if (field.dependency && field.controlName && field.api) {
@@ -1211,15 +1232,17 @@ export class PosterComponent implements OnInit {
           if (textData) {
             this.formData.addControl(
               field.id,
-              this.fb.control('', Validators.required)
+              this.fb.control('')
             );
             this.formData.addControl(
               field.id + '-file',
               this.fb.control('', Validators.required)
             );
             this.formData.get(field.id)?.valueChanges.subscribe((v) => {
-              textData.imageUrl = v;
-              field.value = v;
+              if (v) {
+                textData.imageUrl = v;
+                field.value = v;
+              }
             });
           }
         }
@@ -1274,7 +1297,7 @@ export class PosterComponent implements OnInit {
       'text'
     );
     svgText.setAttribute('font-size', `${fontSize}px`);
-    svgText.setAttribute('font-family', `fontFamily`);
+    svgText.setAttribute('font-family', fontFamily);
     svgText.textContent = text;
     document.body.appendChild(svgText);
     const width = svgText.getBBox().width;
@@ -1359,8 +1382,12 @@ export class PosterComponent implements OnInit {
               (_, i) => i === index
             )[0]?.image;
             if (imageData) {
-              imageData.imageUrl = controlValue;
-              field.value = controlValue;
+              // Only override imageUrl if the user actually selected a new image.
+              // If the form control is empty, keep the existing imageUrl from the template.
+              if (controlValue) {
+                imageData.imageUrl = controlValue;
+                field.value = controlValue;
+              }
               this.canDownload = false;
             }
           }
@@ -1375,7 +1402,14 @@ export class PosterComponent implements OnInit {
         if (
           !(field.type === 'image' || (field.id && field.id.endsWith('-file')))
         ) {
-          formDataValues[field.title] = field.value;
+          let valueToStore = field.value;
+          if (field.type === 'select' && field.controlName && this.apiData[field.controlName]) {
+             const matched = this.apiData[field.controlName].find((item: any) => String(item.id) === String(field.value));
+             if (matched) {
+                valueToStore = field.lang === 'gu' ? matched.gu_name : matched.name;
+             }
+          }
+          formDataValues[field.title] = valueToStore;
         }
       });
       console.log(formDataValues);
@@ -1458,7 +1492,14 @@ export class PosterComponent implements OnInit {
   }
   resetForm() {
     this.canDownload = false;
+    // Deep-restore postDetails from the original template snapshot so that
+    // text/image mutations from a previous generation don't bleed into the next.
+    if (this.postDetailsDefault) {
+      this.postDetails = JSON.parse(JSON.stringify(this.postDetailsDefault));
+    }
     this.formData.reset({}, { emitEvent: false });
+    // Rebuild form bindings to point at the freshly restored postDetails objects.
+    this.buildForm();
   }
   async checkDownload(t: string): Promise<boolean> {
     const baseUrl = `${this.baseUrl}poster/${this.postDetails?.id}`;
@@ -1533,6 +1574,8 @@ export class PosterComponent implements OnInit {
         (post) => {
           if (post) {
             const p = JSON.parse(JSON.stringify(post));
+            if (this.postDetails) this.postDetails.download_counter = post.download_counter;
+            if (this.postDetailsDefault) this.postDetailsDefault.download_counter = post.download_counter;
             this.postStatus = 'Total Download: ' + post.download_counter;
             this.resetForm();
           } else {
@@ -1616,6 +1659,8 @@ export class PosterComponent implements OnInit {
               (post) => {
                 if (post) {
                   const p = JSON.parse(JSON.stringify(post));
+                  if (this.postDetails) this.postDetails.download_counter = post.download_counter;
+                  if (this.postDetailsDefault) this.postDetailsDefault.download_counter = post.download_counter;
                   this.postStatus = 'Total Download: ' + post.download_counter;
                   this.resetForm();
                   this.facebookAccessToken = null;

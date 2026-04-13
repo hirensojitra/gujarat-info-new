@@ -70,6 +70,10 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
     return !!controls.find(control => control.id === controlId && control.active);
   }
 
+  isRotationActive(deg: number): boolean {
+    return +(this.formData?.get('rotate')?.value ?? -1) === deg;
+  }
+
   getWeight(c: AbstractControl): string[] {
     const selectedFontFamily = c.value;
     const f = this.fontFamilies.find(family => family.family === selectedFontFamily);

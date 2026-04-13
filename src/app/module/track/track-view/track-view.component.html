@@ -20,8 +20,22 @@
             <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 mb-3 fw-bold border border-primary border-opacity-25 shadow-sm">
               <i class="fa fa-tag me-1"></i> Data Subject
             </span>
-            <h1 class="fw-bolder mb-2 text-dark display-5" style="letter-spacing: -1px;">{{ imgParam }}</h1>
-            <p class="text-mutedfs-5 mb-0">High-fidelity export and metrics view</p>
+            <div class="d-flex align-items-center gap-4 mt-2">
+              <div class="position-relative flex-shrink-0" style="width:90px;height:90px;">
+                <img *ngIf="imgParam" [src]="thumbUrl + imgParam"
+                     [alt]="imgParam"
+                     class="rounded-3 shadow-sm border object-fit-cover w-100 h-100"
+                     style="object-fit:cover;"
+                     (error)="onThumbError($event, imgParam)">
+                <div *ngIf="imgParam" class="avatar shadow-sm rounded-3 bg-primary text-white d-none align-items-center justify-content-center fw-bold w-100 h-100 position-absolute top-0 start-0" style="font-size:2rem;">
+                  {{ imgParam | slice:0:2 | uppercase }}
+                </div>
+              </div>
+              <div>
+                <h1 class="fw-bolder mb-2 text-dark display-5" style="letter-spacing: -1px;">{{ imgParam }}</h1>
+                <p class="text-mutedfs-5 mb-0">High-fidelity export and metrics view</p>
+              </div>
+            </div>
           </div>
           <div class="col-md-5 text-md-end mt-4 mt-md-0">
             <div class="btn-group shadow-lg rounded-pill p-1 bg-white border" role="group" *ngIf="canExport()">

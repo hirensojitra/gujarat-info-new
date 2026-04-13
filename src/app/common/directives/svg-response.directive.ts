@@ -505,17 +505,46 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
       }
 
       // Apply other text styles
+      // Note: 'white-space' is NOT a valid SVG presentation attribute — omit it to avoid
+      // iOS Safari/WebKit silently dropping the whole style block on a <text> element.
       let textStyles: Record<string, string> = {
         '-webkit-user-select': 'none',
         'letter-spacing': letterSpacing ? `${letterSpacing}px` : '0',
         'word-spacing': wordSpacing ? `${wordSpacing}px` : '0',
         'line-height': d.text.lineHeight ? `${d.text.lineHeight}` : '1.5',
-        'text-transform': textTransformation || 'none'
+        'text-transform': textTransformation || 'none',
       };
       if (d.text.textShadow.enable) {
         textAttributes['filter'] = `drop-shadow(${textShadow.offsetX}px ${textShadow.offsetY}px ${textShadow.blur}px ${textShadow.color})` || 'none'
       }
-      Object.entries(textAttributes).forEach(([key, value]) => this.renderer.setAttribute(t, key, value));
+      Object.entries(textAttributes).forEach(([key, value]) => {
+        // 1) Skip null / undefined / empty-string values
+        if (value === null || value === undefined || value === '') return;
+
+        // 2) Fix opacity → SVG requires 0..1
+        if (key === 'opacity') {
+          const num = parseFloat(String(value));
+          if (!Number.isFinite(num) || num < 0 || num > 1) {
+            value = '1';
+          } else {
+            value = String(num);
+          }
+        }
+
+        // 3) Fix invalid textLength → must be a number; skip if empty/invalid
+        if (key === 'textLength') {
+          const num = Number(value);
+          if (Number.isNaN(num) || num === 0) return; // <-- prevents Unexpected end of attribute
+          value = String(num);
+        }
+
+        // 4) Apply
+        try {
+          this.renderer.setAttribute(t, key, String(value));
+        } catch (err) {
+          console.warn(`Skipping invalid SVG attribute: ${key}=${value}`, err);
+        }
+      });
       Object.entries(textStyles).forEach(([key, value]) => this.renderer.setStyle(t, key, value));
 
       // Add text content if available
@@ -537,9 +566,12 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
           if (fontFamily) {
             switch (textAnchor) {
               case 'middle':
-                // For middle alignment, calculate the total width of the text and divide by 2
-                const totalWidth = lines.reduce((sum, line) => sum + this.getTextWidth(line, fs, fontFamily), 0);
-                dxOffset = totalWidth / 2;
+                // For middle alignment, calculate the max width of the text and divide by 2
+                const maxWidthMiddle = lines.reduce((maxWidth, line) => {
+                  const lineWidth = this.getTextWidth(line, fs, fontFamily);
+                  return lineWidth > maxWidth ? lineWidth : maxWidth;
+                }, 0);
+                dxOffset = maxWidthMiddle / 2;
                 break;
               case 'end':
                 // For end alignment, calculate the total width of the text
@@ -587,10 +619,29 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
 
       this.renderer.appendChild(svg, t);
       if (rotate || (originX !== undefined && originY !== undefined)) {
-        const bbox = t.getBBox();
-        const width = bbox.width;
-        const height = bbox.height;
-        const transformValue = `rotate(${rotate || 0} ${x + width / 2} ${y + height / 2})`;
+        // Compute Geometry-based Pivot
+        let cx = x;
+        let cy = y;
+        const originPref = Number(originX || 0);
+        if (text && originPref !== 1) { // 1 = Anchor (X, Y)
+          const lines = this.textFormat(text);
+          const maxW = lines.reduce((max, line) => {
+            const w = this.getTextWidth(line, fs, fontFamily);
+            return w > max ? w : max;
+          }, 0);
+          
+          if (originPref === 2) {
+             cx = (textAnchor === 'middle') ? x - maxW/2 : (textAnchor === 'end' ? x - maxW : x);
+          } else if (originPref === 3) {
+             cx = (textAnchor === 'middle') ? x + maxW/2 : (textAnchor === 'end' ? x : x + maxW);
+          } else { // Center (0 or default)
+             if (textAnchor === 'middle') cx = x;
+             else if (textAnchor === 'end') cx = x - maxW / 2;
+             else cx = x + maxW / 2;
+          }
+          cy = y - (fs * 0.35); // Visual center of text glyphs
+        }
+        const transformValue = `rotate(${rotate || 0} ${cx} ${cy})`;
         this.renderer.setAttribute(t, 'transform', transformValue);
       }
       // Append the text element to the SVG
@@ -803,17 +854,36 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
                     if (eleData.text) {
                       eleData.text.x = adjustedX;
                       eleData.text.y = adjustedY;
-                      const bbox = element.getBBox();
-                      const width = bbox.width;
-                      const height = bbox.height;
-                      const transformValue = `rotate(${eleData.text.rotate || 0} ${adjustedX + width / 2} ${adjustedY + height / 2})`;
+                      // Update x/y on the element and tspans
+                      this.renderer.setAttribute(element, 'x', adjustedX.toString());
+                      this.renderer.setAttribute(element, 'y', adjustedY.toString());
                       const tspanElements = element.getElementsByTagName('tspan');
                       if (tspanElements.length > 0) {
                         for (let i = 0; i < tspanElements.length; i++) {
-                          const tspanElement = tspanElements[i];
-                          this.renderer.setAttribute(tspanElement, 'x', adjustedX.toString());
+                          this.renderer.setAttribute(tspanElements[i], 'x', adjustedX.toString());
                         }
                       }
+                      // Sync Drag Pivot with user-selected Render Pivot origin
+                      let cx = adjustedX;
+                      let cy = adjustedY;
+                      const originPref = Number(eleData.text.originX || 0);
+                      if (originPref !== 1) { // 1 = Anchor
+                        let bbox = { x: adjustedX, y: adjustedY, width: 0, height: 0 };
+                        try { bbox = element.getBBox(); } catch (e) { /* iOS fallback */ }
+                        
+                        const textAnchor = element.getAttribute('text-anchor');
+                        if (originPref === 2) {
+                           cx = (textAnchor === 'middle') ? adjustedX - bbox.width/2 : (textAnchor === 'end' ? adjustedX - bbox.width : adjustedX);
+                        } else if (originPref === 3) {
+                           cx = (textAnchor === 'middle') ? adjustedX + bbox.width/2 : (textAnchor === 'end' ? adjustedX : adjustedX + bbox.width);
+                        } else {
+                           if (textAnchor === 'middle') cx = adjustedX;
+                           else if (textAnchor === 'end') cx = adjustedX - bbox.width / 2;
+                           else cx = adjustedX + bbox.width / 2;
+                        }
+                        cy = adjustedY - ((eleData.text.fs || 40) * 0.35);
+                      }
+                      const transformValue = `rotate(${eleData.text.rotate || 0} ${cx} ${cy})`;
                       this.renderer.setAttribute(element, 'transform', transformValue);
                     }
                     if (eleData.image) {

@@ -8,6 +8,7 @@ import { Role } from 'src/app/graphql/types/role.types';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'app-track-view',
@@ -21,6 +22,8 @@ export class TrackViewComponent implements OnInit {
   user: UserPublicInfo | null = null;
   roles: Role[] = [];
   userRole: string | null = null;
+  /** Base URL for poster thumbnails */
+  thumbUrl = environment.MasterApi + '/thumb-images/';
 
   constructor(
     private route: ActivatedRoute,
@@ -45,11 +48,37 @@ export class TrackViewComponent implements OnInit {
       this.trackService.getTrackData(this.imgParam).subscribe(data => {
         this.trackedData = data.map(d => {
           const valueData = typeof d.value_data === 'string' ? JSON.parse(d.value_data) : d.value_data;
+          const ts = d.timestamp
+            ? new Date(
+                Number.isFinite(+d.timestamp) && `${+d.timestamp}` === `${d.timestamp}`
+                  ? +d.timestamp
+                  : d.timestamp
+              )
+            : new Date();
+
+          const day = String(ts.getDate()).padStart(2, '0');
+          const month = String(ts.getMonth() + 1).padStart(2, '0');
+          const year = ts.getFullYear();
+          let hours = ts.getHours();
+          const minutes = String(ts.getMinutes()).padStart(2, '0');
+          const ampm = hours >= 12 ? 'PM' : 'AM';
+          hours = hours % 12;
+          hours = hours ? hours : 12;
+          const formattedDate = `${day}/${month}/${year} ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+
           return {
-            timestamp: new Date(d.timestamp).toLocaleString(),
+            rawTs: ts.getTime(),
+            timestamp: formattedDate,
             ...valueData
           }
+        }).sort((a, b) => b.rawTs - a.rawTs);
+
+        // Remove the internal timestamp attribute so it doesn't render as a column
+        this.trackedData = this.trackedData.map(item => {
+          const { rawTs, ...rest } = item;
+          return rest;
         });
+
         if (this.trackedData.length > 0) {
           this.tableHeaders = Object.keys(this.trackedData[0]);
         }
@@ -93,5 +122,13 @@ export class TrackViewComponent implements OnInit {
     });
     
     doc.save(`${this.imgParam}.pdf`);
+  }
+
+  /** Hide broken thumbnail img and show the initials fallback */
+  onThumbError(event: Event, id: string): void {
+    const img = event.target as HTMLImageElement;
+    img.style.display = 'none';
+    const fallback = img.nextElementSibling as HTMLElement;
+    if (fallback) fallback.style.display = 'flex';
   }
 }

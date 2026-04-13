@@ -74,6 +74,7 @@ import { AuthGuard } from './common/guards/auth.guard';
       return {
         link: authLink.concat(uploadLink),
         cache: new InMemoryCache(),
+        connectToDevTools: false,
       };
     }),
     provideAnimationsAsync(),

@@ -202,12 +202,7 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
         icon: 'fa-x-position',
         active: false,
       },
-      {
-        id: 'dimension',
-        title: 'Dimension',
-        icon: 'fa-x-dimension',
-        active: false,
-      },
+      { id: 'dimension', title: 'Dimension', icon: 'fa-x-dimension', active: false },
       { id: 'control', title: 'Control', icon: 'fa-x-control', active: false },
       { id: 'rotate', title: 'Rotation', icon: 'fa-x-rotation', active: false },
     ],
@@ -539,7 +534,10 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       published: [this.postDetails.published || false],
       track: [this.postDetails.track || false],
       category_id: [this.postDetails.category?.id, Validators.required],
-      subcategory_id: [this.postDetails.subcategory?.id, Validators.required],
+      subcategory_id: [
+        { value: this.postDetails.subcategory?.id, disabled: !this.postDetails.category?.id },
+        Validators.required
+      ],
       data: this.fb.array([]),
       apiData: this.apiData,
     });
@@ -580,6 +578,9 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       this.subcategories$ = this.categoryService.getSubcategories(categoryId);
       console.log('Subcategories loaded for category:', categoryId);
       this.postDetailsForm.get('subcategory_id').setValue(null);
+      this.postDetailsForm.get('subcategory_id').enable();
+    } else {
+      this.postDetailsForm.get('subcategory_id').disable();
     }
   }
 
