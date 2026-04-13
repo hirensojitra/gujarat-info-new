@@ -65,11 +65,16 @@ const GET_CANDIDATES = gql`
       political_party {
         id
         name
+        symbol_url
       }
       organization {
         id
         name
         type
+        district { id name gu_name }
+        taluka { id name gu_name }
+        village { id name gu_name }
+        city { id name gu_name }
       }
     }
   }
@@ -89,7 +94,13 @@ const GET_CANDIDATE_BY_ID = gql`
       is_active
       evm_index
       political_party { id name symbol_url }
-      organization { id name type }
+      organization { 
+        id name type 
+        district { id name gu_name }
+        taluka { id name gu_name }
+        village { id name gu_name }
+        city { id name gu_name }
+      }
     }
   }
 `;

@@ -12,6 +12,21 @@
         <label for="y" class="form-label">Y Position</label>
         <input type="number" id="y" class="form-control" formControlName="y">
     </div>
+    <div class="form-group col-12 mb-3" *ngIf="formData.get('controlName')">
+        <label class="form-label text-primary h6"><i class="fa fa-link me-2"></i>Bind Candidate Variable</label>
+        <select class="form-select border-primary" formControlName="controlName">
+            <option value="">-- No Binding (Manual Upload) --</option>
+            <optgroup label="Candidate Photos (ઉમેદવાર ફોટો)">
+                <option value="candidate_photo">Candidate Photo - Front (આગળનો ફોટો)</option>
+                <option value="candidate_photo_left">Candidate Photo - Left (ડાબો ફોટો)</option>
+                <option value="candidate_photo_right">Candidate Photo - Right (જમણો ફોટો)</option>
+            </optgroup>
+            <optgroup label="Party Symbol (પક્ષ ચિહ્ન)">
+                <option value="party_symbol">Party Symbol / Logo (પક્ષ ચિહ્ન)</option>
+            </optgroup>
+        </select>
+        <small class="text-muted">Auto-fills image for candidates.</small>
+    </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'url')">
         <label for="imageUrl" class="form-label">Image
             URL</label>

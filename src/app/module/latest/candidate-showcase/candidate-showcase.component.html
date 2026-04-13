@@ -58,7 +58,13 @@
             <a class="text-decoration-none d-block" [routerLink]="getPosterLink(tpl).split('?')[0]"
               [queryParams]="{ candidate_id: candidate.id, mode: tpl.role }" target="_blank">
               <div class="card p-3 rounded-4 border-0 shadow-sm card-hover">
-                <img [src]="getThumbnail(tpl)" alt="Template Thumbnail"
+                <svg *ngIf="tpl.mappedPostDetails" class="w-100 d-block card-img-top rounded-3 shadow-sm border"
+                  [style.aspectRatio]="tpl.mappedPostDetails.w + ' / ' + tpl.mappedPostDetails.h" svgDraw
+                  [postDataSet]="tpl.mappedPostDetails" [loadOnly]="true"
+                  [attr.viewBox]="'0 0 ' + tpl.mappedPostDetails.w + ' ' + tpl.mappedPostDetails.h"
+                  (backgroundLoaded)="masonryInstance?.layout()">
+                </svg>
+                <img *ngIf="!tpl.mappedPostDetails" [src]="getThumbnail(tpl)" alt="Template Thumbnail"
                   class="w-100 img-fluid d-block card-img-top rounded-3 shadow-sm border"
                   (load)="masonryInstance?.layout()">
                 <div class="card-body px-0 pb-0 mt-3 pt-0">

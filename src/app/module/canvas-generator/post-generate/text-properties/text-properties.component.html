@@ -58,7 +58,30 @@
         </div>
     </ng-container>
     <input type="hidden" formControlName="x">
-    <input type="hidden" formControlName="controlName" *ngIf="formGroupData.get('controlName')">
+    <div class="form-group col-12 mb-3" *ngIf="formData.get('controlName')">
+        <label class="form-label text-primary h6 fw-bold"><i class="fa fa-link me-2"></i>Bind Candidate Variable</label>
+        <select class="form-select border-primary shadow-sm" formControlName="controlName">
+            <option value="">-- No Binding --</option>
+            <optgroup label="Candidate Details">
+                <option value="candidate_name">Candidate Name (ઉમેદવારનું નામ)</option>
+                <option value="candidate_roll">Electoral Roll Name (મતદાર યાદી નામ)</option>
+                <option value="candidate_mobile">Candidate Mobile (મોબાઈલ નંબર)</option>
+                <option value="candidate_seat">Seat / Ward Name (બેઠક / વોર્ડ)</option>
+            </optgroup>
+            <optgroup label="Political Party Details">
+                <option value="party_name">Party Name (પક્ષનું નામ)</option>
+            </optgroup>
+            <optgroup label="Organization Details">
+                <option value="org_name">Organization Name (સંસ્થાનું નામ)</option>
+                <option value="org_type">Organization Type (સંસ્થા પ્રકાર)</option>
+                <option value="org_district">District (જિલ્લો)</option>
+                <option value="org_taluka">Taluka (તાલુકો)</option>
+                <option value="org_village">Village (ગામ)</option>
+                <option value="org_city">City (શહેર)</option>
+            </optgroup>
+        </select>
+        <small class="text-muted">Auto-fills field from candidate profile.</small>
+    </div>
     <input type="hidden" formControlName="y">
     <div class="row g-3">
         <ng-container *ngIf="getActiveControl(index,'position')">

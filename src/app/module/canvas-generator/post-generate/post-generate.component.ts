@@ -1002,6 +1002,8 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
         }),
         rotate: [t.text?.rotate ?? this.textData.text.rotate, Validators.required],
         fontFamily: [t.text?.fontFamily ?? this.textData.text.fontFamily, Validators.required],
+        controlName: [t.text?.controlName || ''],
+
         textShadow: this.fb.group({
           enable: [t.text?.textShadow.enable ?? this.textData.text.textShadow.enable],
           color: [t.text?.textShadow.color ?? this.textData.text.textShadow.color],
@@ -1237,6 +1239,8 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
           i.image?.svgProperties!
         ),
         rotate: [i.image?.rotate],
+        controlName: [i.image?.controlName || ''],
+
       }),
     });
   }
