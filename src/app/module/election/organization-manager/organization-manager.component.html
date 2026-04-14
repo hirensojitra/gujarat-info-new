@@ -177,6 +177,136 @@
             </div>
           </div>
 
+          <!-- ─── Image Set Configuration (only in edit mode) ────────────────── -->
+          <div *ngIf="isEditing && editingOrg" class="mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="text-primary mb-0 fw-bold">
+                <i class="fa fa-images me-1"></i> Image Set Configuration
+              </h6>
+              <div class="d-flex gap-2 align-items-center">
+                <input type="text" class="form-control form-control-sm shadow-sm"
+                       style="width: 150px" placeholder="New set label..."
+                       [(ngModel)]="newSetLabel" [ngModelOptions]="{standalone: true}"
+                       (keyup.enter)="addImageSet()">
+                <button class="btn btn-sm btn-primary" (click)="addImageSet()"
+                        [disabled]="isAddingSet || !newSetLabel.trim()">
+                  <i class="fa fa-plus me-1"></i> Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Set Cards -->
+            <div *ngFor="let set of editingOrgSets; let i = index" class="card mb-3 shadow-sm">
+              <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div class="flex-grow-1">
+                    <!-- Set label (editable) -->
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                      <span class="badge bg-primary rounded-pill">Set {{ set.set_index }}</span>
+                      <ng-container *ngIf="editingSetId !== set.id">
+                        <strong>{{ set.label }}</strong>
+                        <button class="btn btn-sm btn-link p-0 text-secondary" (click)="startRenameSet(set)" title="Rename">
+                          <i class="fa fa-pencil"></i>
+                        </button>
+                      </ng-container>
+                      <ng-container *ngIf="editingSetId === set.id">
+                        <input type="text" class="form-control form-control-sm" style="width: 130px"
+                               [(ngModel)]="editingSetLabel" [ngModelOptions]="{standalone: true}"
+                               (keyup.enter)="saveSetRename(set)" (keyup.escape)="cancelRename()">
+                        <button class="btn btn-sm btn-success" (click)="saveSetRename(set)"><i class="fa fa-check"></i></button>
+                        <button class="btn btn-sm btn-light" (click)="cancelRename()"><i class="fa fa-times"></i></button>
+                      </ng-container>
+                    </div>
+
+                    <!-- Validation rules chips -->
+                    <div class="d-flex gap-2 flex-wrap mb-2">
+                      <span class="badge bg-light text-dark border"><i class="fa fa-arrows-alt me-1"></i> {{ set.aspect_ratio }}</span>
+                      <span class="badge bg-light text-dark border"><i class="fa fa-weight-hanging me-1"></i> {{ set.max_file_size_kb }}KB</span>
+                      <span class="badge bg-light text-dark border"><i class="fa fa-file-image me-1"></i> {{ set.allowed_formats | uppercase }}</span>
+                    </div>
+
+                    <!-- Progress bar -->
+                    <div class="mb-2">
+                      <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>{{ set.complete_candidate_count || 0 }}/{{ set.total_candidate_count || 0 }} complete</span>
+                        <span>{{ getSetProgress(set) }}%</span>
+                      </div>
+                      <div class="progress" style="height: 6px">
+                        <div class="progress-bar bg-{{ getProgressColor(getSetProgress(set)) }}"
+                             [style.width.%]="getSetProgress(set)"></div>
+                      </div>
+                    </div>
+
+                    <!-- Usage stats -->
+                    <div class="small text-muted">
+                      <i class="fa fa-users me-1"></i> {{ set.candidate_usage_count || 0 }} with images
+                    </div>
+                  </div>
+
+                  <!-- Actions -->
+                  <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-outline-secondary" (click)="toggleRulesPanel(set)" title="Edit Rules">
+                      <i class="fa fa-cog"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" (click)="attemptDeleteSet(set)" title="Delete Set"
+                            [disabled]="isDeletionCheckLoading">
+                      <i class="fa fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Rules Panel (expandable) -->
+                <div *ngIf="rulesSetId === set.id" class="mt-3 p-3 bg-light rounded border">
+                  <h6 class="small fw-bold text-secondary mb-2"><i class="fa fa-cog me-1"></i> Validation Rules</h6>
+                  <div class="row g-2">
+                    <div class="col-4">
+                      <label class="form-label small">Max Size (KB)</label>
+                      <input type="number" class="form-control form-control-sm"
+                             [ngModel]="set.max_file_size_kb" [ngModelOptions]="{standalone: true}"
+                             #ruleSize>
+                    </div>
+                    <div class="col-4">
+                      <label class="form-label small">Aspect Ratio</label>
+                      <select class="form-select form-select-sm"
+                              [ngModel]="set.aspect_ratio" [ngModelOptions]="{standalone: true}"
+                              #ruleRatio>
+                        <option value="3:4">3:4</option>
+                        <option value="1:1">1:1</option>
+                        <option value="4:3">4:3</option>
+                        <option value="16:9">16:9</option>
+                        <option value="free">Free</option>
+                      </select>
+                    </div>
+                    <div class="col-4">
+                      <label class="form-label small">Formats</label>
+                      <select class="form-select form-select-sm"
+                              [ngModel]="set.allowed_formats" [ngModelOptions]="{standalone: true}"
+                              #ruleFormats>
+                        <option value="png">PNG</option>
+                        <option value="png,jpg">PNG, JPG</option>
+                        <option value="png,jpg,webp">PNG, JPG, WebP</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="mt-2 text-end">
+                    <button class="btn btn-sm btn-primary" (click)="updateSetRules(set, {
+                      max_file_size_kb: +ruleSize.value,
+                      aspect_ratio: ruleRatio.value,
+                      allowed_formats: ruleFormats.value
+                    })">Save Rules</button>
+                    <button class="btn btn-sm btn-light ms-1" (click)="rulesSetId = null">Cancel</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Empty state -->
+            <div *ngIf="editingOrgSets.length === 0" class="text-center text-muted py-4 border rounded bg-white">
+              <i class="fa fa-images fa-2x mb-2 d-block"></i>
+              <p class="mb-0 small">No image sets configured. Add one above.</p>
+            </div>
+          </div>
+
         </form>
       </div>
       <div class="modal-footer bg-white border-top-0">
@@ -185,6 +315,86 @@
           <i class="fa fa-save me-1"></i> Save
         </button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Deletion Blocker Modal (overlay) ──────────────────────────────────── -->
+<div *ngIf="deletionCheckResult" class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
+     style="z-index: 1060; background: rgba(0,0,0,0.5)">
+  <div class="card shadow-lg border-0" style="max-width: 560px; width: 95%">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+      <strong><i class="fa fa-exclamation-triangle me-2"></i> Cannot Delete "{{ blockerSetLabel }}"</strong>
+      <button type="button" class="btn-close" (click)="closeBlockerModal()"></button>
+    </div>
+    <div class="card-body" style="max-height: 500px; overflow-y: auto">
+
+      <!-- Template Dependencies Section -->
+      <div *ngIf="deletionCheckResult.dependent_template_count > 0" class="mb-3">
+        <div class="alert alert-warning py-2 px-3 mb-2 small">
+          <strong><i class="fa fa-th-large me-1"></i> {{ deletionCheckResult.dependent_template_count }} Template(s) use this set</strong>
+          <p class="mb-0 mt-1">Reassign these templates to another set before deleting.</p>
+        </div>
+        <ul class="list-unstyled ms-2 small">
+          <li *ngFor="let tpl of deletionCheckResult.dependent_templates" class="mb-1">
+            <i class="fa fa-file-image text-primary me-1"></i>
+            <strong>"{{ tpl.label }}"</strong>
+            <span class="text-muted">({{ tpl.role }})</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Candidate Images Section -->
+      <div *ngIf="deletionCheckResult.usage_count > 0">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small fw-bold text-secondary">
+            <i class="fa fa-users me-1"></i> {{ deletionCheckResult.usage_count }} Candidate(s) with images
+          </span>
+          <div class="form-check form-switch small">
+            <input class="form-check-input" type="checkbox" id="incompleteToggle"
+                   [(ngModel)]="showIncompleteOnly" [ngModelOptions]="{standalone: true}">
+            <label class="form-check-label" for="incompleteToggle">Incomplete only</label>
+          </div>
+        </div>
+
+        <div class="border rounded bg-white">
+          <div *ngFor="let c of displayBlockerCandidates" class="d-flex align-items-center p-2 border-bottom">
+            <!-- Avatar -->
+            <div class="me-2">
+              <img *ngIf="c.img_front_url" [src]="c.img_front_url" class="rounded-circle"
+                   style="width: 36px; height: 36px; object-fit: cover"
+                   onerror="this.style.display='none'">
+              <i *ngIf="!c.img_front_url" class="fa fa-user-circle fa-2x text-muted"></i>
+            </div>
+            <!-- Name (clickable) -->
+            <a class="text-dark fw-semibold small text-decoration-none me-auto"
+               [href]="'/election/candidates/' + c.candidate_id" target="_blank"
+               title="Open candidate detail">
+              {{ c.full_name }}
+              <i class="fa fa-external-link-alt ms-1 text-muted" style="font-size: 10px"></i>
+            </a>
+            <!-- F/L/R status -->
+            <span class="badge me-1" [class]="c.img_front ? 'bg-success' : 'bg-secondary bg-opacity-25 text-muted'">F</span>
+            <span class="badge me-1" [class]="c.img_left ? 'bg-success' : 'bg-secondary bg-opacity-25 text-muted'">L</span>
+            <span class="badge" [class]="c.img_right ? 'bg-success' : 'bg-secondary bg-opacity-25 text-muted'">R</span>
+          </div>
+
+          <!-- Expand link -->
+          <div *ngIf="!blockExpandedAll && blockerHasMore > 0" class="text-center py-2">
+            <a href="javascript:void(0)" class="small text-primary" (click)="blockExpandedAll = true">
+              … and {{ blockerHasMore }} more
+            </a>
+          </div>
+        </div>
+
+        <div class="mt-2 small text-muted">
+          <span class="badge bg-success me-1">F</span> = uploaded
+          <span class="badge bg-secondary bg-opacity-25 text-muted ms-2 me-1">L</span> = empty
+        </div>
+      </div>
+    </div>
+    <div class="card-footer bg-white text-end">
+      <button class="btn btn-secondary" (click)="closeBlockerModal()">Understood</button>
     </div>
   </div>
 </div>

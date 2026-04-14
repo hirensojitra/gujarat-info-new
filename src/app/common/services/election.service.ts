@@ -60,6 +60,11 @@ const GET_CANDIDATES = gql`
       img_front
       img_left
       img_right
+      image_sets {
+        img_front
+        img_left
+        img_right
+      }
       is_active
       evm_index
       political_party {
@@ -100,6 +105,17 @@ const GET_CANDIDATE_BY_ID = gql`
         taluka { id name gu_name }
         village { id name gu_name }
         city { id name gu_name }
+      }
+      image_sets {
+        id
+        candidate_id
+        org_image_set_id
+        img_front
+        img_left
+        img_right
+        org_image_set {
+          id set_index label max_file_size_kb aspect_ratio allowed_formats
+        }
       }
     }
   }

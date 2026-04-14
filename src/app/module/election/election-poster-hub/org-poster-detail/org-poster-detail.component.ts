@@ -26,6 +26,7 @@ export class OrgPosterDetailComponent implements OnInit {
   assignSearch = '';
   selectedPostId = '';
   assignLabel = '';
+  assignImageSetId: string = '';
   isSavingTemplate = false;
 
   // Link feedback
@@ -59,7 +60,9 @@ export class OrgPosterDetailComponent implements OnInit {
         this.org = orgs.find((o: any) => o.id === orgId) || null;
         this.candidates = [...(this.org?.candidates || [])]; // spread — Apollo arrays are frozen
         this.isLoading = false;
-        if (this.org) this.loadTemplates();
+        if (this.org) {
+          this.loadTemplates();
+        }
       },
       error: () => {
         this.isLoading = false;
@@ -70,7 +73,7 @@ export class OrgPosterDetailComponent implements OnInit {
 
   loadTemplates(): void {
     this.orgService.getPosterTemplates(this.org.id).subscribe({
-      next: (tpls) => { this.templates = [...tpls]; }, // spread — Apollo arrays are frozen
+      next: (tpls) => { this.templates = tpls.map((t: any) => ({ ...t })); }, // clone to avoid frozen objects
       error: () => {}
     });
   }
@@ -91,6 +94,7 @@ export class OrgPosterDetailComponent implements OnInit {
       this.selectedPostId = '';
       this.assignLabel    = '';
       this.assignSearch   = '';
+      this.assignImageSetId = '';
       if (!this.availablePosts.length) this.loadPosts();
     }
   }
@@ -130,20 +134,37 @@ export class OrgPosterDetailComponent implements OnInit {
       role: this.assignRole,
       label: this.assignLabel ||
              (this.assignRole === 'campaigner' ? 'Campaigner Poster' : 'Supporter Poster'),
-      sort_order: this.templates.length
+      sort_order: this.templates.length,
+      required_image_set_id: this.assignImageSetId || undefined
     }).subscribe({
       next: (tpl) => {
-        this.templates = [...this.templates, tpl]; // spread instead of push — array may be frozen
+        this.templates = [...this.templates, { ...tpl }]; // clone new object
         this.isSavingTemplate = false;
         this.showAssignPanel  = false;
         this.selectedPostId   = '';
         this.assignLabel      = '';
+        this.assignImageSetId = '';
         this.toastService.show('Template assigned!', { class: 'bg-success', title: 'Saved' });
       },
       error: () => {
         this.isSavingTemplate = false;
         this.toastService.show('Failed to assign template.', { class: 'bg-danger', title: 'Error' });
       }
+    });
+  }
+
+  get orgImageSets(): any[] {
+    return this.org?.image_sets || [];
+  }
+
+  changeTemplateSet(tpl: any, setId: string): void {
+    this.orgService.updatePosterTemplate(tpl.id, { required_image_set_id: setId || null as any }).subscribe({
+      next: (updated) => {
+        tpl.required_image_set_id = updated.required_image_set_id;
+        tpl.required_image_set = updated.required_image_set;
+        this.toastService.show('Image set updated.', { class: 'bg-success', title: 'Updated' });
+      },
+      error: () => this.toastService.show('Failed to update set.', { class: 'bg-danger', title: 'Error' })
     });
   }
 

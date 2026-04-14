@@ -166,8 +166,10 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
       this.orgForm.patchValue(org);
       if (org.district_id) this.loadTalukas(org.district_id);
       if (org.taluka_id) this.loadVillages(org.taluka_id);
+      this.openImageSetManager(org);
     } else {
       this.orgForm.reset();
+      this.editingOrg = null;
     }
     this.orgModal.show();
   }
@@ -242,5 +244,198 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
       },
       error: () => this.toastService.show('Failed to update status.', { class: 'bg-danger', title: 'Error' })
     });
+  }
+
+  // ─── Image Set Management ─────────────────────────────────────────────────
+  editingOrg: any = null;
+  editingOrgSets: any[] = [];
+  deletedSets: any[] = [];
+  showTrash = false;
+  isDeletionCheckLoading = false;
+
+  // Blocker modal
+  deletionCheckResult: any = null;
+  blockerSetLabel = '';
+  showIncompleteOnly = false;
+  blockExpandedAll = false;
+
+  // Add/edit set form
+  newSetLabel = '';
+  isAddingSet = false;
+  editingSetId: string | null = null;
+  editingSetLabel = '';
+
+  // Rules panel
+  rulesSetId: string | null = null;
+
+  openImageSetManager(org: any) {
+    this.editingOrg = org;
+    this.editingOrgSets = (org.image_sets || [])
+        .filter((s: any) => !s.is_deleted)
+        .map((s: any) => ({ ...s }));
+    this.deletedSets = [];
+    this.showTrash = false;
+    this.newSetLabel = '';
+    this.isAddingSet = false;
+    this.editingSetId = null;
+    this.rulesSetId = null;
+  }
+
+  closeImageSetManager() {
+    this.editingOrg = null;
+    this.editingOrgSets = [];
+  }
+
+  addImageSet() {
+    if (!this.newSetLabel.trim() || !this.editingOrg) return;
+    this.isAddingSet = true;
+    this.orgService.addImageSet({
+      organization_id: this.editingOrg.id,
+      label: this.newSetLabel.trim()
+    }).subscribe({
+      next: (set: any) => {
+        this.editingOrgSets.push({ ...set });
+        this.newSetLabel = '';
+        this.isAddingSet = false;
+        this.toastService.show(`Image set "${set.label}" created.`, { class: 'bg-success', title: 'Created' });
+        this.loadOrganizations();
+      },
+      error: (err: any) => {
+        this.isAddingSet = false;
+        this.toastService.show(`Failed: ${err.message}`, { class: 'bg-danger', title: 'Error' });
+      }
+    });
+  }
+
+  startRenameSet(set: any) {
+    this.editingSetId = set.id;
+    this.editingSetLabel = set.label;
+  }
+
+  saveSetRename(set: any) {
+    if (!this.editingSetLabel.trim()) return;
+    this.orgService.updateImageSet({ id: set.id, label: this.editingSetLabel.trim() }).subscribe({
+      next: (updated: any) => {
+        const idx = this.editingOrgSets.findIndex(s => s.id === set.id);
+        if (idx !== -1) {
+          this.editingOrgSets[idx] = { ...this.editingOrgSets[idx], label: updated.label };
+        }
+        this.editingSetId = null;
+        this.toastService.show('Set renamed.', { class: 'bg-success', title: 'Updated' });
+      },
+      error: () => this.toastService.show('Rename failed.', { class: 'bg-danger', title: 'Error' })
+    });
+  }
+
+  cancelRename() {
+    this.editingSetId = null;
+  }
+
+  updateSetRules(set: any, rules: any) {
+    this.orgService.updateImageSet({ id: set.id, ...rules }).subscribe({
+      next: (updated: any) => {
+        const idx = this.editingOrgSets.findIndex(s => s.id === set.id);
+        if (idx !== -1) {
+          this.editingOrgSets[idx] = { ...this.editingOrgSets[idx], ...updated };
+        }
+        this.rulesSetId = null;
+        this.toastService.show('Rules updated.', { class: 'bg-success', title: 'Updated' });
+      },
+      error: () => this.toastService.show('Failed to update rules.', { class: 'bg-danger', title: 'Error' })
+    });
+  }
+
+  toggleRulesPanel(set: any) {
+    this.rulesSetId = this.rulesSetId === set.id ? null : set.id;
+  }
+
+  attemptDeleteSet(set: any) {
+    this.isDeletionCheckLoading = true;
+    this.blockerSetLabel = set.label;
+    this.showIncompleteOnly = false;
+    this.blockExpandedAll = false;
+    this.orgService.checkSetDeletion(set.id).subscribe({
+      next: (result: any) => {
+        this.isDeletionCheckLoading = false;
+        if (result.can_delete) {
+          // Actually delete
+          this.orgService.deleteImageSet(set.id).subscribe({
+            next: () => {
+              this.editingOrgSets = this.editingOrgSets.filter((s: any) => s.id !== set.id);
+              this.toastService.show(`"${set.label}" deleted.`, { class: 'bg-success', title: 'Deleted' });
+              this.loadOrganizations();
+            },
+            error: (err: any) => this.toastService.show(err.message, { class: 'bg-danger', title: 'Error' })
+          });
+        } else {
+          // Show blocker modal
+          this.deletionCheckResult = result;
+        }
+      },
+      error: (err: any) => {
+        this.isDeletionCheckLoading = false;
+        this.toastService.show(`Check failed: ${err.message}`, { class: 'bg-danger', title: 'Error' });
+      }
+    });
+  }
+
+  closeBlockerModal() {
+    this.deletionCheckResult = null;
+  }
+
+  get filteredBlockerCandidates(): any[] {
+    if (!this.deletionCheckResult) return [];
+    let list = this.deletionCheckResult.candidates || [];
+    if (this.showIncompleteOnly) {
+      list = list.filter((c: any) => !(c.img_front && c.img_left && c.img_right));
+    }
+    return list;
+  }
+
+  get displayBlockerCandidates(): any[] {
+    const list = this.filteredBlockerCandidates;
+    return this.blockExpandedAll ? list : list.slice(0, 5);
+  }
+
+  get blockerHasMore(): number {
+    return Math.max(0, this.filteredBlockerCandidates.length - 5);
+  }
+
+  restoreSet(set: any) {
+    this.orgService.restoreImageSet(set.id).subscribe({
+      next: (restored: any) => {
+        this.deletedSets = this.deletedSets.filter((s: any) => s.id !== set.id);
+        this.editingOrgSets.push({ ...restored });
+        this.toastService.show(`"${restored.label}" restored.`, { class: 'bg-success', title: 'Restored' });
+        this.loadOrganizations();
+      },
+      error: (err: any) => this.toastService.show(`Restore failed: ${err.message}`, { class: 'bg-danger', title: 'Error' })
+    });
+  }
+
+  purgeSet(set: any) {
+    if (!confirm(`Permanently delete "${set.label}" and all its images? This cannot be undone.`)) return;
+    this.orgService.purgeImageSet(set.id).subscribe({
+      next: () => {
+        this.deletedSets = this.deletedSets.filter((s: any) => s.id !== set.id);
+        this.toastService.show(`"${set.label}" purged permanently.`, { class: 'bg-warning', title: 'Purged' });
+      },
+      error: (err: any) => this.toastService.show(`Purge failed: ${err.message}`, { class: 'bg-danger', title: 'Error' })
+    });
+  }
+
+  getSetProgress(set: any): number {
+    if (!set.total_candidate_count || set.total_candidate_count === 0) return 0;
+    return Math.round((set.complete_candidate_count / set.total_candidate_count) * 100);
+  }
+
+  getProgressColor(pct: number): string {
+    if (pct > 80) return 'success';
+    if (pct >= 40) return 'warning';
+    return 'danger';
+  }
+
+  navigateToCandidate(candidateId: string) {
+    window.open(`/election/candidates/${candidateId}`, '_blank');
   }
 }

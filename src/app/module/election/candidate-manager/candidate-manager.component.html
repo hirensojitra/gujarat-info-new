@@ -9,102 +9,192 @@
 
       <div class="position-absolute h-100 w-100 d-flex flex-column">
         <!-- toolbar -->
-        <div class="row g-2 align-items-center mb-2">
-          <div class="col-md-4 col-lg-3">
-            <input type="text" class="form-control" placeholder="Search candidates..." (keyup)="onSearch($event)">
-          </div>
-          <div class="col-md-3">
-            <select class="form-select" [(ngModel)]="filterOrgType" (ngModelChange)="onOrgTypeChange()">
-              <option value="">All Organizations</option>
-              <option *ngFor="let t of orgTypes" [value]="t">{{ t }}</option>
-            </select>
-          </div>
-          <div class="col-md-5 ms-auto d-flex justify-content-end">
-             <button class="btn btn-success text-white" (click)="goToNew()">
-               <i class="fa fa-plus me-2"></i> Register Profile
-             </button>
-          </div>
-        </div>
+        <mat-card appearance="outlined" class="mb-3 border-0 shadow-sm rounded-4 bg-white mat-elevation-z1 mx-1 mx-md-0">
+          <mat-card-content class="p-3 p-md-4">
+            <div class="row g-3 align-items-center">
+              <div class="col-12 col-md-5 col-lg-5">
+                <mat-form-field appearance="outline" class="w-100" style="margin-bottom: -1.25em;">
+                  <mat-label>Search candidates...</mat-label>
+                  <mat-icon matPrefix class="text-muted mx-2">search</mat-icon>
+                  <input matInput placeholder="Type a name or mobile number" (keyup)="onSearch($event)">
+                </mat-form-field>
+              </div>
+              <div class="col-12 col-md-4 col-lg-4">
+                <mat-form-field appearance="outline" class="w-100" style="margin-bottom: -1.25em;">
+                  <mat-label>Filter by Organization</mat-label>
+                  <mat-icon matPrefix class="text-muted mx-2">filter_list</mat-icon>
+                  <mat-select [(ngModel)]="filterOrgType" (ngModelChange)="onOrgTypeChange()">
+                    <mat-option value="">All Organizations</mat-option>
+                    <mat-option *ngFor="let t of orgTypes" [value]="t">{{ t }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="col-12 col-md-3 col-lg-3 d-flex justify-content-md-end">
+                 <button mat-flat-button color="primary" class="rounded-pill shadow-sm w-100 p-0" style="height: 52px; background: linear-gradient(135deg, #1976d2, #0d47a1);" (click)="goToNew()">
+                   <div class="d-flex align-items-center justify-content-center w-100 h-100">
+                     <mat-icon>person_add</mat-icon> 
+                     <span class="ms-2 fw-semibold fs-6">Add Candidate</span>
+                   </div>
+                 </button>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
 
         <div *ngIf="isLoading" class="d-flex justify-content-center align-items-center h-100">
           <div class="spinner-border text-primary" role="status"></div>
         </div>
 
-        <!-- scrollable table -->
-        <div *ngIf="!isLoading" class="flex-grow-1 position-relative border rounded mt-2">
-          <div class="position-absolute overflow-y-auto h-100 w-100">
-            <table class="table table-responsive align-middle mb-0 table-hover">
-              <thead class="bg-light sticky-top">
-                <tr>
-                  <th class="p-3">SR.</th>
-                  <th class="p-3">Photos</th>
-                  <th class="p-3" (click)="sort('full_name')" style="cursor: pointer;">Name & EVM <i class="fa fa-sort{{ pagination.sortBy === 'full_name' ? (pagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }} text-muted ms-1"></i></th>
-                  <th class="p-3" (click)="sort('party_id')" style="cursor: pointer;">Party <i class="fa fa-sort{{ pagination.sortBy === 'party_id' ? (pagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }} text-muted ms-1"></i></th>
-                  <th class="p-3" (click)="sort('organization_id')" style="cursor: pointer;">Organization <i class="fa fa-sort{{ pagination.sortBy === 'organization_id' ? (pagination.sortOrder === 'ASC' ? '-asc' : '-desc') : '' }} text-muted ms-1"></i></th>
-                  <th class="p-3 text-center">Active</th>
-                  <th class="p-3 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let c of pagedCandidates; let i = index">
-                  <td [width]="60" class="p-3">{{ i + pagination.limit * (pagination.page - 1) + 1 }}</td>
-                  <td [width]="170" class="p-2">
+        <!-- scrollable content -->
+        <div *ngIf="!isLoading" class="flex-grow-1 position-relative mt-2 h-100 overflow-y-auto overflow-md-hidden">
+
+          <!-- MOBILE CARDS VIEW (Displayed only on small screens) -->
+          <div class="row d-block d-md-none pb-4 mx-0">
+            <div class="col-12 px-0" *ngFor="let c of pagedCandidates; let i = index">
+              <mat-card appearance="outlined" class="mb-3 rounded-4 shadow-sm border-0 mat-elevation-z2">
+                <mat-card-content class="p-3">
+                  <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div (click)="goToCandidate(c.id)" style="cursor: pointer;">
+                      <h6 class="fw-bold text-dark mb-1 d-flex align-items-center">
+                        <mat-icon color="primary" class="me-2" style="transform: scale(0.9);">account_circle</mat-icon>
+                        {{ c.full_name }}
+                      </h6>
+                      <div class="d-flex align-items-center ms-4 mt-1">
+                        <mat-chip-set class="me-2" *ngIf="c.evm_index">
+                           <mat-chip highlighted color="accent" style="min-height: 20px; font-size:10px; font-weight:700;">EVM: #{{ c.evm_index }}</mat-chip>
+                        </mat-chip-set>
+                        <small class="text-muted fw-medium"><mat-icon class="opacity-50" style="font-size:12px; width:12px; height:12px; margin-right:2px;">badge</mat-icon>{{ c.electoral_roll_name || c.mobile_number }}</small>
+                      </div>
+                    </div>
+                    <div>
+                      <mat-slide-toggle [checked]="c.is_active" (change)="toggleActive(c)" color="primary"></mat-slide-toggle>
+                    </div>
+                  </div>
+                  <!-- F, L, R badges and Party aligned -->
+                  <div class="d-flex justify-content-between align-items-center bg-light rounded-3 p-2 mb-3 border border-light">
                     <div class="d-flex gap-2" style="cursor: pointer;" (click)="goToCandidate(c.id)">
-                      <ng-container *ngFor="let s of [{k:'img_front',l:'F'},{k:'img_left',l:'L'},{k:'img_right',l:'R'}]">
-                        <img *ngIf="c[s.k]" [src]="backendUrl + c[s.k]" class="rounded shadow-sm"
-                             style="width:45px;height:60px;object-fit:cover;border: 1px solid #d1d5db;" [title]="s.l">
-                        <span *ngIf="!c[s.k]"
-                              class="d-inline-flex align-items-center justify-content-center rounded bg-light text-muted"
-                              style="width:45px;height:60px;font-size:12px;border: 1px dashed #d1d5db;">{{s.l}}</span>
+                      <ng-container *ngFor="let s of [{k:'img_front',l:'F', c:'bg-primary'},{k:'img_left',l:'L', c:'bg-info'},{k:'img_right',l:'R', c:'bg-warning'}]">
+                        <div *ngIf="c[s.k]" class="d-inline-flex flex-column align-items-center justify-content-center rounded-circle shadow text-white {{s.c}}" style="width:36px;height:36px; background-image: linear-gradient(135deg, rgba(255,255,255,0.3) 0%, transparent 100%);">
+                          <span class="fw-bold fs-6">{{s.l}}</span>
+                        </div>
+                        <div *ngIf="!c[s.k]" class="d-inline-flex flex-column align-items-center justify-content-center rounded-circle bg-white" style="width:36px;height:36px; border: 1.5px dashed #ced4da;">
+                          <span class="fw-semibold text-muted">{{s.l}}</span>
+                        </div>
                       </ng-container>
                     </div>
-                  </td>
-                  <td class="p-3">
-                    <div class="fw-bold text-dark">{{ c.full_name }}</div>
-                    <div class="small text-muted mt-1">
-                      <span *ngIf="c.evm_index" class="badge text-bg-warning rounded-pill me-2 px-2 py-1" style="font-size:10px;">EVM: #{{ c.evm_index }}</span>
-                      {{ c.electoral_roll_name || c.mobile_number }}
-                    </div>
-                  </td>
-                  <td class="p-3">
-                    <span class="badge bg-primary text-wrap lh-base px-2 py-1" style="font-size:11px;">
+                    <mat-chip highlighted color="primary" style="min-height:26px; font-size:11px;">
                       {{ getPartyName(c.party_id) }}
-                    </span>
-                  </td>
-                  <td class="p-3">
-                    <div class="fw-semibold text-dark small" *ngIf="c.organization">
-                      {{ c.organization.name }}
+                    </mat-chip>
+                  </div>
+                  <!-- Organization and Buttons -->
+                  <div class="d-flex justify-content-between align-items-end">
+                    <div class="d-flex flex-column">
+                      <span class="fw-semibold text-dark small text-truncate" style="max-width: 180px;" *ngIf="c.organization"><mat-icon class="opacity-50 me-1" style="font-size:14px; width:14px; height:14px;">business</mat-icon>{{ c.organization.name }}</span>
+                      <div class="mt-1 d-flex flex-wrap gap-1 align-items-center ms-4">
+                        <span *ngIf="c.organization" class="badge bg-secondary-subtle text-secondary px-2 py-1 rounded-pill" style="font-size:10px;">{{ c.organization.type }}</span>
+                        <small class="text-muted border-start ps-2 ms-1" style="font-size:11px;" *ngIf="c.seat_name">{{ c.seat_name }}</small>
+                      </div>
                     </div>
-                    <span *ngIf="c.organization" class="badge bg-secondary mt-1" style="font-size:10px;">
-                      {{ c.organization.type }}
-                    </span>
-                    <div class="small text-muted mt-1" *ngIf="c.seat_name">{{ c.seat_name }}</div>
-                  </td>
-                  <td [width]="80" class="text-center p-3">
-                    <div class="form-check form-switch d-inline-block m-0">
-                      <input class="form-check-input shadow-none cursor-pointer" type="checkbox" role="switch"
-                             [checked]="c.is_active" (change)="toggleActive(c)">
+                    <div class="d-flex gap-2">
+                      <button mat-mini-fab color="primary" matTooltip="Edit Profile" style="transform: scale(0.85);" (click)="goToCandidate(c.id)"><mat-icon>edit</mat-icon></button>
+                      <button mat-mini-fab color="warn" matTooltip="Delete Profile" style="transform: scale(0.85);" (click)="confirmDelete(c)"><mat-icon>delete</mat-icon></button>
                     </div>
-                  </td>
-                  <td [width]="120" class="p-3 text-center">
-                    <button class="btn btn-dark btn-sm me-2 rounded-pill px-3 shadow-sm" (click)="goToCandidate(c.id)">
-                      <i class="fa fa-edit"></i>
-                    </button>
-                    <button class="btn btn-danger btn-sm rounded-pill px-3 shadow-sm" (click)="confirmDelete(c)">
-                      <i class="fa fa-trash"></i>
-                    </button>
-                  </td>
-                </tr>
-                <tr *ngIf="pagedCandidates.length === 0">
-                  <td colspan="7" class="text-center py-5 text-muted">
-                    <i class="fa fa-id-badge fa-3x mb-3 text-secondary" style="opacity: 0.5;"></i>
-                    <h5 class="fw-bold text-dark mb-1">No candidates found</h5>
-                    <p class="small mb-0">Try adjusting your search or organization filter.</p>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  </div>
+                </mat-card-content>
+              </mat-card>
+            </div>
+
+            <!-- Mobile Empty State -->
+            <div *ngIf="pagedCandidates.length === 0" class="col-12 py-5 text-center text-muted">
+              <mat-icon style="font-size: 64px; height: 64px; width: 64px; opacity: 0.3;" color="primary">contact_page</mat-icon>
+              <h6 class="fw-bold text-dark mt-3">No candidates found</h6>
+              <p class="small mb-0">Try adjusting your search filters.</p>
+            </div>
           </div>
+
+          <!-- DESKTOP TABLE VIEW (Displayed only on medium+ screens) -->
+          <mat-card appearance="outlined" class="d-none d-md-block position-absolute h-100 w-100 border-0 shadow-sm rounded-4 bg-white overflow-hidden mat-elevation-z1 p-0">
+            <div class="overflow-y-auto h-100 w-100">
+              <table class="table table-borderless align-middle mb-0 table-hover">
+                <thead class="sticky-top bg-light" style="border-bottom: 2px solid #dee2e6; z-index: 2;">
+                  <tr>
+                    <th class="p-3 text-secondary text-center" style="font-weight: 600; font-size: 13px;">#</th>
+                    <th class="p-3 text-secondary" style="font-weight: 600; font-size: 13px;">Asset Tracking</th>
+                    <th class="p-3 text-secondary user-select-none" (click)="sort('full_name')" style="cursor: pointer; font-weight: 600; font-size: 13px;">Candidate Profile <mat-icon *ngIf="pagination.sortBy === 'full_name'" class="text-muted" style="font-size:16px; width:16px; height:16px; vertical-align: middle;">{{ pagination.sortOrder === 'ASC' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon></th>
+                    <th class="p-3 text-secondary user-select-none" (click)="sort('party_id')" style="cursor: pointer; font-weight: 600; font-size: 13px;">Political Party <mat-icon *ngIf="pagination.sortBy === 'party_id'" class="text-muted" style="font-size:16px; width:16px; height:16px; vertical-align: middle;">{{ pagination.sortOrder === 'ASC' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon></th>
+                    <th class="p-3 text-secondary user-select-none" (click)="sort('organization_id')" style="cursor: pointer; font-weight: 600; font-size: 13px;">Organization <mat-icon *ngIf="pagination.sortBy === 'organization_id'" class="text-muted" style="font-size:16px; width:16px; height:16px; vertical-align: middle;">{{ pagination.sortOrder === 'ASC' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon></th>
+                    <th class="p-3 text-secondary text-center" style="font-weight: 600; font-size: 13px;">Status</th>
+                    <th class="p-3 text-secondary text-center" style="font-weight: 600; font-size: 13px;">Manage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let c of pagedCandidates; let i = index" style="border-bottom: 1px solid #f8f9fa; transition: background-color 0.2s;">
+                    <td [width]="60" class="p-3 text-center text-muted fw-medium">{{ i + pagination.limit * (pagination.page - 1) + 1 }}</td>
+                    <td [width]="180" class="p-3">
+                      <div class="d-flex gap-2" style="cursor: pointer;" (click)="goToCandidate(c.id)">
+                        <ng-container *ngFor="let s of [{k:'img_front',l:'F', c:'bg-primary'},{k:'img_left',l:'L', c:'bg-info'},{k:'img_right',l:'R', c:'bg-warning'}]">
+                          <div *ngIf="hasCandidateImage(c, s.k)" matRipple class="d-inline-flex flex-column align-items-center justify-content-center rounded-3 shadow-sm text-white {{s.c}}"
+                               style="width:42px;height:56px; background-image: linear-gradient(145deg, rgba(255,255,255,0.2) 0%, transparent 100%); transition: transform 0.2s;"
+                               onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'"
+                               matTooltip="{{s.l}} Image Uploaded">
+                            <span class="fw-bold fs-5" style="text-shadow: 0 2px 4px rgba(0,0,0,0.3);">{{s.l}}</span>
+                            <mat-icon style="font-size: 14px; width: 14px; height: 14px; margin-top:2px;">check</mat-icon>
+                          </div>
+                          <div *ngIf="!hasCandidateImage(c, s.k)"
+                               class="d-inline-flex flex-column align-items-center justify-content-center rounded-3 bg-light"
+                               style="width:42px;height:56px; border: 1.5px dashed #d1d5db; transition: transform 0.2s;"
+                               onmouseover="this.style.transform='translateY(2px)'" onmouseout="this.style.transform='translateY(0)'"
+                               matTooltip="{{s.l}} Image Missing">
+                            <span class="fw-semibold text-muted">{{s.l}}</span>
+                            <mat-icon class="text-muted opacity-50 mt-1" style="font-size: 12px; width:12px; height:12px;">remove</mat-icon>
+                          </div>
+                        </ng-container>
+                      </div>
+                    </td>
+                    <td class="p-3">
+                      <div class="fw-bold text-dark fs-6 d-flex align-items-center">
+                        <mat-icon color="primary" class="opacity-75 me-2">account_circle</mat-icon>
+                        {{ c.full_name }}
+                      </div>
+                      <div class="small text-muted mt-1 d-flex align-items-center ms-5">
+                        <mat-chip-set class="me-2" *ngIf="c.evm_index"><mat-chip highlighted color="accent" style="min-height:20px; font-size:10px; font-weight:700;">EVM: #{{ c.evm_index }}</mat-chip></mat-chip-set>
+                        <mat-icon class="opacity-50 me-1" style="font-size:14px; width:14px; height:14px;">badge</mat-icon> {{ c.electoral_roll_name || c.mobile_number }}
+                      </div>
+                    </td>
+                    <td class="p-3">
+                      <mat-chip highlighted color="primary" style="font-size:12px; font-weight: 500;">
+                        {{ getPartyName(c.party_id) }}
+                      </mat-chip>
+                    </td>
+                    <td class="p-3">
+                      <div class="fw-semibold text-dark d-flex align-items-center" *ngIf="c.organization">
+                        <mat-icon class="opacity-50 text-muted me-2" style="font-size:18px; width:18px; height:18px;">business</mat-icon> {{ c.organization.name }}
+                      </div>
+                      <div class="mt-1 d-flex gap-1 align-items-center ms-4 ps-1">
+                        <span *ngIf="c.organization" class="badge bg-secondary-subtle text-secondary px-2 py-1 rounded-pill" style="font-size:10px;">
+                          {{ c.organization.type }}
+                        </span>
+                        <span class="small text-muted border-start ps-1 ms-1" *ngIf="c.seat_name">{{ c.seat_name }}</span>
+                      </div>
+                    </td>
+                    <td [width]="100" class="text-center p-3">
+                      <mat-slide-toggle [checked]="c.is_active" (change)="toggleActive(c)" color="primary"></mat-slide-toggle>
+                    </td>
+                    <td [width]="140" class="p-3 text-center">
+                      <button mat-icon-button color="primary" matTooltip="Edit" class="me-1 bg-light shadow-sm" (click)="goToCandidate(c.id)"><mat-icon>edit</mat-icon></button>
+                      <button mat-icon-button color="warn" matTooltip="Delete" class="bg-light shadow-sm" (click)="confirmDelete(c)"><mat-icon>delete</mat-icon></button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <!-- Desktop Empty State -->
+              <div *ngIf="pagedCandidates.length === 0" class="d-flex flex-column justify-content-center align-items-center p-5 text-muted h-100 bg-light">
+                <mat-icon style="font-size: 80px; height: 80px; width: 80px; opacity: 0.2;" color="primary" class="mb-3">contact_page</mat-icon>
+                <h5 class="fw-bold text-dark mb-1">No candidates found</h5>
+                <p class="small mb-0">Try adjusting your search or organization filter.</p>
+              </div>
+            </div>
+          </mat-card>
         </div>
         
         <div *ngIf="!isLoading" pagination [currentPage]="pagination.page" [totalItems]="totalCandidates"

@@ -41,8 +41,25 @@ export class CandidateManagerComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    const saved = sessionStorage.getItem('candidateListState');
+    if (saved) {
+      try {
+        const s = JSON.parse(saved);
+        this.pagination = s.pagination;
+        this.searchTerm = s.searchTerm || '';
+        this.filterOrgType = s.filterOrgType || '';
+      } catch (e) {}
+    }
     this.loadParties();
     this.loadCandidates();
+  }
+
+  saveState(): void {
+    sessionStorage.setItem('candidateListState', JSON.stringify({
+      pagination: this.pagination,
+      searchTerm: this.searchTerm,
+      filterOrgType: this.filterOrgType
+    }));
   }
 
   loadParties(): void {
@@ -70,11 +87,13 @@ export class CandidateManagerComponent implements OnInit {
   onSearch(event: any) {
     this.searchTerm = event.target.value;
     this.pagination.page = 1;
+    this.saveState();
     this.filterCandidates();
   }
 
   onOrgTypeChange() {
     this.pagination.page = 1;
+    this.saveState();
     this.filterCandidates();
   }
 
@@ -95,8 +114,20 @@ export class CandidateManagerComponent implements OnInit {
     
     // Sort
     temp.sort((a, b) => {
-      let valA = a[this.pagination.sortBy] || '';
-      let valB = b[this.pagination.sortBy] || '';
+      let valA: any = a[this.pagination.sortBy];
+      let valB: any = b[this.pagination.sortBy];
+
+      if (this.pagination.sortBy === 'organization_id') {
+        valA = a.organization?.name || '';
+        valB = b.organization?.name || '';
+      } else if (this.pagination.sortBy === 'party_id') {
+        valA = this.getPartyName(a.party_id);
+        valB = this.getPartyName(b.party_id);
+      }
+
+      valA = valA || '';
+      valB = valB || '';
+
       if (typeof valA === 'string') valA = valA.toLowerCase();
       if (typeof valB === 'string') valB = valB.toLowerCase();
       
@@ -123,12 +154,14 @@ export class CandidateManagerComponent implements OnInit {
       this.pagination.sortBy = column;
       this.pagination.sortOrder = 'ASC';
     }
+    this.saveState();
     this.filterCandidates();
   }
 
   changePage(page: number) {
     if (this.pagination.page === page) return;
     this.pagination.page = page;
+    this.saveState();
     this.applyPagination();
   }
 
@@ -136,6 +169,7 @@ export class CandidateManagerComponent implements OnInit {
     if (this.pagination.limit === limit) return;
     this.pagination.limit = limit;
     this.pagination.page = 1;
+    this.saveState();
     this.applyPagination();
   }
 
@@ -172,5 +206,12 @@ export class CandidateManagerComponent implements OnInit {
 
   goToCandidate(id: string): void {
     this.router.navigate(['/election/candidates', id]);
+  }
+
+  hasCandidateImage(c: any, angleField: string): boolean {
+    if (c.image_sets && c.image_sets.length > 0) {
+      return c.image_sets.some((s: any) => !!s[angleField]);
+    }
+    return !!c[angleField];
   }
 }

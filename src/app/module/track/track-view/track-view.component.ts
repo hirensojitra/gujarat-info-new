@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
 import { TrackService } from 'src/app/common/services/track.service';
@@ -9,21 +9,27 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { environment } from 'src/environments/environment';
+import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 
 @Component({
   selector: 'app-track-view',
   templateUrl: './track-view.component.html',
   styleUrls: ['./track-view.component.scss']
 })
-export class TrackViewComponent implements OnInit {
+export class TrackViewComponent implements OnInit, AfterViewInit {
   imgParam: string | null = null;
-  trackedData: any[] = [];
   tableHeaders: string[] = [];
   user: UserPublicInfo | null = null;
   roles: Role[] = [];
   userRole: string | null = null;
-  /** Base URL for poster thumbnails */
   thumbUrl = environment.MasterApi + '/thumb-images/';
+  
+  dataSource = new MatTableDataSource<any>([]);
+
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
 
   constructor(
     private route: ActivatedRoute,
@@ -46,7 +52,7 @@ export class TrackViewComponent implements OnInit {
 
     if (this.imgParam) {
       this.trackService.getTrackData(this.imgParam).subscribe(data => {
-        this.trackedData = data.map(d => {
+        let trackedData = data.map((d: any) => {
           const valueData = typeof d.value_data === 'string' ? JSON.parse(d.value_data) : d.value_data;
           const ts = d.timestamp
             ? new Date(
@@ -70,20 +76,26 @@ export class TrackViewComponent implements OnInit {
             rawTs: ts.getTime(),
             timestamp: formattedDate,
             ...valueData
-          }
-        }).sort((a, b) => b.rawTs - a.rawTs);
+          };
+        }).sort((a: any, b: any) => b.rawTs - a.rawTs);
 
-        // Remove the internal timestamp attribute so it doesn't render as a column
-        this.trackedData = this.trackedData.map(item => {
+        trackedData = trackedData.map((item: any) => {
           const { rawTs, ...rest } = item;
           return rest;
         });
 
-        if (this.trackedData.length > 0) {
-          this.tableHeaders = Object.keys(this.trackedData[0]);
+        if (trackedData.length > 0) {
+          this.tableHeaders = Object.keys(trackedData[0]);
         }
+        
+        this.dataSource.data = trackedData;
       });
     }
+  }
+
+  ngAfterViewInit(): void {
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   canExport(): boolean {
@@ -91,26 +103,28 @@ export class TrackViewComponent implements OnInit {
   }
 
   exportExcel(): void {
-    if (!this.imgParam || this.trackedData.length === 0) return;
+    if (!this.imgParam || this.dataSource.data.length === 0) return;
     
-    const worksheet = XLSX.utils.json_to_sheet(this.trackedData);
+    // Explicitly scope export to the visible/filtered dataset as requested in the plan
+    const dataToExport = this.dataSource.filteredData.length > 0 ? this.dataSource.filteredData : this.dataSource.data;
+    
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'TrackData');
     
-    // Save the file
     XLSX.writeFile(workbook, `${this.imgParam}.xlsx`);
   }
 
   exportPdf(): void {
-    if (!this.imgParam || this.trackedData.length === 0) return;
+    if (!this.imgParam || this.dataSource.data.length === 0) return;
+
+    const dataToExport = this.dataSource.filteredData.length > 0 ? this.dataSource.filteredData : this.dataSource.data;
 
     const doc = new jsPDF('landscape');
-    
     doc.setFontSize(16);
     doc.text(`Track Data - ${this.imgParam}`, 14, 15);
     
-    // Create rows arrays correctly matching the headers
-    const body = this.trackedData.map(row => {
+    const body = dataToExport.map(row => {
       return this.tableHeaders.map(header => row[header] !== undefined && row[header] !== null ? row[header].toString() : '');
     });
 
@@ -124,11 +138,10 @@ export class TrackViewComponent implements OnInit {
     doc.save(`${this.imgParam}.pdf`);
   }
 
-  /** Hide broken thumbnail img and show the initials fallback */
   onThumbError(event: Event, id: string): void {
     const img = event.target as HTMLImageElement;
     img.style.display = 'none';
     const fallback = img.nextElementSibling as HTMLElement;
     if (fallback) fallback.style.display = 'flex';
   }
-}
+}

@@ -56,6 +56,36 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
     { angle: 'right', label: 'Right Angle', icon: 'fa-arrow-right' },
   ] as const;
 
+  // ─── Image Sets ───────────────────────────────────────────────────────────
+  candidateImageSets: any[] = [];
+  activeSetIndex = 0;
+
+  get activeImageSet(): any {
+    return this.candidateImageSets[this.activeSetIndex] || null;
+  }
+
+  get activeSetPreviews(): { front: string | null; left: string | null; right: string | null } {
+    const s = this.activeImageSet;
+    if (!s) return this.imagePreviews; // fallback to legacy
+    return {
+      front: s.img_front ? this.backendUrl + s.img_front : null,
+      left: s.img_left ? this.backendUrl + s.img_left : null,
+      right: s.img_right ? this.backendUrl + s.img_right : null,
+    };
+  }
+
+  get hasImageSets(): boolean {
+    return this.candidateImageSets.length > 0;
+  }
+
+  get activeSetRules(): any {
+    return this.activeImageSet?.org_image_set || null;
+  }
+
+  switchSetTab(index: number): void {
+    this.activeSetIndex = index;
+  }
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -118,11 +148,15 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
           evm_index: c.evm_index || null,
           is_active: c.is_active
         });
+        // Legacy image previews (from candidate table)
         this.imagePreviews = {
           front: c.img_front ? this.backendUrl + c.img_front : null,
           left:  c.img_left  ? this.backendUrl + c.img_left  : null,
           right: c.img_right ? this.backendUrl + c.img_right : null,
         };
+        // Image sets
+        this.candidateImageSets = (c.image_sets || []).map((s: any) => ({ ...s }));
+        this.activeSetIndex = 0;
         this.isLoading = false;
       },
       error: () => {
@@ -168,6 +202,8 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
           this.isSaving = false;
           this.isNew = false;
           this.savedId = created.id;
+          // Reload to get auto-provisioned image sets
+          this.loadCandidate(created.id);
           this.toastService.show(
             'Profile saved! Add photos in the section below.',
             { class: 'bg-success', title: 'Registered' }
@@ -309,26 +345,57 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
   }
 
   private _uploadPhoto(file: File, angle: 'front' | 'left' | 'right'): void {
-    const reader = new FileReader();
-    reader.onload = (e: any) => this.imagePreviews[angle] = e.target.result;
-    reader.readAsDataURL(file);
+    const angleEnum = angle.toUpperCase() as 'FRONT' | 'LEFT' | 'RIGHT';
 
-    this.imageUploading[angle] = true;
-    this.electionService.uploadCandidateImage(this.savedId!, angle, file).subscribe({
-      next: (updated) => {
-        this.imageUploading[angle] = false;
-        if (updated.img_front) this.imagePreviews.front = this.backendUrl + updated.img_front;
-        if (updated.img_left)  this.imagePreviews.left  = this.backendUrl + updated.img_left;
-        if (updated.img_right) this.imagePreviews.right = this.backendUrl + updated.img_right;
-        this.toastService.show(
-          `${angle.charAt(0).toUpperCase() + angle.slice(1)} photo saved!`,
-          { class: 'bg-success', title: 'Uploaded' }
-        );
-      },
-      error: () => {
-        this.imageUploading[angle] = false;
-        this.toastService.show('Upload failed.', { class: 'bg-danger', title: 'Error' });
-      }
-    });
+    // If candidate has image sets, upload to the active set
+    if (this.hasImageSets && this.activeImageSet) {
+      this.imageUploading[angle] = true;
+      this.orgService.uploadCandidateSetImage({
+        candidate_id: this.savedId!,
+        org_image_set_id: this.activeImageSet.org_image_set_id,
+        angle: angleEnum,
+        image: file
+      }).subscribe({
+        next: (updated) => {
+          this.imageUploading[angle] = false;
+          // Update local set data
+          const idx = this.candidateImageSets.findIndex((s: any) => s.id === updated.id);
+          if (idx !== -1) {
+            this.candidateImageSets[idx] = { ...this.candidateImageSets[idx], ...updated };
+          }
+          this.toastService.show(
+            `${angle.charAt(0).toUpperCase() + angle.slice(1)} photo saved to "${this.activeSetRules?.label || 'Set'}"!`,
+            { class: 'bg-success', title: 'Uploaded' }
+          );
+        },
+        error: (err) => {
+          this.imageUploading[angle] = false;
+          this.toastService.show(err?.message || 'Upload failed.', { class: 'bg-danger', title: 'Error' });
+        }
+      });
+    } else {
+      // Legacy upload (directly to candidates table)
+      const reader = new FileReader();
+      reader.onload = (e: any) => this.imagePreviews[angle] = e.target.result;
+      reader.readAsDataURL(file);
+
+      this.imageUploading[angle] = true;
+      this.electionService.uploadCandidateImage(this.savedId!, angle, file).subscribe({
+        next: (updated) => {
+          this.imageUploading[angle] = false;
+          if (updated.img_front) this.imagePreviews.front = this.backendUrl + updated.img_front;
+          if (updated.img_left)  this.imagePreviews.left  = this.backendUrl + updated.img_left;
+          if (updated.img_right) this.imagePreviews.right = this.backendUrl + updated.img_right;
+          this.toastService.show(
+            `${angle.charAt(0).toUpperCase() + angle.slice(1)} photo saved!`,
+            { class: 'bg-success', title: 'Uploaded' }
+          );
+        },
+        error: () => {
+          this.imageUploading[angle] = false;
+          this.toastService.show('Upload failed.', { class: 'bg-danger', title: 'Error' });
+        }
+      });
+    }
   }
 }

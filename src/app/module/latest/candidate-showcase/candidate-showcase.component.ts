@@ -78,7 +78,21 @@ export class CandidateShowcaseComponent implements OnInit, AfterViewInit, OnDest
   loadTemplates(orgId: string): void {
     this.orgService.getPosterTemplates(orgId).subscribe({
       next: (tpls) => {
-        this.templates = tpls.filter(t => t.is_active).map(t => ({ ...t }));
+        // Filter: only active templates + image set completeness check
+        this.templates = tpls.filter((t: any) => {
+          if (!t.is_active) return false;
+
+          // If template requires a specific image set, check if candidate has images for it
+          if (t.required_image_set_id && this.candidate?.image_sets) {
+            const candidateSet = this.candidate.image_sets.find(
+              (s: any) => String(s.org_image_set_id) === String(t.required_image_set_id)
+            );
+            // Hide if candidate has no front image for this set
+            if (!candidateSet || !candidateSet.img_front) return false;
+          }
+
+          return true;
+        }).map((t: any) => ({ ...t }));
         this.loading = false;
         
         for (let tpl of this.templates) {
@@ -92,6 +106,28 @@ export class CandidateShowcaseComponent implements OnInit, AfterViewInit, OnDest
         this.loading = false;
       }
     });
+  }
+
+  /** Get image URLs from the correct image set for a template */
+  private getCandidateImagesForTemplate(tpl: any): { front: string | null; left: string | null; right: string | null } {
+    if (tpl.required_image_set_id && this.candidate?.image_sets) {
+      const set = this.candidate.image_sets.find(
+        (s: any) => String(s.org_image_set_id) === String(tpl.required_image_set_id)
+      );
+      if (set) {
+        return {
+          front: set.img_front || null,
+          left: set.img_left || null,
+          right: set.img_right || null,
+        };
+      }
+    }
+    // Fallback to legacy
+    return {
+      front: this.candidate?.img_front || null,
+      left: this.candidate?.img_left || null,
+      right: this.candidate?.img_right || null,
+    };
   }
 
   async fetchTemplateData(tpl: any): Promise<void> {
@@ -146,10 +182,11 @@ export class CandidateShowcaseComponent implements OnInit, AfterViewInit, OnDest
               case 'org_city': element.text.text = this.candidate.organization?.city?.name || element.text.text; break;
             }
           } else if (element.image) {
+            const imgs = this.getCandidateImagesForTemplate(tpl);
             switch (controlName) {
-              case 'candidate_photo': element.image.imageUrl = this.candidate.img_front || element.image.imageUrl; break;
-              case 'candidate_photo_left': element.image.imageUrl = this.candidate.img_left || element.image.imageUrl; break;
-              case 'candidate_photo_right': element.image.imageUrl = this.candidate.img_right || element.image.imageUrl; break;
+              case 'candidate_photo': element.image.imageUrl = imgs.front || element.image.imageUrl; break;
+              case 'candidate_photo_left': element.image.imageUrl = imgs.left || element.image.imageUrl; break;
+              case 'candidate_photo_right': element.image.imageUrl = imgs.right || element.image.imageUrl; break;
               case 'party_symbol': element.image.imageUrl = this.candidate.political_party?.symbol_url || element.image.imageUrl; break;
             }
           }

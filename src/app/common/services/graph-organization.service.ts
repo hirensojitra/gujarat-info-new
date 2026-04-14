@@ -12,6 +12,13 @@ import {
   ADD_ORG_POSTER_TEMPLATE,
   REMOVE_ORG_POSTER_TEMPLATE,
   UPDATE_ORG_POSTER_TEMPLATE,
+  ADD_ORGANIZATION_IMAGE_SET,
+  UPDATE_ORGANIZATION_IMAGE_SET,
+  DELETE_ORGANIZATION_IMAGE_SET,
+  RESTORE_ORGANIZATION_IMAGE_SET,
+  PURGE_ORGANIZATION_IMAGE_SET,
+  CHECK_SET_DELETION,
+  UPLOAD_CANDIDATE_SET_IMAGE,
 } from '../../graphql/queries/organization.queries';
 
 @Injectable({ providedIn: 'root' })
@@ -65,7 +72,7 @@ export class GraphOrganizationService {
     }).pipe(map(r => r.data.getOrgPosterTemplates));
   }
 
-  addPosterTemplate(vars: { organization_id: string; post_id: string; role: string; label?: string; sort_order?: number }): Observable<any> {
+  addPosterTemplate(vars: { organization_id: string; post_id: string; role: string; label?: string; sort_order?: number; required_image_set_id?: string }): Observable<any> {
     return this.apollo.mutate<any>({
       mutation: ADD_ORG_POSTER_TEMPLATE,
       variables: vars
@@ -79,10 +86,62 @@ export class GraphOrganizationService {
     }).pipe(map(r => (r.data as any).removeOrgPosterTemplate));
   }
 
-  updatePosterTemplate(id: string, updates: Partial<{ label: string; sort_order: number; is_active: boolean }>): Observable<any> {
+  updatePosterTemplate(id: string, updates: Partial<{ label: string; sort_order: number; is_active: boolean; required_image_set_id: string }>): Observable<any> {
     return this.apollo.mutate<any>({
       mutation: UPDATE_ORG_POSTER_TEMPLATE,
       variables: { id, ...updates }
     }).pipe(map(r => (r.data as any).updateOrgPosterTemplate));
+  }
+
+  // ─── Image Set Management ─────────────────────────────────────────────────
+  addImageSet(vars: { organization_id: string; label: string; max_file_size_kb?: number; aspect_ratio?: string; allowed_formats?: string }): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: ADD_ORGANIZATION_IMAGE_SET,
+      variables: vars
+    }).pipe(map(r => (r.data as any).addOrganizationImageSet));
+  }
+
+  updateImageSet(vars: { id: string; label?: string; max_file_size_kb?: number; aspect_ratio?: string; allowed_formats?: string }): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: UPDATE_ORGANIZATION_IMAGE_SET,
+      variables: vars
+    }).pipe(map(r => (r.data as any).updateOrganizationImageSet));
+  }
+
+  checkSetDeletion(set_id: string): Observable<any> {
+    return this.apollo.query<any>({
+      query: CHECK_SET_DELETION,
+      variables: { set_id },
+      fetchPolicy: 'network-only'
+    }).pipe(map(r => r.data.checkSetDeletion));
+  }
+
+  deleteImageSet(id: string): Observable<boolean> {
+    return this.apollo.mutate<any>({
+      mutation: DELETE_ORGANIZATION_IMAGE_SET,
+      variables: { id }
+    }).pipe(map(r => (r.data as any).deleteOrganizationImageSet));
+  }
+
+  restoreImageSet(id: string): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: RESTORE_ORGANIZATION_IMAGE_SET,
+      variables: { id }
+    }).pipe(map(r => (r.data as any).restoreOrganizationImageSet));
+  }
+
+  purgeImageSet(id: string): Observable<boolean> {
+    return this.apollo.mutate<any>({
+      mutation: PURGE_ORGANIZATION_IMAGE_SET,
+      variables: { id }
+    }).pipe(map(r => (r.data as any).purgeOrganizationImageSet));
+  }
+
+  uploadCandidateSetImage(vars: { candidate_id: string; org_image_set_id: string; angle: 'FRONT' | 'LEFT' | 'RIGHT'; image: File }): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: UPLOAD_CANDIDATE_SET_IMAGE,
+      variables: vars,
+      context: { useMultipart: true }
+    }).pipe(map(r => (r.data as any).uploadCandidateSetImage));
   }
 }
