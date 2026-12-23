@@ -5,13 +5,13 @@
       'justify-content-center': toggleOutside
     }">
     <div class="flex-grow-1 h-100 align-items-center d-flex">
-      <img alt="IION" class="menu-img" [src]="compactLogo" [ngClass]="{ 'd-none': menuStatus }" /><img alt="IION" class="menu-img" [src]="logo" [ngClass]="{ 'd-none': !menuStatus }" />
-      <button *ngIf="!toggleOutside" (click)="bootstrapAngularSidebarService.toggleMenu()" class="btn-dark btn menu-toggle d-md-flex d-none">
+      <img alt="PostNew" class="menu-img" [src]="compactLogo" [ngClass]="{ 'd-none': menuStatus }" /><img alt="PostNew" class="menu-img" [src]="logo" [ngClass]="{ 'd-none': !menuStatus }" />
+      <button type="button" *ngIf="!toggleOutside" (click)="bootstrapAngularSidebarService.toggleMenu()" class="btn-dark btn menu-toggle d-md-flex d-none" aria-label="Menu">
         <span class="fa fa-bars" [style.transform]="menuStatus ? 'rotate(-45deg)' : 'none'"></span>
       </button>
     </div>
-    <button (click)="bootstrapAngularSidebarService.toggleMenu()" class="btn btn-md btn-mobile ms-3 btn-outline-light">
-      <i class="fa fa-close"></i>
+    <button type="button" (click)="bootstrapAngularSidebarService.toggleMenu()" class="btn btn-md btn-mobile ms-3 btn-outline-light" aria-label="Close menu">
+      <i class="fa fa-close" aria-hidden="true"></i>
     </button>
   </div>
   <div sidebarMenu [menuData]="menuData" [(menuActive)]="menuStatus" [menuHover]="menuHover" class="sidebar-menu" [ngClass]="{ 'menu-open': menuStatus }"></div>

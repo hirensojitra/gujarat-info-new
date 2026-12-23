@@ -202,7 +202,7 @@ const routes: Routes = [
       {
         path: 'frame-management',
         canActivate: [AuthGuard, RoleGuard],
-        data: { roleCode: ['OWNER', 'ADMINISTRATOR'] },
+        data: { roleCode: ['OWNER', 'ADMINISTRATOR'], title: 'Frame Management | PostNew' },
         children: [
           {
             path: '',
