@@ -6,6 +6,7 @@ import { GraphTalukaService } from 'src/app/common/services/graph-taluka.service
 import { GraphVillageService } from 'src/app/common/services/graph-village.service';
 import { GraphCityService } from 'src/app/common/services/graph-city.service';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 
 declare const bootstrap: any;
 
@@ -41,6 +42,7 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
   metroCities: any[] = [];
 
   constructor(
+    private confirmDialog: ConfirmDialogService,
     private orgService: GraphOrganizationService,
     private districtService: GraphDistrictService,
     private talukaService: GraphTalukaService,
@@ -53,6 +55,7 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
     this.orgForm = this.fb.group({
       id: [''],
       name: ['', Validators.required],
+      display_name: [''],
       type: ['', Validators.required],
       district_id: [''],
       taluka_id: [''],
@@ -69,6 +72,7 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
         this.talukas = [];
         this.orgForm.get('taluka_id')?.setValue('');
       }
+      this.buildSystemNamePreview();
     });
 
     // Listen to changes on taluka to load villages
@@ -79,6 +83,7 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
         this.villages = [];
         this.orgForm.get('village_id')?.setValue('');
       }
+      this.buildSystemNamePreview();
     });
     
     // Clear relations when type changes to avoid invalid submissions
@@ -92,7 +97,53 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
           city_id: ''
         }, { emitEvent: false });
       }
+      this.buildSystemNamePreview();
     });
+
+    // Rebuild name when village or city changes
+    this.orgForm.get('village_id')?.valueChanges.subscribe(() => this.buildSystemNamePreview());
+    this.orgForm.get('city_id')?.valueChanges.subscribe(() => this.buildSystemNamePreview());
+  }
+
+  /**
+   * Auto-generate a system_name preview from the currently selected
+   * geography + org type. Uses both English name and Gujarati gu_name.
+   * e.g. "Amreli (અમરેલી) તાલુકા પંચાયત"
+   */
+  buildSystemNamePreview(): void {
+    const type = this.orgForm.get('type')?.value;
+    if (!type) {
+      this.orgForm.get('name')?.setValue('', { emitEvent: false });
+      return;
+    }
+
+    let locationLabel = '';
+    const cityId = this.orgForm.get('city_id')?.value;
+    const villageId = this.orgForm.get('village_id')?.value;
+    const talukaId = this.orgForm.get('taluka_id')?.value;
+    const districtId = this.orgForm.get('district_id')?.value;
+
+    if (cityId) {
+      const city = [...this.cities, ...this.metroCities].find(c => String(c.id) === String(cityId));
+      if (city) locationLabel = this._getLocationName(city);
+    } else if (villageId) {
+      const village = this.villages.find((v: any) => String(v.id) === String(villageId));
+      if (village) locationLabel = this._getLocationName(village);
+    } else if (talukaId) {
+      const taluka = this.talukas.find((t: any) => String(t.id) === String(talukaId));
+      if (taluka) locationLabel = this._getLocationName(taluka);
+    } else if (districtId) {
+      const district = this.districts.find((d: any) => String(d.id) === String(districtId));
+      if (district) locationLabel = this._getLocationName(district);
+    }
+
+    const systemName = locationLabel ? `${locationLabel} ${type}` : type;
+    this.orgForm.get('name')?.setValue(systemName, { emitEvent: false });
+  }
+
+  /** Get the Gujarati name (gu_name), fallback to English name */
+  private _getLocationName(entity: any): string {
+    return entity.gu_name || entity.name || '';
   }
 
   ngOnInit(): void {
@@ -119,6 +170,7 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
       error: (err) => {
         console.error('Error fetching organizations', err);
         this.isLoading = false;
+        this.toastService.show('Could not load organizations. Refresh the page to try again.', { class: 'bg-danger', title: 'Error' });
       }
     });
   }
@@ -191,6 +243,7 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
       type: payload.type,
     };
     if (payload.id) cleanPayload.id = payload.id;
+    if (payload.display_name) cleanPayload.display_name = payload.display_name;
     if (payload.district_id) cleanPayload.district_id = payload.district_id;
     if (payload.taluka_id) cleanPayload.taluka_id = payload.taluka_id;
     if (payload.village_id) cleanPayload.village_id = payload.village_id;
@@ -221,15 +274,20 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
     }
   }
 
-  confirmDelete(org: any) {
-    if (confirm(`Are you sure you want to delete ${org.name}?`)) {
-      this.orgService.deleteOrganization(org.id).subscribe({
-        next: () => {
-          this.loadOrganizations();
-          this.toastService.show('Organization deleted.', { class: 'bg-success', title: 'Deleted' });
-        }
-      });
-    }
+  async confirmDelete(org: any): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: 'Delete this organization?',
+      subject: org.name,
+      message: 'It is hidden from the election pages.',
+    });
+    if (!ok) return;
+    this.orgService.deleteOrganization(org.id).subscribe({
+      next: () => {
+        this.loadOrganizations();
+        this.toastService.show('Organization deleted.', { class: 'bg-success', title: 'Deleted' });
+      },
+      error: () => this.toastService.show('The organization could not be deleted. Try again.', { class: 'bg-danger', title: 'Error' }),
+    });
   }
 
   toggleActive(org: any) {
@@ -413,8 +471,14 @@ export class OrganizationManagerComponent implements OnInit, AfterViewInit {
     });
   }
 
-  purgeSet(set: any) {
-    if (!confirm(`Permanently delete "${set.label}" and all its images? This cannot be undone.`)) return;
+  async purgeSet(set: any): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: 'Permanently delete this photo set?',
+      subject: set.label,
+      message: 'All of its candidate photos are deleted too. This cannot be undone.',
+      confirmText: 'Delete permanently',
+    });
+    if (!ok) return;
     this.orgService.purgeImageSet(set.id).subscribe({
       next: () => {
         this.deletedSets = this.deletedSets.filter((s: any) => s.id !== set.id);

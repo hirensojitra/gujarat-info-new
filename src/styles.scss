@@ -869,3 +869,9 @@ app-root {
 .border-dashed{
     border-style: dashed !important;
 }
+
+// Image Manager (settings/image-manager): global because it exceeds the per-component CSS budget
+@import "app/module/settings/image-manager/image-manager.styles";
+
+// My Account (settings/profile and settings/security)
+@import "app/module/settings/account.styles";

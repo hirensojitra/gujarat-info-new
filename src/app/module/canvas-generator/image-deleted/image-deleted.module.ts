@@ -1,5 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 import { ImageDeletedRoutingModule } from './image-deleted-routing.module';
 import { ImageDeletedComponent } from './image-deleted.component';
@@ -12,6 +14,8 @@ import { SharedModule } from 'src/app/common/shared/shared.module';
   ],
   imports: [
     CommonModule,
+    FormsModule,
+    RouterModule,
     ImageDeletedRoutingModule,
     SharedModule
   ]

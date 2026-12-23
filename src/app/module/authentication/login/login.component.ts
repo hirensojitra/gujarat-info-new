@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
 import { LoginService } from 'src/app/common/services/login.service';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { RememberMeService } from 'src/app/common/services/remember-me.service';
 
 @Component({
   selector: 'app-login',
@@ -14,21 +15,30 @@ export class LoginComponent implements OnInit {
   loginForm!: FormGroup;
   loading = false;
   errorMessage = '';
+  private returnUrl = '/home';
 
   constructor(
     private fb: FormBuilder,
     private loginService: LoginService,
     private authService: AuthenticationService,
     private router: Router,
-    private toast: ToastService
+    private route: ActivatedRoute,
+    private toast: ToastService,
+    private rememberMe: RememberMeService
   ) {}
 
   ngOnInit(): void {
+    // Read the returnUrl from query params, default to /home
+    this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/home';
+
     this.loginForm = this.fb.group({
       login_id: ['', [Validators.required]],
       pass_key: ['', [Validators.required, Validators.minLength(6)]],
       rememberMe: [false] // Add this line
     });
+    // Share the choice with the Google button, which sits outside this form.
+    this.rememberMe.value = false;
+    this.loginForm.get('rememberMe')!.valueChanges.subscribe((v) => (this.rememberMe.value = !!v));
   }
 
   login(): void {
@@ -40,7 +50,13 @@ export class LoginComponent implements OnInit {
         this.loading = false;
         this.authService.saveSession(res.token, res.user, input.rememberMe); // Store both token and user, with rememberMe option
         this.toast.show('Login successful!', { class: 'bg-success' });
-        res.user.email_verified?this.router.navigate(['/home']):this.router.navigate(['/authentication/verify-email']);
+        if (res.user.email_verified) {
+          this.router.navigateByUrl(this.returnUrl);
+        } else {
+          this.router.navigate(['/authentication/verify-email'], {
+            queryParams: { returnUrl: this.returnUrl },
+          });
+        }
       },
       error: (err) => {
         this.loading = false;

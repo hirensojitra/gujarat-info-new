@@ -22,10 +22,6 @@ export class ImagePropertiesComponent implements OnInit {
   constructor() {}
   ngOnInit(): void {
     this.formData = this.formGroupData as FormGroup;
-    console.log(this.formGroupData);
-    console.log(this.index);
-    console.log(this.controlSet);
-    console.log(this.colorSet);
   }
   getActiveControl(rectIndex: number, controlId: string): boolean {
     const controls = this.controlSet[rectIndex];

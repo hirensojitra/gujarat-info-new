@@ -1,0 +1,113 @@
+<div class="h-100 overflow-only-y d-flex flex-column position-absolute w-100 bg-light">
+  <!-- Header Section -->
+  <div class="p-4 bg-white shadow-sm mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <h2 class="mb-1 fw-bold text-dark">User Management</h2>
+        <p class="text-muted mb-0">View and manage all registered users in the system.</p>
+      </div>
+      <div class="badge bg-primary px-3 py-2 rounded-pill fs-6">
+        Total Users: {{ totalUsers }}
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid px-4 flex-grow-1">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body p-0">
+        <!-- Search and Filter Bar -->
+        <div class="p-4 border-bottom bg-white rounded-top-3">
+          <div class="row g-3 align-items-center">
+            <div class="col-md-4">
+              <div class="input-group">
+                <span class="input-group-text bg-light border-0"><i class="fa fa-search text-muted"></i></span>
+                <input type="text" class="form-control border-0 bg-light" placeholder="Search by name, email..." 
+                       [(ngModel)]="pagination.search" (keyup.enter)="onSearch()">
+                <button class="btn btn-primary px-4" (click)="onSearch()">Search</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Table Responsive -->
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+              <tr>
+                <th class="px-4 py-3 border-0 text-uppercase small fw-bold text-muted">#</th>
+                <th class="py-3 border-0 text-uppercase small fw-bold text-muted" (click)="onSort('username')" style="cursor: pointer;">
+                  User <i class="fa fa-sort ms-1 opacity-50"></i>
+                </th>
+                <th class="py-3 border-0 text-uppercase small fw-bold text-muted" (click)="onSort('email')" style="cursor: pointer;">
+                  Email <i class="fa fa-sort ms-1 opacity-50"></i>
+                </th>
+                <th class="py-3 border-0 text-uppercase small fw-bold text-muted">Mobile</th>
+                <th class="py-3 border-0 text-uppercase small fw-bold text-muted">Role</th>
+                <th class="py-3 border-0 text-uppercase small fw-bold text-muted" (click)="onSort('created_at')" style="cursor: pointer;">
+                  Joined <i class="fa fa-sort ms-1 opacity-50"></i>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of users; let i = index">
+                <td class="px-4 small text-muted">{{ (pagination.page - 1) * pagination.limit + i + 1 }}</td>
+                <td>
+                  <div class="fw-bold text-dark">{{ user['fullname'] || user['username'] || 'User' }}</div>
+                  <div class="small text-muted" *ngIf="user['username']">&#64;{{ user['username'] }}</div>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <span class="small">{{ user['email'] }}</span>
+                    <i *ngIf="user['email_verified']" class="fa fa-check-circle text-success ms-1" title="Verified"></i>
+                  </div>
+                </td>
+                <td>
+                  <span class="small">{{ user['mobile'] || '—' }}</span>
+                </td>
+                <td>
+                  <span class="badge rounded-pill" [ngClass]="{
+                    'bg-danger': user['role_code'] === 'OWNER',
+                    'bg-warning text-dark': user['role_code'] === 'ADMINISTRATOR',
+                    'bg-info text-white': user['role_code'] === 'USER',
+                    'bg-secondary': !user['role_code']
+                  }">
+                    {{ user['role_name'] || user['role_code'] || 'No role' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="small text-muted">{{ user['created_at'] | date:'mediumDate' }}</span>
+                </td>
+              </tr>
+              <!-- Empty State -->
+              <tr *ngIf="users.length === 0 && !loading">
+                <td colspan="6" class="text-center py-5">
+                  <div class="my-3">
+                    <i class="fa fa-users fa-4x text-light"></i>
+                  </div>
+                  <h4 class="text-muted">No users found</h4>
+                  <p class="text-muted small">Try adjusting your search criteria</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Section -->
+        <div class="p-4 bg-white border-top rounded-bottom-3 mt-auto">
+          <div pagination [currentPage]="pagination.page" [totalItems]="totalUsers"
+               [pageSize]="pagination.limit" [pageSizes]="[10, 20, 50, 100]"
+               (currentPageChange)="onPageChange($event)" (pageSizeChange)="onPageSizeChange($event)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div *ngIf="loading" class="position-absolute w-100 h-100 top-0 start-0 d-flex justify-content-center align-items-center bg-white bg-opacity-75" style="z-index: 1000;">
+    <div class="text-center">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 fw-medium">Loading user data...</p>
+    </div>
+  </div>
+</div>

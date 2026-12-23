@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ElectionPostDetailRestService } from 'src/app/common/services/election-post-detail-rest.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { environment } from 'src/environments/environment';
+import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 
 @Component({
   selector: 'app-template-list',
@@ -29,6 +30,7 @@ export class TemplateListComponent implements OnInit {
   ];
 
   constructor(
+    private confirmDialog: ConfirmDialogService,
     private postService: ElectionPostDetailRestService,
     private router: Router,
     private toastService: ToastService
@@ -109,8 +111,13 @@ export class TemplateListComponent implements OnInit {
     this.router.navigate(['/election/template-editor', id]);
   }
 
-  deleteTemplate(template: any): void {
-    if (!confirm(`Are you sure you want to delete "${template.title}"?`)) return;
+  async deleteTemplate(template: any): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: 'Delete this template?',
+      subject: template.title,
+      message: 'It is removed from this list.',
+    });
+    if (!ok) return;
     this.postService.softDeletePost(template.id).subscribe({
       next: () => {
         this.toastService.show('Template deleted.', { class: 'bg-success', title: 'Deleted' });

@@ -9,6 +9,7 @@ import {
 import { SEOService } from './common/services/seo.service';
 import { LoaderService } from './common/services/loader';
 import {
+  NavigationCancel,
   NavigationEnd,
   NavigationError,
   NavigationStart,
@@ -81,12 +82,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       } else if (
         event instanceof NavigationEnd ||
-        event instanceof NavigationError
+        event instanceof NavigationError ||
+        // e.g. "Leave without saving?" answered with Cancel, or a guard redirect
+        event instanceof NavigationCancel
       ) {
         let url: string | undefined;
         if (event instanceof NavigationEnd) {
           url = event.urlAfterRedirects;
-        } else if (event instanceof NavigationError) {
+        } else if (event instanceof NavigationError || event instanceof NavigationCancel) {
           url = (event as any).url;
         }
         const isFileManagerSubRoute = url?.startsWith('/file-manager/folders/') || url?.startsWith('/file-manager/details/');
@@ -104,6 +107,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private checkInactivity(): void {
+    if (this.authService.isRememberMe()) {
+      return; // Skip timeout if 'Remember Me' is checked
+    }
     const now = Date.now();
     const elapsedMinutes = (now - this.lastActivity) / (1000 * 60);
 

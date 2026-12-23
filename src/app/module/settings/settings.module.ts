@@ -3,17 +3,9 @@ import { CommonModule } from '@angular/common';
 
 import { SettingsRoutingModule } from './settings-routing.module';
 import { SettingsComponent } from './settings.component';
-import { SecurityModule } from './security/security.module';
-
 
 @NgModule({
-  declarations: [
-    SettingsComponent
-  ],
-  imports: [
-    CommonModule,
-    SettingsRoutingModule,
-    SecurityModule
-  ]
+  declarations: [SettingsComponent],
+  imports: [CommonModule, SettingsRoutingModule],
 })
-export class SettingsModule { }
+export class SettingsModule {}

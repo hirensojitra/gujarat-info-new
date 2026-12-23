@@ -13,11 +13,14 @@ const routes: Routes = [{
   children: [
     { path: '', pathMatch: 'full', redirectTo: 'list' },
     { path: 'list', loadChildren: () => import('./image-list/image-list.module').then(m => m.ImageListModule) },
-    { path: 'generate', data: { roles: ['owner', 'administrator'] }, canActivate: [AuthGuard, RoleGuard], loadChildren: () => import('./image-generate/image-generate.module').then(m => m.ImageGenerateModule) },
-    { path: 'post-generate', data: { roles: ['owner', 'administrator'] }, canActivate: [AuthGuard, RoleGuard], loadChildren: () => import('./post-generate/post-generate.module').then(m => m.PostGenerateModule) },
-    { path: 'deleted', data: { roles: ['owner', 'administrator'] }, canActivate: [AuthGuard, RoleGuard], loadChildren: () => import('./image-deleted/image-deleted.module').then(m => m.ImageDeletedModule) },
-    { path: 'uploaded-images', data: { roles: ['owner', 'administrator'] }, canActivate: [AuthGuard, RoleGuard], loadChildren: () => import('./image-data/image-data.module').then(m => m.ImageDataModule) },
-    { path: 'poster-design', data: { roles: ['owner', 'administrator'] }, canActivate: [AuthGuard, RoleGuard], loadChildren: () => import('./poster-design/poster-design.module').then(m => m.PosterDesignModule) },
+    // Old image editor: everything it did is in the post editor. Query params such as ?img= are kept.
+    { path: 'generate', redirectTo: 'post-generate' },
+    { path: 'post-generate', data: { roleCode: ['OWNER', 'ADMINISTRATOR'] }, canActivate: [AuthGuard, RoleGuard], loadChildren: () => import('./post-generate/post-generate.module').then(m => m.PostGenerateModule) },
+    { path: 'deleted', data: { roleCode: ['OWNER', 'ADMINISTRATOR'] }, canActivate: [AuthGuard, RoleGuard], loadChildren: () => import('./image-deleted/image-deleted.module').then(m => m.ImageDeletedModule) },
+    // Old uploads page: replaced by Settings › Image Manager.
+    { path: 'uploaded-images', redirectTo: '/settings/image-manager' },
+    // The static poster-design mock-up was removed; old links go to the post list.
+    { path: 'poster-design', redirectTo: 'list' },
   ]
 }];
 

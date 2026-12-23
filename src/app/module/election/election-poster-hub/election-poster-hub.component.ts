@@ -48,10 +48,17 @@ export class ElectionPosterHubComponent implements OnInit {
     });
   }
 
+  private templateLoadWarned = false;
+
   loadTemplates(orgId: string): void {
     this.orgService.getPosterTemplates(orgId).subscribe({
       next: (tpls) => { this.templatesByOrg[orgId] = tpls; },
-      error: () => {}
+      // One message for all organizations, not one per card.
+      error: () => {
+        if (this.templateLoadWarned) return;
+        this.templateLoadWarned = true;
+        this.toastService.show('Some template counts could not be loaded. Refresh the page to try again.', { class: 'bg-warning text-dark', title: 'Warning' });
+      }
     });
   }
 

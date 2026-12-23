@@ -1,0 +1,73 @@
+name: Build and deploy web
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one instead of cancelling it.
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build (production, SSR + prerender)
+        run: npx ng build --configuration production
+
+      - name: Check the build points at the production API
+        run: |
+          set -e
+          test -f dist/gujarat-uvach/server/server.mjs
+          grep -rqs "api.postnew.in" dist/gujarat-uvach/browser || { echo "build does not use https://api.postnew.in"; exit 1; }
+          if grep -rqs "localhost:5000" dist/gujarat-uvach/browser; then echo "build still calls localhost:5000"; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist/gujarat-uvach
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web-dist
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "SSH=ssh -i $HOME/.ssh/deploy_key -p $PORT -o BatchMode=yes -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
+
+      - name: Upload build to the server
+        run: rsync -az --delete -e "$SSH" web-dist/ "deploy@$HOST:incoming/web/"
+
+      - name: Switch build, restart and health-check
+        run: $SSH "deploy@$HOST" sudo -n /usr/local/sbin/postnew-deploy-web

@@ -13,6 +13,22 @@ import { Observable, of }    from 'rxjs';
 import { map, catchError }   from 'rxjs/operators';
 import { RoleService } from '../services/role.service';
 
+/** Old short names used in route data, mapped to the codes in the roles table. */
+const ROLE_ALIASES: Record<string, string> = { ADMIN: 'ADMINISTRATOR' };
+
+/**
+ * Role codes a route allows, from `data.roleCode` or `data.roles`
+ * (both have been used), upper-cased to match the roles table.
+ */
+export function expectedRoleCodes(data: Record<string, any> | undefined): string[] {
+  const raw = data?.['roleCode'] ?? data?.['roles'] ?? [];
+  const list: unknown[] = Array.isArray(raw) ? raw : [raw];
+  return list
+    .filter((c): c is string => typeof c === 'string' && c.trim() !== '')
+    .map((c) => c.trim().toUpperCase())
+    .map((c) => ROLE_ALIASES[c] ?? c);
+}
+
 @Injectable({ providedIn: 'root' })
 export class RoleGuard implements CanActivate {
   constructor(
@@ -54,10 +70,10 @@ export class RoleGuard implements CanActivate {
     }
     const userRoleId = String(payload.role_id);
 
-    // expected roleCodes array
-    const expectedCodes: string[] = route.data['roleCode'] || [];
+    const expectedCodes = expectedRoleCodes(route.data);
     if (!expectedCodes.length) {
-      return of(true);
+      // A route behind RoleGuard with no roles configured is a mistake: deny, don't allow.
+      return of(this.router.createUrlTree(['/broken-pages/unauthorized']));
     }
 
     return this.rolesService.getRoles().pipe(

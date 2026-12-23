@@ -9,6 +9,7 @@ export const GET_ALL_POSTS_MINIMAL = gql`
     $order: String
     $published: Boolean
     $info_show: Boolean
+    $category_id: ID
   ) {
     getAllPosts(
       page: $page
@@ -18,6 +19,7 @@ export const GET_ALL_POSTS_MINIMAL = gql`
       order: $order
       published: $published
       info_show: $info_show
+      category_id: $category_id
     ) {
       posts {
         id
@@ -25,6 +27,18 @@ export const GET_ALL_POSTS_MINIMAL = gql`
         info
         image
         download_counter
+        w
+        h
+        published
+        updated_at
+        category {
+          id
+          name
+        }
+        subcategory {
+          id
+          name
+        }
       }
       pagination {
         currentPage
@@ -140,6 +154,12 @@ export const GET_ALL_SOFT_DELETED_POSTS = gql`
         title
         deleted
         deleted_at
+        download_counter
+        w
+        h
+        published
+        category { id name }
+        subcategory { id name }
       }
       pagination {
         currentPage

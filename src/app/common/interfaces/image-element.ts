@@ -1,3 +1,4 @@
+import { TextBackgroundSettings, TextLayoutSettings } from '../helpers/text-layout.helper';
 export interface RectProperties {
   x: number;
   y: number;
@@ -101,7 +102,7 @@ export interface TextEffects {
   };
 }
 
-export interface TextElement {
+export interface TextElement extends TextLayoutSettings, TextBackgroundSettings {
   // Positioning & Geometry Attributes
   x: number;
   y: number;
@@ -132,7 +133,7 @@ export interface TextElement {
   strokeOpacity?: number;
   fontFamily?: string;
   fs: number; // font-size
-  fontSizeAdjust?: number;
+  fontSizeAdjust?: number | null; // null/absent = none; 0 is NOT "none" (zero-height text)
   fontStretch?: 'normal' | 'condensed' | 'expanded' | 'extra-condensed' | 'extra-expanded' | 'semi-condensed' | 'semi-expanded' | 'ultra-condensed' | 'ultra-expanded';
   fontStyle: FontStyle;
   fontVariant?: 'normal' | 'small-caps';

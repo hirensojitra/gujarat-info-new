@@ -4,6 +4,7 @@ import { ElectionService } from 'src/app/common/services/election.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import Cropper from 'cropperjs';
 import { environment } from 'src/environments/environment';
+import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 
 declare const bootstrap: any;
 
@@ -29,6 +30,7 @@ export class PartyManagerComponent implements OnInit, AfterViewInit {
   isUploading = false;
   
   constructor(
+    private confirmDialog: ConfirmDialogService,
     private electionService: ElectionService,
     private fb: FormBuilder,
     private el: ElementRef,
@@ -75,6 +77,7 @@ export class PartyManagerComponent implements OnInit, AfterViewInit {
       error: (err) => {
         console.error('Error fetching parties', err);
         this.isLoading = false;
+        this.toastService.show('Could not load parties. Refresh the page to try again.', { class: 'bg-danger', title: 'Error' });
       }
     });
   }
@@ -136,19 +139,23 @@ export class PartyManagerComponent implements OnInit, AfterViewInit {
     });
   }
 
-  confirmDelete(party: any): void {
-    if (confirm(`Do you want to delete ${party.name}?`)) {
-      this.electionService.deleteParty(party.id).subscribe({
-        next: () => {
-          this.loadParties();
-          this.toastService.show('The party has been deleted.', { class: 'bg-success', title: 'Deleted' });
-        },
-        error: (err) => {
-          console.error('Error deleting party', err);
-          this.toastService.show('Failed to delete the party.', { class: 'bg-danger', title: 'Error' });
-        }
-      });
-    }
+  async confirmDelete(party: any): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: 'Delete this party?',
+      subject: party.name,
+      message: 'The party is deleted permanently. This cannot be undone.',
+    });
+    if (!ok) return;
+    this.electionService.deleteParty(party.id).subscribe({
+      next: () => {
+        this.loadParties();
+        this.toastService.show('The party has been deleted.', { class: 'bg-success', title: 'Deleted' });
+      },
+      error: (err) => {
+        console.error('Error deleting party', err);
+        this.toastService.show('The party could not be deleted. Try again.', { class: 'bg-danger', title: 'Error' });
+      }
+    });
   }
 
   toggleActive(party: any): void {

@@ -6,12 +6,7 @@ const routes: Routes = [
   {
     path: '',
     component: ProfileComponent,
-    data: {
-      title: '',
-      description: '',
-      keywords: '',
-      robots: '',
-    },
+    data: { title: 'My profile | PostNew', robots: 'noindex, nofollow' },
   },
 ];
 

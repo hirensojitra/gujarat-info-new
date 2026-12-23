@@ -1,128 +1,365 @@
-<div class="image-manager-container">
+<div class="im" (dragenter)="onDragEnter($event)" (dragover)="onDragOver($event)"
+     (dragleave)="onDragLeave()" (drop)="onDrop($event)">
+  <input #fileInput type="file" hidden multiple [accept]="uploadRules.accept" (change)="onFilesChosen(fileInput)" />
 
   <!-- Header -->
-  <header class="manager-header">
-    <div class="header-left">
-      <h3 class="header-title">Image Manager</h3>
-      <span class="folder-path text-muted">
-        {{ selectedFolder ? selectedFolder.name : 'All folders' }}
-      </span>
+  <header class="im-header">
+    <div class="im-header__title">
+      <h1 class="im-title">Image Manager</h1>
+      <div *ngIf="selectedFolder" class="im-subtitle">
+        <span class="im-subtitle__name">{{ selectedFolder.name }}</span>
+        <span class="im-badge" [class.im-badge--view]="selectedFolder.access === 'view'">{{ accessLabel(selectedFolder) }}</span>
+        <span *ngIf="!selectedFolder.is_mine && selectedFolder.owner_name" class="text-muted">
+          · owned by {{ selectedFolder.owner_name }}
+        </span>
+        <span class="text-muted">· {{ selectedFolder.image_count }} image{{ selectedFolder.image_count === 1 ? '' : 's' }}</span>
+      </div>
     </div>
-    <div class="header-right">
-      <button *ngIf="canUpload()" class="btn btn-primary upload-btn" (click)="fileInput.click()">
-        <i class="fa fa-upload me-2"></i>Upload Images
+    <div class="im-header__actions" *ngIf="selectedFolder">
+      <button *ngIf="can.manage" type="button" class="btn btn-outline-secondary" (click)="openShare(selectedFolder)">
+        <i class="fa fa-user-plus me-2" aria-hidden="true"></i>Share
+        <span *ngIf="selectedFolder.share_count" class="im-count">{{ selectedFolder.share_count }}</span>
       </button>
-      <input type="file" #fileInput hidden multiple (change)="onFileSelected($event)" />
+      <button *ngIf="can.edit" type="button" class="btn btn-primary" (click)="fileInput.click()">
+        <i class="fa fa-upload me-2" aria-hidden="true"></i>Upload images
+      </button>
     </div>
   </header>
 
-  <!-- Main Content Area -->
-  <div class="main-content-area">
-    <!-- Folder Sidebar -->
-    <aside class="folder-sidebar">
-      <h5 class="sidebar-title">Folders</h5>
-
-      <div *ngIf="canUpload()" class="new-folder-input-group">
-        <input type="text" class="form-control" [(ngModel)]="newFolderName" placeholder="New folder name" />
-        <button class="btn btn-success" (click)="createFolder()" [disabled]="!newFolderName?.trim()">
-          <i class="fa fa-plus"></i>
+  <div class="im-body">
+    <!-- Folder sidebar -->
+    <aside class="im-sidebar" aria-label="Folders">
+      <form class="im-new-folder" (ngSubmit)="createFolder()">
+        <label for="im-new-folder" class="visually-hidden">New folder name</label>
+        <input id="im-new-folder" name="newFolder" type="text" class="form-control" maxlength="120"
+               [(ngModel)]="newFolderName" placeholder="New folder name" autocomplete="off" />
+        <button type="submit" class="btn btn-success" [disabled]="!newFolderName.trim() || creatingFolder"
+                aria-label="Create folder" title="Create folder">
+          <i class="fa" [class.fa-plus]="!creatingFolder" [class.fa-spinner]="creatingFolder" [class.fa-spin]="creatingFolder" aria-hidden="true"></i>
         </button>
+      </form>
+      <div *ngIf="folderError" class="im-error" role="alert">{{ folderError }}</div>
+
+      <label for="im-folder-search" class="visually-hidden">Search folders</label>
+      <input id="im-folder-search" type="search" class="form-control mb-2" placeholder="Search folders"
+             [(ngModel)]="folderSearch" (ngModelChange)="onFolderSearch($event)" />
+
+      <div class="im-scope" role="tablist" aria-label="Show folders">
+        <button type="button" role="tab" [attr.aria-selected]="folderScope === 'all'"
+                [class.active]="folderScope === 'all'" (click)="setScope('all')">All</button>
+        <button type="button" role="tab" [attr.aria-selected]="folderScope === 'mine'"
+                [class.active]="folderScope === 'mine'" (click)="setScope('mine')">Mine</button>
+        <button type="button" role="tab" [attr.aria-selected]="folderScope === 'shared'"
+                [class.active]="folderScope === 'shared'" (click)="setScope('shared')">Shared with me</button>
       </div>
 
-      <div class="folder-search-bar">
-        <input type="text" class="form-control" placeholder="Search folders..." [(ngModel)]="search"
-          (ngModelChange)="loadFolders()" />
-      </div>
-
-      <ul class="folder-list">
-        <li *ngFor="let folder of folders"
-            class="folder-list-item"
-            [class.active]="folder.id === selectedFolder?.id"
-            (click)="selectFolder(folder)">
-          <span class="folder-name"><i class="fa fa-folder me-2"></i>{{ folder.name }}</span>
-          <button class="btn btn-sm btn-outline-danger delete-folder-btn" (click)="deleteFolder(folder); $event.stopPropagation();">
-            <i class="fa fa-trash"></i>
+      <ul class="im-folders">
+        <li *ngFor="let folder of folders; trackBy: trackById" class="im-folder"
+            [class.active]="folder.id === selectedFolder?.id">
+          <button type="button" class="im-folder__open" (click)="openFolder(folder)"
+                  [attr.aria-current]="folder.id === selectedFolder?.id ? 'true' : null">
+            <i class="fa" [class.fa-folder]="folder.is_mine" [class.fa-folder-o]="!folder.is_mine" aria-hidden="true"></i>
+            <span class="im-folder__name" [title]="folder.name">{{ folder.name }}</span>
+            <i *ngIf="folder.share_count && folder.is_mine" class="fa fa-users im-folder__icon" title="Shared"
+               aria-label="Shared"></i>
+            <i *ngIf="!folder.is_mine" class="fa im-folder__icon" [class.fa-eye]="folder.access === 'view'"
+               [class.fa-pencil]="folder.access !== 'view'" [title]="accessLabel(folder)"
+               [attr.aria-label]="accessLabel(folder)"></i>
+            <span class="im-folder__count">{{ folder.image_count }}</span>
           </button>
+          <div *ngIf="abilities(folder).manage" class="dropdown">
+            <button type="button" class="btn btn-sm im-folder__menu" data-bs-toggle="dropdown" aria-expanded="false"
+                    [attr.aria-label]="'Folder options for ' + folder.name">
+              <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><button type="button" class="dropdown-item" (click)="askRenameFolder(folder)">
+                <i class="fa fa-pencil me-2" aria-hidden="true"></i>Rename</button></li>
+              <li><button type="button" class="dropdown-item" (click)="openShare(folder)">
+                <i class="fa fa-user-plus me-2" aria-hidden="true"></i>Share</button></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><button type="button" class="dropdown-item text-danger" (click)="askDeleteFolder(folder)">
+                <i class="fa fa-trash me-2" aria-hidden="true"></i>Delete</button></li>
+            </ul>
+          </div>
         </li>
       </ul>
+
+      <p *ngIf="!loading.folders && folders.length === 0" class="im-empty-note">
+        {{ folderSearch ? 'No folders match.' : folderScope === 'shared' ? 'Nothing is shared with you yet.' : 'No folders yet. Create one above.' }}
+      </p>
     </aside>
 
-    <!-- Image Display Area -->
-    <section class="image-display-area">
-      <div *ngIf="images.length === 0 && !loading.images" class="no-images-placeholder">
-        <i class="fa fa-picture-o no-images-icon"></i>
-        <p class="no-images-text">No images found in this folder.</p>
-        <button *ngIf="canUpload()" class="btn btn-primary mt-3" (click)="fileInput.click()">
-          <i class="fa fa-upload me-2"></i>Upload First Image
-        </button>
-      </div>
+    <!-- Images -->
+    <section class="im-main" aria-label="Images">
+      <ng-container *ngIf="selectedFolder; else noFolder">
+        <!-- Toolbar / bulk bar -->
+        <div class="im-toolbar" *ngIf="!selected.size; else bulkBar">
+          <div class="form-check im-select-all" *ngIf="can.edit && images.length">
+            <input class="form-check-input" type="checkbox" id="im-select-all" [checked]="allSelected"
+                   (change)="toggleSelectAll()" />
+            <label class="form-check-label" for="im-select-all">Select all</label>
+          </div>
+          <label for="im-image-search" class="visually-hidden">Search images</label>
+          <input id="im-image-search" type="search" class="form-control im-search" placeholder="Search images by name"
+                 [(ngModel)]="imageSearch" (ngModelChange)="onImageSearch($event)" />
+          <label for="im-sort" class="visually-hidden">Sort images</label>
+          <select id="im-sort" class="form-select im-sort" [(ngModel)]="imageSort" (ngModelChange)="onSortChange()">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+          </select>
+        </div>
+        <ng-template #bulkBar>
+          <div class="im-toolbar im-toolbar--bulk" role="toolbar" aria-label="Selected images">
+            <div class="form-check im-select-all">
+              <input class="form-check-input" type="checkbox" id="im-select-all-bulk" [checked]="allSelected"
+                     (change)="toggleSelectAll()" />
+              <label class="form-check-label" for="im-select-all-bulk">{{ selected.size }} selected</label>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="askMove(selectedIds)"
+                    [disabled]="editableFolders.length < 2">
+              <i class="fa fa-share me-1" aria-hidden="true"></i>Move to…
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="askDelete(selectedIds)">
+              <i class="fa fa-trash me-1" aria-hidden="true"></i>Delete
+            </button>
+            <button type="button" class="btn btn-sm btn-link ms-auto" (click)="clearSelection()">Clear selection</button>
+          </div>
+        </ng-template>
 
-      <div class="image-grid-container" *ngIf="images.length > 0 || loading.images">
-        <div class="row g-3">
-          <div *ngFor="let image of images" class="col-6 col-sm-4 col-md-3 col-lg-2">
-            <div class="image-card">
-              <div class="image-thumbnail" role="img"
-                [ngStyle]="{
-                  'background-image': 'url(' + apiUrl + '/user-img/uploads/' + image.id + '?thumb=medium)',
-                  'background-size': 'contain',
-                  'background-position': 'center',
-                  'background-repeat': 'no-repeat'
-                }"
-                [attr.aria-label]="image.metadata || 'Image'">
-              </div>
-              <div class="image-info">
-                <span class="image-name">{{ image.image_url || 'Unnamed' }}</span>
-                <div class="dropdown">
-                  <button class="btn btn-sm image-options-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="fa fa-ellipsis-v"></i>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end">
-                    <li><button class="dropdown-item" (click)="copyHrefToClipboard($event,image)">
-                      <i class="fa fa-copy me-2"></i>Copy URL</button></li>
-                    <li><button class="dropdown-item" (click)="refreshImage(image)">
-                      <i class="fa fa-refresh me-2"></i>Refresh</button></li>
-                    <li><button class="dropdown-item text-danger" (click)="openConfirmModal(image)">
-                      <i class="fa fa-trash me-2"></i>Delete</button></li>
-                    <li><a class="dropdown-item" [href]="apiUrl + '/user-img/uploads/' + image.id" target="_blank">
-                      <i class="fa fa-eye me-2"></i>Open</a></li>
-                    <li><a class="dropdown-item" [href]="apiUrl + '/user-img/uploads/' + image.id" download>
-                      <i class="fa fa-download me-2"></i>Download</a></li>
-                  </ul>
-                </div>
+        <!-- Upload progress -->
+        <div *ngIf="uploads.length" class="im-uploads" aria-live="polite">
+          <div class="im-uploads__head">
+            <strong>{{ uploadSummary }}</strong>
+            <button *ngIf="!uploadsActive" type="button" class="btn-close" aria-label="Dismiss upload list"
+                    (click)="dismissUploads()"></button>
+          </div>
+          <ul>
+            <li *ngFor="let u of uploads" [class]="'im-upload im-upload--' + u.status">
+              <i class="fa" aria-hidden="true"
+                 [class.fa-clock-o]="u.status === 'queued'" [class.fa-spinner]="u.status === 'uploading'"
+                 [class.fa-spin]="u.status === 'uploading'" [class.fa-check]="u.status === 'done'"
+                 [class.fa-exclamation-circle]="u.status === 'error'"></i>
+              <span class="im-upload__name">{{ u.name }}</span>
+              <span *ngIf="u.error" class="im-upload__error">{{ u.error }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Empty -->
+        <div *ngIf="!loading.images && images.length === 0" class="im-empty">
+          <i class="fa fa-picture-o" aria-hidden="true"></i>
+          <p>{{ imageSearch ? 'No images match your search.' : 'This folder is empty.' }}</p>
+          <ng-container *ngIf="can.edit && !imageSearch">
+            <p class="text-muted small">Drag images here, or</p>
+            <button type="button" class="btn btn-primary" (click)="fileInput.click()">Choose images</button>
+            <p class="text-muted small mt-2">{{ uploadRules.label }}</p>
+          </ng-container>
+        </div>
+
+        <!-- Grid -->
+        <div class="im-grid" *ngIf="images.length" [class.im-grid--loading]="loading.images">
+          <div *ngFor="let image of images; trackBy: trackById" class="im-card"
+               [class.im-card--selected]="selected.has(image.id)">
+            <input *ngIf="can.edit" type="checkbox" class="form-check-input im-card__check"
+                   [checked]="selected.has(image.id)" (change)="toggleSelect(image)"
+                   [attr.aria-label]="'Select ' + image.name" />
+            <button type="button" class="im-card__thumb" (click)="openPreview(image)"
+                    [attr.aria-label]="'Preview ' + image.name">
+              <img [src]="thumbUrl(image)" [alt]="image.name" loading="lazy" />
+            </button>
+            <div class="im-card__info">
+              <span class="im-card__name" [title]="image.name">{{ image.name }}</span>
+              <div class="dropdown">
+                <button type="button" class="btn btn-sm im-card__menu" data-bs-toggle="dropdown" aria-expanded="false"
+                        [attr.aria-label]="'Options for ' + image.name">
+                  <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><button type="button" class="dropdown-item" (click)="openPreview(image)">
+                    <i class="fa fa-eye me-2" aria-hidden="true"></i>Preview</button></li>
+                  <li><button type="button" class="dropdown-item" (click)="copyUrl(image)">
+                    <i class="fa fa-link me-2" aria-hidden="true"></i>Copy link</button></li>
+                  <li><a class="dropdown-item" [href]="fullUrl(image)" target="_blank" rel="noopener" download>
+                    <i class="fa fa-download me-2" aria-hidden="true"></i>Download</a></li>
+                  <ng-container *ngIf="can.edit">
+                    <li><hr class="dropdown-divider" /></li>
+                    <li><button type="button" class="dropdown-item" (click)="askRenameImage(image)">
+                      <i class="fa fa-pencil me-2" aria-hidden="true"></i>Rename</button></li>
+                    <li><button type="button" class="dropdown-item" (click)="askMove([image.id])"
+                                [disabled]="editableFolders.length < 2">
+                      <i class="fa fa-share me-2" aria-hidden="true"></i>Move to…</button></li>
+                    <li><button type="button" class="dropdown-item" (click)="replaceImage(image)">
+                      <i class="fa fa-refresh me-2" aria-hidden="true"></i>Replace file</button></li>
+                    <li><button type="button" class="dropdown-item text-danger" (click)="askDelete([image.id])">
+                      <i class="fa fa-trash me-2" aria-hidden="true"></i>Delete</button></li>
+                  </ng-container>
+                </ul>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Pagination -->
-      <div *ngIf="totalImages > 0" class="pagination-container">
-        <div pagination [currentPage]="imagePage" [totalItems]="totalImages" [pageSize]="imageLimit"
-          [pageSizes]="[12, 24, 48]" (currentPageChange)="onImagePageChange($event)"
-          (pageSizeChange)="onImagePageSizeChange($event)">
+        <div *ngIf="totalImages > 0" class="im-pagination">
+          <div pagination [currentPage]="imagePage" [totalItems]="totalImages" [pageSize]="imageLimit"
+               [pageSizes]="[24, 48, 96]" (currentPageChange)="onImagePageChange($event)"
+               (pageSizeChange)="onImagePageSizeChange($event)"></div>
         </div>
-      </div>
+      </ng-container>
+
+      <ng-template #noFolder>
+        <div class="im-empty" *ngIf="!loading.folders">
+          <i class="fa fa-folder-open-o" aria-hidden="true"></i>
+          <p>Choose or create a folder to see its images.</p>
+        </div>
+      </ng-template>
     </section>
   </div>
 
-  <!-- No Access -->
-  <div *ngIf="!canView()" class="alert alert-warning no-access-alert">
-    You do not have permission to view this content.
+  <!-- Drop overlay -->
+  <div *ngIf="dragging" class="im-drop" aria-hidden="true">
+    <div><i class="fa fa-cloud-upload"></i><p>Drop to upload to "{{ selectedFolder?.name }}"</p>
+      <small>{{ uploadRules.label }}</small></div>
   </div>
 
-  <!-- Confirm Modal -->
-  <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">{{ modalTitle }}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <!-- Dialogs -->
+  <div *ngIf="dialog.kind !== 'none'" class="im-backdrop" (click)="closeDialog()">
+    <div class="im-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()"
+         [class.im-dialog--wide]="dialog.kind === 'share'" [class.im-dialog--preview]="dialog.kind === 'preview'"
+         [ngSwitch]="dialog.kind" aria-labelledby="im-dialog-title">
+
+      <!-- Rename folder / image -->
+      <form *ngSwitchCase="'rename-folder'" (ngSubmit)="submitDialog()">
+        <h2 id="im-dialog-title" class="im-dialog__title">Rename folder</h2>
+        <label for="im-rename" class="form-label">Folder name</label>
+        <input id="im-rename" name="value" class="form-control" maxlength="120" autofocus
+               [(ngModel)]="$any(dialog).value" />
+        <div *ngIf="$any(dialog).error" class="im-error" role="alert">{{ $any(dialog).error }}</div>
+        <div class="im-dialog__actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDialog()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="$any(dialog).busy">Save</button>
         </div>
-        <div class="modal-body">{{ modalMessage }}</div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-danger" (click)="confirmModal()">Yes</button>
+      </form>
+
+      <form *ngSwitchCase="'rename-image'" (ngSubmit)="submitDialog()">
+        <h2 id="im-dialog-title" class="im-dialog__title">Rename image</h2>
+        <label for="im-rename-img" class="form-label">Image name</label>
+        <input id="im-rename-img" name="value" class="form-control" maxlength="120" autofocus
+               [(ngModel)]="$any(dialog).value" />
+        <p class="form-text">The image link stays the same, so posters using it keep working.</p>
+        <div *ngIf="$any(dialog).error" class="im-error" role="alert">{{ $any(dialog).error }}</div>
+        <div class="im-dialog__actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDialog()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="$any(dialog).busy">Save</button>
         </div>
+      </form>
+
+      <!-- Move -->
+      <form *ngSwitchCase="'move'" (ngSubmit)="submitDialog()">
+        <h2 id="im-dialog-title" class="im-dialog__title">
+          Move {{ $any(dialog).imageIds.length }} image{{ $any(dialog).imageIds.length === 1 ? '' : 's' }}
+        </h2>
+        <label for="im-move-target" class="form-label">To folder</label>
+        <select id="im-move-target" name="target" class="form-select" [(ngModel)]="$any(dialog).target">
+          <option value="" disabled>Choose a folder</option>
+          <ng-container *ngFor="let f of editableFolders">
+            <option *ngIf="f.id !== selectedFolder?.id" [value]="f.id">
+              {{ f.name }}{{ f.is_mine ? '' : ' (' + (f.owner_name || 'shared') + ')' }}
+            </option>
+          </ng-container>
+        </select>
+        <p class="form-text">Only folders you can edit are listed. Image links don't change.</p>
+        <div *ngIf="$any(dialog).error" class="im-error" role="alert">{{ $any(dialog).error }}</div>
+        <div class="im-dialog__actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDialog()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="$any(dialog).busy || !$any(dialog).target">Move</button>
+        </div>
+      </form>
+
+      <!-- Confirm -->
+      <div *ngSwitchCase="'confirm'">
+        <h2 id="im-dialog-title" class="im-dialog__title">{{ $any(dialog).title }}</h2>
+        <p>{{ $any(dialog).message }}</p>
+        <div class="im-dialog__actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDialog()">Cancel</button>
+          <button type="button" class="btn btn-danger" [disabled]="$any(dialog).busy" (click)="submitDialog()">
+            {{ $any(dialog).busy ? 'Deleting…' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Share -->
+      <div *ngSwitchCase="'share'">
+        <h2 id="im-dialog-title" class="im-dialog__title">Share "{{ $any(dialog).folder.name }}"</h2>
+        <p class="text-muted small">
+          <strong>View</strong>: see and copy images. <strong>Edit</strong>: also upload, rename, move and delete images.
+          Only you{{ $any(dialog).folder.is_mine ? '' : ', the folder owner' }} and the site Owner can rename, delete or share the folder.
+        </p>
+        <form class="im-share-add" (ngSubmit)="addShare()">
+          <label for="im-share-email" class="visually-hidden">Email of the person to share with</label>
+          <input id="im-share-email" name="email" type="email" class="form-control" placeholder="Email address"
+                 autocomplete="off" [(ngModel)]="$any(dialog).email" />
+          <label for="im-share-perm" class="visually-hidden">Access</label>
+          <select id="im-share-perm" name="permission" class="form-select" [(ngModel)]="$any(dialog).permission">
+            <option value="view">Can view</option>
+            <option value="edit">Can edit</option>
+          </select>
+          <button type="submit" class="btn btn-primary" [disabled]="$any(dialog).busy">Share</button>
+        </form>
+        <div *ngIf="$any(dialog).error" class="im-error" role="alert">{{ $any(dialog).error }}</div>
+
+        <h3 class="im-share-heading">People with access</h3>
+        <p *ngIf="$any(dialog).loading" class="text-muted">Loading…</p>
+        <p *ngIf="!$any(dialog).loading && !$any(dialog).shares.length" class="text-muted">
+          Not shared with anyone yet.
+        </p>
+        <ul class="im-share-list">
+          <li *ngFor="let s of $any(dialog).shares">
+            <div class="im-share-who">
+              <strong>{{ s.name || s.email }}</strong>
+              <small *ngIf="s.name && s.email" class="text-muted">{{ s.email }}</small>
+            </div>
+            <label class="visually-hidden" [attr.for]="'im-perm-' + s.user_id">Access for {{ s.name || s.email }}</label>
+            <select class="form-select form-select-sm" [id]="'im-perm-' + s.user_id" [ngModel]="s.permission"
+                    (ngModelChange)="changeShare(s, $event)" [disabled]="$any(dialog).busy">
+              <option value="view">Can view</option>
+              <option value="edit">Can edit</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeShare(s)"
+                    [disabled]="$any(dialog).busy" [attr.aria-label]="'Remove ' + (s.name || s.email)">
+              Remove
+            </button>
+          </li>
+        </ul>
+        <div class="im-dialog__actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDialog()">Done</button>
+        </div>
+      </div>
+
+      <!-- Preview -->
+      <div *ngSwitchCase="'preview'" class="im-preview">
+        <ng-container *ngIf="previewImage as img">
+          <div class="im-preview__head">
+            <h2 id="im-dialog-title" class="im-dialog__title">{{ img.name }}</h2>
+            <button type="button" class="btn-close" aria-label="Close preview" (click)="closeDialog()"></button>
+          </div>
+          <div class="im-preview__stage">
+            <button type="button" class="im-preview__nav" aria-label="Previous image" (click)="stepPreview(-1)"
+                    *ngIf="images.length > 1"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+            <img [src]="fullUrl(img)" [alt]="img.name" />
+            <button type="button" class="im-preview__nav" aria-label="Next image" (click)="stepPreview(1)"
+                    *ngIf="images.length > 1"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+          </div>
+          <div class="im-preview__foot">
+            <span class="text-muted small">{{ img.created_at | date: 'mediumDate' }}</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="copyUrl(img)">
+              <i class="fa fa-link me-1" aria-hidden="true"></i>Copy link</button>
+            <a class="btn btn-sm btn-outline-secondary" [href]="fullUrl(img)" target="_blank" rel="noopener" download>
+              <i class="fa fa-download me-1" aria-hidden="true"></i>Download</a>
+          </div>
+        </ng-container>
       </div>
     </div>
   </div>

@@ -1,11 +1,15 @@
-import { Directive, Input, OnChanges, Output, SimpleChanges, EventEmitter, ElementRef, Renderer2, OnInit, AfterViewInit } from '@angular/core';
-import { Subject, Subscription, takeUntil } from 'rxjs';
+import { Directive, Input, OnChanges, Output, SimpleChanges, EventEmitter, ElementRef, Renderer2, OnInit, AfterViewInit, HostListener } from '@angular/core';
+import { asyncScheduler, Subject, Subscription, takeUntil, throttleTime } from 'rxjs';
 import { AspectRatios, CircleProperties, EllipseProperties, ImageElement, LineProperties, PostDetails, RectProperties, TextElement } from '../interfaces/image-element';
 import { SvgRectService } from '../services/svg-rect.service';
 import { SvgCircleService } from '../services/svg-circle.service';
 import { SvgEllipseService } from '../services/svg-ellipse.service';
 import { PlatformService } from '../services/platform.service';
 import { SvgLineService } from '../services/svg-line.service';
+import { sanitizeSvgTextAttributes } from '../helpers/svg-text-attributes.helper';
+import { sizedImageUrl } from '../helpers/image-url.helper';
+import { usesTextLayout } from '../helpers/text-layout.helper';
+import { applyTextDecor, applyTextRotation, layoutTextInto, syncTextBackground } from '../helpers/text-render.helper';
 
 interface Data {
   title: string;
@@ -33,11 +37,31 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
   }
   postDataSet$ = this.postDataSetSubject.asObservable();
   @Input() loadOnly: boolean = false;
+  /**
+   * Show a small copy of the background straight away, then swap in the
+   * full image once it has downloaded. Off by default.
+   */
+  @Input() progressiveBackground: boolean = false;
   @Output() dataChanges = new EventEmitter<{ data: Data, index: number }>();
   @Output() getSelected = new EventEmitter<{ index: number }>();
   @Output() backgroundLoaded: EventEmitter<Event> = new EventEmitter();
+  /** Emitted after each finished draw. */
+  @Output() drawn = new EventEmitter<void>();
+  /** Index of the layer selected in the editor; boxed text shows width handles. */
+  @Input() selectedLayer: number | null = null;
+  /** A boxed text's width was changed with the poster handles. */
+  @Output() boxResize = new EventEmitter<{ index: number; boxWidth: number; x: number }>();
 
   formGroupValueChanges: Subject<any> = new Subject<any>();
+  /** Poster nodes drawn for each layer, so one layer can be redrawn on its own. */
+  private layerNodes: Node[][] = [];
+  /** The draggable element of each layer (null when it has none). */
+  private layerElements: any[] = [];
+  /** What each layer looked like when it was last drawn. */
+  private layerKeys: string[] = [];
+  /** The draw in progress, and the newest value waiting for it to finish. */
+  private drawing: Promise<void> | null = null;
+  private nextValue: PostDetails | null = null;
   private eventListeners: (() => void)[] = [];
   private previousFormGroupValue: any;
   private newFormGroupValue: any;
@@ -47,6 +71,12 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
   width: number = 0;
   height: number = 0;
   apiData: { [key: string]: any[] };
+  /** Background box drawn behind each text, so it can follow the text while dragging. */
+  private textBackgrounds = new WeakMap<Element, SVGRectElement>();
+  /** Invisible click area covering each boxed text's whole box. */
+  private textHitAreas = new WeakMap<Element, SVGRectElement>();
+  private boxGuide: HTMLDivElement | null = null;
+  private boxGuideIndex = -1;
   controlList: { [key: string]: { title: string, control: SVGElement, lang: string, text: string, api: string, dependency: string } } = {};
   constructor(
     private el: ElementRef<SVGSVGElement>,
@@ -62,12 +92,15 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
   }
   async ngAfterViewInit(): Promise<void> {
     this.postDataSet$.pipe(
+      // While typing or dragging a slider, draw at most every 100 ms
+      // (the first and the last change are always drawn).
+      throttleTime(100, asyncScheduler, { leading: true, trailing: true }),
       takeUntil(this.destroy$)
-    ).subscribe(async (value: PostDetails) => {
-      this.drawSVG(value)
+    ).subscribe((value: PostDetails) => {
+      this.queueDraw(value);
     })
     if (this.loadOnly) {
-      await this.drawSVG(this.postData);
+      await this.queueDraw(this.postData);
       setTimeout(() => {
         const event = new Event('backgroundLoaded', {
           bubbles: true,
@@ -83,6 +116,30 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
       }, 100);
     }
   }
+  /**
+   * Draw one value at a time. Changes that arrive during a draw are merged:
+   * only the newest is drawn next. Overlapping draws used to mix layers up.
+   */
+  private queueDraw(value: PostDetails): Promise<void> {
+    this.nextValue = value;
+    if (!this.drawing) {
+      this.drawing = (async () => {
+        while (this.nextValue) {
+          const next = this.nextValue;
+          this.nextValue = null;
+          try {
+            await this.drawSVG(next);
+          } catch (error) {
+            console.error('Drawing the poster failed:', error);
+          }
+        }
+        this.drawing = null;
+        this.drawn.emit();
+        this.updateBoxGuide();
+      })();
+    }
+    return this.drawing;
+  }
   private async drawSVG(value: PostDetails) {
     const currentValue: Partial<PostDetails> = value;
     this.newFormGroupValue = currentValue;
@@ -92,7 +149,7 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
     this.formGroupValueChanges.next(differences);
     if (apiData) {
       this.apiData = apiData.current;
-      await this.updateElements(currentValue.data || []);
+      await this.updateElements(currentValue.data || [], true);
     }
     if (backgroundurl && backgroundurl['current']) {
       await this.updateBackGround(backgroundurl['current']);
@@ -124,6 +181,9 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
     }
   }
   async ngOnChanges(changes: SimpleChanges): Promise<void> {
+    if (changes['selectedLayer']) {
+      this.updateBoxGuide();
+    }
     if (changes['formGroupValue']) {
       // const currentValue = changes['formGroupValue'].currentValue;
       // this.newFormGroupValue = currentValue;
@@ -200,7 +260,12 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
   async updateBackGround(backgroundurl: string) {
     if (backgroundurl) {
       const svg = this.el.nativeElement;
-      const background = this.loadOnly ? await this.getImageDataUrl(backgroundurl+'?quality=10'):await this.getImageDataUrl(backgroundurl);
+      const progressive = this.progressiveBackground && !this.loadOnly;
+      const background = progressive
+        ? sizedImageUrl(backgroundurl, 'large')
+        : this.loadOnly
+          ? await this.getImageDataUrl(backgroundurl + '?quality=10')
+          : await this.getImageDataUrl(backgroundurl);
       const b = this.renderer.createElement('image', 'http://www.w3.org/2000/svg');
       this.renderer.setAttribute(b, 'x', '0');
       this.renderer.setAttribute(b, 'data-type', 'background-img');
@@ -218,6 +283,11 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
         firstChild.nodeName === 'image' && firstChild.remove();
       } else {
         svg.appendChild(b);
+      }
+      if (progressive) {
+        this.getImageDataUrl(backgroundurl)
+          .then((full) => full && b.isConnected && this.renderer.setAttribute(b, 'href', full))
+          .catch(() => b.isConnected && this.renderer.setAttribute(b, 'href', backgroundurl));
       }
     }
   }
@@ -257,9 +327,45 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
     }
   }
 
-  private async updateElements(data: Data[]): Promise<void> {
-
+  /**
+   * Draw the layers. When the number of layers is unchanged, only layers whose
+   * values changed are redrawn, in place; otherwise everything is redrawn.
+   */
+  private async updateElements(data: Data[], redrawAll = false): Promise<void> {
     const svg = this.el.nativeElement;
+    const keys = data.map((d) => JSON.stringify(d));
+    const canPatch =
+      !redrawAll &&
+      !this.loadOnly &&
+      this.layerKeys.length === data.length &&
+      this.layerNodes.length === data.length;
+
+    if (canPatch) {
+      let changed = false;
+      for (let i = 0; i < data.length; i++) {
+        if (keys[i] === this.layerKeys[i]) {
+          continue;
+        }
+        changed = true;
+        // Draw the new version first and only then remove the old one, so the
+        // layer never disappears while a font loads.
+        const { element, nodes } = await this.drawLayer(data[i], i);
+        this.layerNodes[i].forEach((node) => node.parentNode?.removeChild(node));
+        // Put the new nodes back in the layer's place, before the next layer.
+        const anchor =
+          this.layerNodes.slice(i + 1).flat().find((node) => node.parentNode === svg) || null;
+        nodes.forEach((node) => svg.insertBefore(node, anchor));
+        this.layerNodes[i] = nodes;
+        this.layerElements[i] = element;
+        this.layerKeys[i] = keys[i];
+      }
+      if (changed) {
+        this.removeEventListeners();
+        this.addDraggableBehavior(this.layerElements);
+      }
+      return;
+    }
+
     const children = svg.childNodes;
     for (let i = children.length - 1; i >= 0; i--) {
       const child = children[i] as HTMLElement;
@@ -268,39 +374,35 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
         svg.removeChild(child);
       }
     }
-    const elements: SVGSVGElement | SVGGElement[] = [];
+    this.layerNodes = [];
+    this.layerElements = [];
+    this.layerKeys = keys;
     for (const [i, d] of data.entries()) {
-      if (d.rect) {
-        const rect = await this.createRect(d, i);
-        rect && elements.push(rect)
-      };
-      if (d.circle) {
-        const circle = await this.createCircle(d, i);
-        circle && elements.push(circle)
-      };
-      if (d.ellipse) {
-        const ellipse = await this.createEllipse(d, i);
-        ellipse && elements.push(ellipse)
-      };
-      if (d.line) elements.push(this.createLine(d, i));
-      if (d.image) elements.push(this.createImage(d, i));
-      if (d.text) elements.push(await this.createText(d, i));
-      // if (d.text) {
-      //   try {
-      //     const svgElement = await this.generateSVGPathData(d);
-      //     if (svgElement) {
-      //       this.renderer.appendChild(svg, svgElement);
-      //       elements.push(svgElement);
-      //     } else {
-      //       console.error('Failed to generate SVG path data for element:', d);
-      //     }
-      //   } catch (error) {
-      //     console.error('Error generating SVG path data:', error);
-      //   }
-      // }
+      const { element, nodes } = await this.drawLayer(d, i);
+      this.layerNodes.push(nodes);
+      this.layerElements.push(element);
     }
     this.removeEventListeners();
-    !this.loadOnly && this.addDraggableBehavior(elements);
+    !this.loadOnly && this.addDraggableBehavior(this.layerElements);
+  }
+
+  /** The drawn element of a layer, for outlining the selected one. */
+  layerElement(index: number): Element | null {
+    return this.layerElements[index] || null;
+  }
+
+  /** Draw one layer at the end of the poster; returns the nodes it added. */
+  private async drawLayer(d: Data, i: number): Promise<{ element: any; nodes: Node[] }> {
+    const svg = this.el.nativeElement;
+    const start = svg.childNodes.length;
+    let element: any = null;
+    if (d.rect) element = this.createRect(d, i) || element;
+    if (d.circle) element = this.createCircle(d, i) || element;
+    if (d.ellipse) element = this.createEllipse(d, i) || element;
+    if (d.line) element = this.createLine(d, i) || element;
+    if (d.image) element = this.createImage(d, i) || element;
+    if (d.text) element = (await this.createText(d, i)) || element;
+    return { element, nodes: Array.from(svg.childNodes).slice(start) };
   }
   createRect(d: Data, i: number) {
     if (this.el.nativeElement && d.rect) {
@@ -486,7 +588,7 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
         'stroke': stroke || 'none',
         'stroke-width': strokeWidth ? strokeWidth.toString() : '0',
         'stroke-opacity': strokeOpacity ? strokeOpacity.toString() : '1',
-        'font-size-adjust': fontSizeAdjust ? fontSizeAdjust.toString() : '0',
+        'font-size-adjust': fontSizeAdjust ? fontSizeAdjust.toString() : '',
         'font-stretch': fontStretch || 'normal',
         'visibility': visibility || 'visible',
         'paint-order': 'stroke fill',
@@ -517,6 +619,7 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
       if (d.text.textShadow.enable) {
         textAttributes['filter'] = `drop-shadow(${textShadow.offsetX}px ${textShadow.offsetY}px ${textShadow.blur}px ${textShadow.color})` || 'none'
       }
+      textAttributes = sanitizeSvgTextAttributes(textAttributes);
       Object.entries(textAttributes).forEach(([key, value]) => {
         // 1) Skip null / undefined / empty-string values
         if (value === null || value === undefined || value === '') return;
@@ -546,6 +649,12 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
         }
       });
       Object.entries(textStyles).forEach(([key, value]) => this.renderer.setStyle(t, key, value));
+
+      // Text with a box (single line / limited lines / paragraph)
+      if (usesTextLayout(d.text) && this.platformService.isBrowser()) {
+        await this.drawLaidOutText(t, d);
+        return t;
+      }
 
       // Add text content if available
       if (text) {
@@ -644,11 +753,232 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
         const transformValue = `rotate(${rotate || 0} ${cx} ${cy})`;
         this.renderer.setAttribute(t, 'transform', transformValue);
       }
+      this.applyTextDecor(t, d.text);
       // Append the text element to the SVG
       return t;
     }
     return null;
   }
+  /** Draw a text layer that has a box: wrap, limit lines, shrink and cut it to fit. */
+  private async drawLaidOutText(t: any, d: Data): Promise<void> {
+    const svg = this.el.nativeElement;
+    const s: any = d.text;
+    await layoutTextInto(svg, t, s, this.displayText(d));
+    this.applyTextRotation(t, s);
+    this.applyTextDecor(t, s);
+    if (!this.loadOnly) {
+      // An invisible box behind the text, so the whole box can be clicked and dragged.
+      const hit = this.renderer.createElement('rect', 'http://www.w3.org/2000/svg');
+      this.renderer.setAttribute(hit, 'data-role', 'text-hit');
+      this.renderer.setAttribute(hit, 'fill', 'transparent');
+      this.renderer.setAttribute(hit, 'pointer-events', 'all');
+      svg.insertBefore(hit, t);
+      this.textHitAreas.set(t, hit);
+      this.syncTextHitArea(t, s);
+    }
+  }
+
+  /** Fit a boxed text's click area to its box: full box width, text height. */
+  private syncTextHitArea(t: any, s: any): void {
+    const hit = this.textHitAreas.get(t);
+    if (!hit) return;
+    let b: DOMRect;
+    try {
+      b = t.getBBox();
+    } catch {
+      return;
+    }
+    const w = Number(s.boxWidth) || b.width;
+    const x = Number(s.x);
+    const anchor = t.getAttribute('text-anchor');
+    const left = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+    this.renderer.setAttribute(hit, 'x', String(left));
+    this.renderer.setAttribute(hit, 'y', String(b.y));
+    this.renderer.setAttribute(hit, 'width', String(w));
+    this.renderer.setAttribute(hit, 'height', String(b.height));
+    const transform = t.getAttribute('transform');
+    if (transform) this.renderer.setAttribute(hit, 'transform', transform);
+    else this.renderer.removeAttribute(hit, 'transform');
+  }
+
+  /**
+   * Dashed outline with two round handles over the selected boxed text, drawn
+   * in the page (not in the poster, so it never ends up in downloads).
+   */
+  private updateBoxGuide(): void {
+    if (!this.platformService.isBrowser() || this.loadOnly) return;
+    const i = this.selectedLayer;
+    const d: any = i !== null && i !== undefined && i >= 0 ? this.newFormGroupValue?.data?.[i] : null;
+    const t = d?.text && usesTextLayout(d.text) ? this.layerElements[i as number] : null;
+    const hit = t ? this.textHitAreas.get(t) : null;
+    if (!hit || !hit.isConnected) {
+      if (this.boxGuide) this.boxGuide.style.display = 'none';
+      return;
+    }
+    const svg = this.el.nativeElement as SVGSVGElement;
+    const host = svg.parentElement as HTMLElement;
+    if (!this.boxGuide || this.boxGuide.parentElement !== host) {
+      this.boxGuide?.remove();
+      this.boxGuide = this.createBoxGuide();
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      host.appendChild(this.boxGuide);
+    }
+    const ctm = (hit as any).getScreenCTM();
+    if (!ctm) return;
+    const x = Number(hit.getAttribute('x'));
+    const y = Number(hit.getAttribute('y'));
+    const w = Number(hit.getAttribute('width'));
+    const h = Number(hit.getAttribute('height'));
+    const pt = (px: number, py: number) => {
+      const p = svg.createSVGPoint();
+      p.x = px;
+      p.y = py;
+      return p.matrixTransform(ctm);
+    };
+    const p0 = pt(x, y);
+    const p1 = pt(x + w, y);
+    const p3 = pt(x, y + h);
+    const c = pt(x + w / 2, y + h / 2);
+    const sw = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+    const sh = Math.hypot(p3.x - p0.x, p3.y - p0.y);
+    const angle = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI;
+    const hr = host.getBoundingClientRect();
+    const g = this.boxGuide.style;
+    g.display = 'block';
+    g.left = `${c.x - hr.left + host.scrollLeft - sw / 2}px`;
+    g.top = `${c.y - hr.top + host.scrollTop - sh / 2}px`;
+    g.width = `${sw}px`;
+    g.height = `${sh}px`;
+    g.transform = `rotate(${angle}deg)`;
+    this.boxGuideIndex = i as number;
+  }
+
+  private createBoxGuide(): HTMLDivElement {
+    const guide = document.createElement('div');
+    guide.className = 'svg-box-guide';
+    guide.setAttribute('aria-hidden', 'true');
+    Object.assign(guide.style, {
+      position: 'absolute',
+      border: '1.5px dashed #0d6efd',
+      pointerEvents: 'none',
+      zIndex: '5',
+      transformOrigin: 'center center',
+      boxSizing: 'border-box',
+    });
+    (['left', 'right'] as const).forEach((side) => {
+      const handle = document.createElement('div');
+      handle.className = `svg-box-handle svg-box-handle-${side}`;
+      handle.title = 'Drag to change the box width';
+      Object.assign(handle.style, {
+        position: 'absolute',
+        top: '50%',
+        [side]: '-9px',
+        width: '16px',
+        height: '16px',
+        marginTop: '-8px',
+        borderRadius: '50%',
+        background: '#fff',
+        border: '2px solid #0d6efd',
+        boxShadow: '0 1px 3px rgba(0,0,0,.4)',
+        cursor: 'ew-resize',
+        pointerEvents: 'auto',
+        touchAction: 'none',
+      });
+      handle.addEventListener('pointerdown', (e) => this.startBoxResize(e, side));
+      guide.appendChild(handle);
+    });
+    return guide;
+  }
+
+  /** Drag a box handle: change the box width (and x when the fixed side moves). */
+  private startBoxResize(e: PointerEvent, side: 'left' | 'right'): void {
+    const index = this.boxGuideIndex;
+    const d: any = this.newFormGroupValue?.data?.[index];
+    const t = this.layerElements[index];
+    const hit = t ? this.textHitAreas.get(t) : null;
+    if (!d?.text || !hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const handle = e.target as HTMLElement;
+    handle.setPointerCapture?.(e.pointerId);
+    const svg = this.el.nativeElement as SVGSVGElement;
+    const anchor = t.getAttribute('text-anchor') || 'start';
+    const x0 = Number(d.text.x);
+    const w0 = Number(d.text.boxWidth);
+    const left0 = anchor === 'middle' ? x0 - w0 / 2 : anchor === 'end' ? x0 - w0 : x0;
+    const right0 = left0 + w0;
+    let last = 0;
+    const move = (ev: PointerEvent) => {
+      const now = Date.now();
+      if (now - last < 50) return;
+      last = now;
+      const m = (hit as any).getScreenCTM()?.inverse();
+      if (!m) return;
+      const p = svg.createSVGPoint();
+      p.x = ev.clientX;
+      p.y = ev.clientY;
+      const local = p.matrixTransform(m).x;
+      let width: number;
+      let x = x0;
+      if (anchor === 'middle') {
+        width = 2 * Math.abs(local - x0);
+      } else if (side === 'left') {
+        width = right0 - local;
+        if (anchor === 'start') x = right0 - Math.max(20, width);
+      } else {
+        width = local - left0;
+        if (anchor === 'end') x = left0 + Math.max(20, width);
+      }
+      width = Math.round(Math.max(20, width));
+      this.boxResize.emit({ index, boxWidth: width, x: Math.round(x * 100) / 100 });
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.updateBoxGuide();
+  }
+
+  /**
+   * Text effects (gradient, outline, glow) and the background box. Only what is
+   * switched on is drawn; the extra elements go just before the text so they
+   * belong to its layer and are removed with it.
+   */
+  private applyTextDecor(t: any, s: any): void {
+    const rect = applyTextDecor(t, s);
+    if (rect) this.textBackgrounds.set(t, rect);
+  }
+
+  /** Fit a text's background box around it (also while it is dragged). */
+  private syncTextBackground(t: any, s: any): void {
+    const rect = this.textBackgrounds.get(t);
+    if (rect) syncTextBackground(rect, t, s);
+  }
+
+  /** What a text layer shows: the chosen option's name for list layers, else its text. */
+  private displayText(d: Data): string {
+    const s: any = d.text;
+    if (s.type === 'select' && s.controlName) {
+      const option = (this.apiData?.[s.controlName] || []).find((o: any) => o.id == s.text);
+      if (option) return (s.lang === 'gu' ? option.gu_name : option.name) ?? '';
+      return d.title || '';
+    }
+    return s.text ?? '';
+  }
+
+  /** Rotate a boxed text layer around its real centre (or left/right edge, or the anchor point). */
+  private applyTextRotation(t: any, s: any): void {
+    applyTextRotation(t, s);
+  }
+
   getTextWidth(text: string, fontSize: number, fontFamily: string): number {
     const svgText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     svgText.setAttribute('font-size', `${fontSize}px`);
@@ -863,6 +1193,9 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
                           this.renderer.setAttribute(tspanElements[i], 'x', adjustedX.toString());
                         }
                       }
+                      if (usesTextLayout(eleData.text)) {
+                        this.applyTextRotation(element, eleData.text);
+                      } else {
                       // Sync Drag Pivot with user-selected Render Pivot origin
                       let cx = adjustedX;
                       let cy = adjustedY;
@@ -885,6 +1218,10 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
                       }
                       const transformValue = `rotate(${eleData.text.rotate || 0} ${cx} ${cy})`;
                       this.renderer.setAttribute(element, 'transform', transformValue);
+                      }
+                      this.syncTextBackground(element, eleData.text);
+                      this.syncTextHitArea(element, eleData.text);
+                      this.updateBoxGuide();
                     }
                     if (eleData.image) {
                       eleData.image.x = adjustedX;
@@ -936,6 +1273,15 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
         };
         const mousedownListener = this.renderer.listen(element, 'mousedown', onMouseDown);
         const touchstartListener = this.renderer.listen(element, 'touchstart', onMouseDown);
+        // Boxed text: the whole box can be grabbed, not only the letters.
+        const hitArea = this.textHitAreas.get(element);
+        if (hitArea && !this.loadOnly) {
+          this.renderer.setAttribute(hitArea, 'cursor', 'grab');
+          this.eventListeners.push(
+            this.renderer.listen(hitArea, 'mousedown', onMouseDown),
+            this.renderer.listen(hitArea, 'touchstart', onMouseDown),
+          );
+        }
         const mousemoveListener = this.renderer.listen(svg, 'mousemove', onMouseMove);
         const touchmoveListener = this.renderer.listen(svg, 'touchmove', onMouseMove);
         const mouseupListener = this.renderer.listen(svg, 'mouseup', onMouseUp);
@@ -961,6 +1307,7 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
     this.eventListeners = [];
   }
   ngOnDestroy() {
+    this.boxGuide?.remove();
     this.removeEventListeners();
     this.destroy$.next();
     this.destroy$.complete();

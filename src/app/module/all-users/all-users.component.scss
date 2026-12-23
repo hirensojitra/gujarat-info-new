@@ -1,0 +1,70 @@
+.overflow-only-y {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.avatar-wrapper {
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 50%;
+    background-color: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e9ecef;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.table {
+    thead th {
+        background-color: #f8f9fa;
+        white-space: nowrap;
+        font-size: 0.75rem;
+    }
+
+    tbody td {
+        vertical-align: middle;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+}
+
+.badge {
+    font-weight: 500;
+    padding: 0.5em 1em;
+}
+
+.dropdown-item {
+    cursor: pointer;
+    font-size: 0.875rem;
+    
+    &:hover {
+        background-color: #f8f9fa;
+    }
+}
+
+.card {
+    border-radius: 0.75rem;
+}
+
+.input-group-text {
+    border-top-left-radius: 0.5rem;
+    border-bottom-left-radius: 0.5rem;
+}
+
+.form-control {
+    &:focus {
+        box-shadow: none;
+        background-color: #f1f3f5 !important;
+    }
+}
+
+.pagination-container {
+    background-color: #fff;
+}

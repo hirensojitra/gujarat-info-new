@@ -1,154 +1,315 @@
-import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, Inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import { PostDetails } from 'src/app/common/interfaces/image-element';
-import { PostDetailService } from 'src/app/common/services/post-detail.service';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  HostListener,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { BehaviorSubject, Observable, Subject, combineLatest, of } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  map,
+  shareReplay,
+  startWith,
+  switchMap,
+  takeUntil,
+  tap,
+} from 'rxjs/operators';
+import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
+import { ToastService } from 'src/app/common/services/toast.service';
+import {
+  MinimalPost,
+  MinimalPostListResponse,
+  Pagination,
+} from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
 
-declare const bootstrap: any;
-declare const Masonry: any;
+type SortBy = 'deleted_at' | 'title' | 'download_counter';
+type Action = 'restore' | 'delete';
+
+interface ListParams {
+  page: number;
+  limit: number;
+  search: string;
+  sortBy: SortBy;
+  order: 'asc' | 'desc';
+}
+
+const PAGE_SIZES = [12, 24, 48];
+const SORTS: SortBy[] = ['deleted_at', 'title', 'download_counter'];
 
 @Component({
   selector: 'app-image-deleted',
   templateUrl: './image-deleted.component.html',
-  styleUrls: ['./image-deleted.component.scss']
+  styleUrls: ['../image-list/image-list.component.scss', './image-deleted.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ImageDeletedComponent implements OnInit, AfterViewInit {
+export class ImageDeletedComponent implements OnInit, OnDestroy {
+  public readonly pageSizes = PAGE_SIZES;
+  public readonly skeletons = Array.from({ length: 12 });
+  public imgUrl = `${environment.MasterApi}/thumb-images/`;
 
-  posts: PostDetails[] = [];
-  currentPage: number = 1;
-  totalPages: number = 0;
-  totalPosts: number = 0;
-  limit: number = 12;
-  isBrowser: boolean;
-  window!: Window & typeof globalThis;
+  public search = '';
+  public sortBy: SortBy = 'deleted_at';
+  public order: 'asc' | 'desc' = 'desc';
+  public limit = PAGE_SIZES[0];
+  public currentPage = 1;
 
-  confirmRecover: any;
-  hardDeleteModal: any;
-  selectedID: string | undefined;
-  post_msg = 'Loading deleted posts';
+  posts$!: Observable<MinimalPost[]>;
+  pagination$!: Observable<Pagination | null>;
+  loading$!: Observable<boolean>;
+  failed$!: Observable<boolean>;
 
-  @ViewChild('masonryGrid', { static: false }) masonryGridRef!: ElementRef;
-  private masonryInstance: any;
-  imgUrl = environment.MasterApi + '/thumb-images/';
+  public missingThumbs = new Set<string>();
+  public loadedThumbs = new Set<string>();
+
+  /** The post waiting for the user to confirm restore or delete. */
+  public pending: { post: MinimalPost; action: Action } | null = null;
+  /** True while the confirmed action is running. */
+  public working = false;
+  public actionError = '';
+
+  private shownCount = 0;
+  private reload$ = new BehaviorSubject<void>(undefined);
+  private searchInput$ = new Subject<string>();
+  private destroy$ = new Subject<void>();
+
   constructor(
-    private PS: PostDetailService,
     private route: ActivatedRoute,
     private router: Router,
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) {
-    this.isBrowser = isPlatformBrowser(this.platformId);
-  }
+    private postSvc: NewPostDetailService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
+    const params$ = this.route.queryParams.pipe(
+      map((p): ListParams => {
+        const limit = +p['limit'];
+        return {
+          page: Math.max(1, +p['page'] || 1),
+          limit: PAGE_SIZES.includes(limit) ? limit : PAGE_SIZES[0],
+          search: p['search'] || '',
+          sortBy: SORTS.includes(p['sortBy']) ? p['sortBy'] : 'deleted_at',
+          order: p['order'] === 'asc' ? 'asc' : 'desc',
+        };
+      }),
+      tap((p) => {
+        this.currentPage = p.page;
+        this.limit = p.limit;
+        this.search = p.search;
+        this.sortBy = p.sortBy;
+        this.order = p.order;
+      })
+    );
 
-    // Initialize query parameters
-    this.route.queryParams.subscribe(params => {
-      this.currentPage = +params['page'] || 1;
-      this.limit = +params['limit'] || this.limit;
-      this.loadPosts();
-    });
-    this.window = window;
-
-    // Initialize Bootstrap modals
-    this.confirmRecover = new bootstrap.Modal(document.getElementById('confirmRecover')!, {});
-    this.hardDeleteModal = new bootstrap.Modal(document.getElementById('hardDeleteModal')!, {});
-  }
-
-  ngAfterViewInit(): void {
-    if (this.isBrowser) {
-      window.addEventListener('resize', () => {
-        if (this.masonryInstance) {
-          this.masonryInstance.layout();
+    const result$ = combineLatest([params$, this.reload$]).pipe(
+      switchMap(([p]) =>
+        this.postSvc
+          .getAllSoftDeletedPosts({
+            page: p.page,
+            limit: p.limit,
+            search: p.search,
+            sortBy: p.sortBy,
+            order: p.order,
+          })
+          .pipe(
+            map((resp: MinimalPostListResponse) => ({ resp, error: false })),
+            catchError(() => of({ resp: null as MinimalPostListResponse | null, error: true })),
+            startWith(null)
+          )
+      ),
+      tap((r) => {
+        if (r?.resp) {
+          this.shownCount = r.resp.posts.length;
+          // The last post on a later page was restored or deleted: step back a page.
+          if (!this.shownCount && this.currentPage > 1 && r.resp.pagination.totalPosts) {
+            this.changePage(Math.max(1, Math.ceil(r.resp.pagination.totalPosts / this.limit)));
+          }
         }
-      });
-    }
-  }
+        this.cdr.markForCheck();
+      }),
+      shareReplay({ bufferSize: 1, refCount: true }),
+      takeUntil(this.destroy$)
+    );
 
-  loadPosts(): void {
-    this.PS.getAllSoftDeletedPosts({
-      page: this.currentPage,
-      limit: this.limit
-    }).subscribe(response => {
-      this.posts = response.posts;
-      this.totalPosts = response.pagination.totalPosts;
-      this.totalPages = Math.ceil(this.totalPosts / this.limit);
-      setTimeout(() => this.initializeMasonry(), 0);
-      this.post_msg = 'No deleted posts available.';
-    });
-  }
+    this.loading$ = result$.pipe(map((r) => r === null));
+    this.failed$ = result$.pipe(map((r) => !!r?.error));
+    this.posts$ = result$.pipe(
+      map((r) => r?.resp?.posts ?? []),
+      startWith([] as MinimalPost[])
+    );
+    this.pagination$ = result$.pipe(map((r) => r?.resp?.pagination ?? null));
 
-  private initializeMasonry(): void {
-    if (this.masonryGridRef) {
-      this.masonryInstance = new Masonry(this.masonryGridRef.nativeElement, {
-        itemSelector: '.col-lg-2',
-        columnWidth: '.col-lg-2',
-        percentPosition: true
-      });
-    }
-  }
-
-  selectRecoverId(id: any) {
-    this.selectedID = id;
-    id && this.confirmRecover.show();
-  }
-
-  selectDeleteId(id: any) {
-    this.selectedID = id;
-    id && this.hardDeleteModal.show();
-  }
-
-  recoverPost(): void {
-    this.selectedID && this.PS.recoverPost(this.selectedID)
-      .subscribe(() => {
-        this.confirmRecover.hide();
-        this.loadPosts();
+    this.searchInput$
+      .pipe(debounceTime(350), map((s) => s.trim()), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe((s) => {
+        this.search = s;
+        this.applyFilters();
       });
   }
 
-  hardDelete(): void {
-    this.selectedID && this.PS.hardDeletePost(this.selectedID)
-      .subscribe(() => {
-        this.hardDeleteModal.hide();
-        this.loadPosts();
-      });
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  onPageChange(pageNumber: number): void {
-    if (this.currentPage !== pageNumber) {
-      this.currentPage = pageNumber;
-      this.updateUrlParams();
+  onSearchInput(value: string): void {
+    this.searchInput$.next(value);
+  }
+
+  applyFilters(): void {
+    this.currentPage = 1;
+    this.updateUrl();
+  }
+
+  resetFilters(): void {
+    this.search = '';
+    this.searchInput$.next('');
+    this.applyFilters();
+  }
+
+  retry(): void {
+    this.reload$.next();
+  }
+
+  changePage(page: number): void {
+    if (page && page !== this.currentPage) {
+      this.currentPage = page;
+      this.updateUrl();
     }
   }
 
-  changePage(newPage: number): void {
-    if (this.currentPage != newPage) {
-      this.currentPage = newPage;
-      this.loadPosts();
+  changePageSize(limit: number): void {
+    if (PAGE_SIZES.includes(limit) && limit !== this.limit) {
+      this.limit = limit;
+      this.currentPage = 1;
+      this.updateUrl();
     }
   }
 
-  changePageSize(newSize: number): void {
-    if (this.limit != newSize) {
-      this.limit = newSize;
-      this.currentPage = 1; // Reset to the first page
-      this.loadPosts();
-    }
-  }
-
-  getPaginationControls(): number[] {
-    return Array.from({ length: this.totalPages }, (_, index) => index + 1);
-  }
-
-  updateUrlParams(): void {
+  private updateUrl(): void {
     this.router.navigate([], {
-      queryParams: { page: this.currentPage, limit: this.limit },
-      queryParamsHandling: 'merge'
+      relativeTo: this.route,
+      queryParams: {
+        page: this.currentPage,
+        limit: this.limit,
+        search: this.search || null,
+        sortBy: this.sortBy,
+        order: this.order,
+      },
+      queryParamsHandling: 'merge',
     });
   }
-  onSvgLoad(): void {
-    if (this.masonryInstance && this.isBrowser) {
-      window.dispatchEvent(new Event('resize'));
-    }
+
+  // ── Restore / delete forever ────────────────────────────────────────────
+
+  ask(post: MinimalPost, action: Action): void {
+    this.pending = { post, action };
+    this.actionError = '';
+    this.working = false;
+  }
+
+  cancel(): void {
+    if (!this.working) this.pending = null;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.cancel();
+  }
+
+  confirm(): void {
+    if (!this.pending || this.working) return;
+    const { post, action } = this.pending;
+    const title = post.title || post.id;
+    const call$ =
+      action === 'restore' ? this.postSvc.recoverPost(post.id) : this.postSvc.hardDeletePost(post.id);
+
+    this.working = true;
+    this.actionError = '';
+    call$
+      .pipe(
+        finalize(() => {
+          this.working = false;
+          this.cdr.markForCheck();
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: () => {
+          this.pending = null;
+          this.toast.show(
+            action === 'restore'
+              ? `"${title}" is back in the post list.`
+              : `"${title}" was deleted forever.`,
+            { class: action === 'restore' ? 'bg-success' : 'bg-secondary' }
+          );
+          this.reload$.next();
+        },
+        error: (err) => {
+          const msg = String(err?.message || '');
+          this.actionError = /not authorized/i.test(msg)
+            ? 'Only an administrator or owner can do this.'
+            : action === 'restore'
+            ? 'The post could not be restored. Try again.'
+            : 'The post could not be deleted. Try again.';
+        },
+      });
+  }
+
+  // ── Card helpers ────────────────────────────────────────────────────────
+
+  onThumbLoad(id: string): void {
+    this.loadedThumbs.add(id);
+    this.cdr.markForCheck();
+  }
+
+  onThumbError(id: string): void {
+    this.missingThumbs.add(id);
+    this.cdr.markForCheck();
+  }
+
+  categoryLabel(post: MinimalPost): string | null {
+    const c = post.category?.name?.trim();
+    const s = post.subcategory?.name?.trim();
+    if (!c && !s) return null;
+    return [c, s].filter(Boolean).join(' · ');
+  }
+
+  initials(title: string | null | undefined): string {
+    const t = (title || '').trim();
+    return t ? Array.from(t)[0] : '?';
+  }
+
+  /** "Deleted 3 days ago" style label. */
+  /** The server sends dates as ISO text or as milliseconds in text form. */
+  toDate(v: string | null | undefined): Date | null {
+    if (!v) return null;
+    const d = /^\d+$/.test(v) ? new Date(+v) : new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  deletedLabel(v: string | null | undefined): string {
+    const d = this.toDate(v);
+    if (!d) return 'Deleted';
+    const then = d.getTime();
+    const mins = Math.round((Date.now() - then) / 60000);
+    if (mins < 1) return 'Deleted just now';
+    if (mins < 60) return `Deleted ${mins} min ago`;
+    const hrs = Math.round(mins / 60);
+    if (hrs < 24) return `Deleted ${hrs} h ago`;
+    const days = Math.round(hrs / 24);
+    if (days < 31) return `Deleted ${days} day${days === 1 ? '' : 's'} ago`;
+    return 'Deleted ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  trackById(_: number, post: MinimalPost): string {
+    return post.id;
   }
 }

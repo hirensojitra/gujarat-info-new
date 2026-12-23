@@ -15,7 +15,9 @@ import {
   HttpClientModule,
   provideHttpClient,
   withFetch,
+  withInterceptors,
 } from '@angular/common/http';
+import { authTokenInterceptor } from './common/interceptor/auth-token.interceptor';
 
 import { LoaderModule } from './common/component/loader/loader.module';
 import { ToastModule } from './common/component/toast/toast.module';
@@ -30,6 +32,7 @@ import { CookieService } from 'ngx-cookie-service';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { AuthGuard } from './common/guards/auth.guard';
 
+import { ConfirmDialogComponent } from './common/component/confirm-dialog/confirm-dialog.component';
 @NgModule({
   declarations: [AppComponent, EmailVerificationComponent],
   imports: [
@@ -39,11 +42,12 @@ import { AuthGuard } from './common/guards/auth.guard';
     HttpClientModule,
     LoaderModule,
     ToastModule,
+    ConfirmDialogComponent,
     BrowserAnimationsModule
   ],
   providers: [
     provideClientHydration(),
-    provideHttpClient(withFetch()),
+    provideHttpClient(withFetch(), withInterceptors([authTokenInterceptor])),
 
     AuthGuard,
     {
@@ -57,7 +61,6 @@ import { AuthGuard } from './common/guards/auth.guard';
       const cookieService = inject(CookieService);
       const authLink = new ApolloLink((operation, forward) => {
         const token = cookieService.get('token');
-        console.log('Token:', token);
         operation.setContext({
           headers: {
             Authorization: token ? `Bearer ${token}` : '',

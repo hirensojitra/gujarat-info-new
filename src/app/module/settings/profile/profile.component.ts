@@ -1,351 +1,325 @@
-// Changes are annotated as ⭐ Added or ✏ Updated
-
-import {
-  Component,
-  OnInit,
-  OnDestroy,
-  ElementRef,
-  ViewChild,
-} from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { Router } from '@angular/router';
+import Cropper from 'cropperjs';
 
+import { AccountInfo, AccountService, ProfileChanges, plainError } from 'src/app/common/services/account.service';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
 import { UpdateUserService } from 'src/app/common/services/update-user.service';
-import {
-  UserPublicInfo,
-  Gender,
-  MaritalStatus,
-  Language,
-} from 'src/app/graphql/types/login.types';
-import Cropper from 'cropperjs';
+import { ToastService } from 'src/app/common/services/toast.service';
+import { Language, UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { environment } from 'src/environments/environment';
 
-declare const bootstrap: any;
+export const GENDERS = [
+  { value: 'MALE', label: 'Male' },
+  { value: 'FEMALE', label: 'Female' },
+  { value: 'NONBINARY', label: 'Non-binary' },
+  { value: 'OTHER', label: 'Other' },
+];
+export const MARITAL_STATUSES = [
+  { value: 'SINGLE', label: 'Single' },
+  { value: 'MARRIED', label: 'Married' },
+  { value: 'DIVORCED', label: 'Divorced' },
+  { value: 'WIDOWED', label: 'Widowed' },
+];
+
+/** One thing still missing from the profile, and where to fix it. */
+export interface MissingItem {
+  label: string;
+  fix: 'photo' | 'about' | 'security';
+}
+
+/** What a complete profile has; drives the completion bar and the "still missing" list. */
+export function missingItems(user: UserPublicInfo, hasPhoto: boolean): MissingItem[] {
+  const checks: [boolean, MissingItem][] = [
+    [hasPhoto, { label: 'Profile photo', fix: 'photo' }],
+    [!!(user.firstname && user.lastname), { label: 'Full name', fix: 'about' }],
+    [!!user.birthday, { label: 'Birthday', fix: 'about' }],
+    [!!user.gender, { label: 'Gender', fix: 'about' }],
+    [!!user.marital_status, { label: 'Marital status', fix: 'about' }],
+    [!!user.language?.id, { label: 'Language', fix: 'about' }],
+    [!!user.number, { label: 'Mobile number', fix: 'security' }],
+    [!!user.username, { label: 'Username', fix: 'security' }],
+  ];
+  return checks.filter(([done]) => !done).map(([, item]) => item);
+}
+export const PROFILE_CHECK_COUNT = 8;
+
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const PHOTO_SIZE = 400;
 
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.component.html',
-  styleUrls: ['./profile.component.scss'],
 })
 export class ProfileComponent implements OnInit, OnDestroy {
-  user: UserPublicInfo | null = null;
+  account: AccountInfo | null = null;
+  loading = true;
+  loadError = '';
+
   editing = false;
-  profileForm!: FormGroup;
-  completion = 0;
-  private sub!: Subscription;
+  saving = false;
+  form!: FormGroup;
+  languages: Language[] = [];
+  readonly genders = GENDERS;
+  readonly maritalStatuses = MARITAL_STATUSES;
+  readonly today = new Date().toISOString().slice(0, 10);
 
-  genderOptions = Object.values(Gender);
-  maritalStatusOptions = Object.values(MaritalStatus);
-  languageOptions: Language[] = [];
+  photoUrl = '';
+  photoBroken = false;
+  photoBusy = false;
+  cropSource = '';
+  confirmRemovePhoto = false;
+  private cropper?: Cropper;
+  @ViewChild('photoInput') photoInput!: ElementRef<HTMLInputElement>;
 
-  imageUrl: string = '';
-  cropper!: Cropper;
-  cropperModal: any;
-  @ViewChild('imageInput') imageInput!: ElementRef;
-  imageSelect: any;
-  formFields = [
-    {
-      name: 'firstname',
-      label: 'First Name',
-      type: 'text',
-      validators: [Validators.required],
-    },
-    { name: 'middlename', label: 'Middle Name', type: 'text', validators: [] },
-    {
-      name: 'lastname',
-      label: 'Last Name',
-      type: 'text',
-      validators: [Validators.required],
-    },
-    {
-      name: 'number',
-      label: 'Mobile Number',
-      type: 'tel',
-      validators: [Validators.required],
-    },
-    { name: 'birthday', label: 'Birthday', type: 'date', validators: [] },
-    { name: 'gender', label: 'Gender', type: 'select', validators: [] },
-    {
-      name: 'marital_status',
-      label: 'Marital Status',
-      type: 'select',
-      validators: [],
-    },
-    { name: 'language_id', label: 'Language', type: 'select', validators: [] },
-  ];
-  profilePictureForm: FormGroup<any>;
-  isUploading: boolean;
+  @ViewChild('cropImage') set cropImage(el: ElementRef<HTMLImageElement> | undefined) {
+    this.cropper?.destroy();
+    this.cropper = undefined;
+    if (el) {
+      this.cropper = new Cropper(el.nativeElement, {
+        aspectRatio: 1,
+        viewMode: 1,
+        dragMode: 'move',
+        autoCropArea: 1,
+        background: false,
+      });
+    }
+  }
+
   constructor(
-    private authService: AuthenticationService,
-    private updateUserService: UpdateUserService,
-    private fb: FormBuilder
+    private accounts: AccountService,
+    private auth: AuthenticationService,
+    private users: UpdateUserService,
+    private toast: ToastService,
+    private fb: FormBuilder,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.sub = this.authService.user$.subscribe((u) => {
-      this.user = u;
-      this.calculateCompletion();
-      if (this.editing) this.buildForm();
-      if (this.user) {
-        this.validateImage(this.user.id);
-      }
-    });
-
-    this.updateUserService.getLanguages().subscribe((list) => {
-      this.languageOptions = list;
-    });
-
-    this.cropperModal = new bootstrap.Modal(
-      document.getElementById('cropperModal')!,
-      { focus: false, keyboard: false, static: false }
-    );
-    this.cropperModal._element.addEventListener('hide.bs.modal', () => {
-      if (this.cropper) {
-        this.cropper.destroy();
-      }
-    });
-    this.cropperModal._element.addEventListener('show.bs.modal', () => {});
-    this.imageSelect = new bootstrap.Modal(
-      document.getElementById('imageSelect')!,
-      { focus: false, keyboard: false, static: false }
-    );
-    this.imageSelect._element.addEventListener('hidden.bs.modal', () => {
-      const inputElement = this.imageInput.nativeElement as HTMLInputElement;
-      if (inputElement.files && inputElement.files.length > 0) {
-      } else {
-        this.imageSelect.show();
-      }
-    });
-    this.profilePictureForm = this.fb.group({
-      image: ['', Validators.required],
-    });
+    this.load();
+    this.users.getLanguages().subscribe((list) => (this.languages = list || []));
   }
 
   ngOnDestroy(): void {
-    this.sub?.unsubscribe();
+    this.cropper?.destroy();
   }
 
-  toggleEdit(): void {
-    this.editing = !this.editing;
-    if (this.editing) this.buildForm();
-  }
-
-  private buildForm(): void {
-    const group: any = {};
-    this.formFields.forEach((f) => {
-      let value: any = '';
-      if (this.user) {
-        if (f.name === 'language_id') {
-          value = this.user.language.id;
-        } else {
-          value = (this.user as any)[f.name] ?? '';
-        }
-      }
-      group[f.name] = [value, f.validators];
-    });
-    this.profileForm = this.fb.group(group);
-  }
-
-  private calculateCompletion(): void {
-    if (!this.user) {
-      this.completion = 0;
-      return;
-    }
-    const keys = this.formFields.map((f) => f.name);
-    const total = keys.length;
-    const filled = keys.reduce((count, key) => {
-      if (key === 'language_id') {
-        return this.user!.language.id ? count + 1 : count;
-      }
-      return this.user![key] ? count + 1 : count;
-    }, 0);
-    this.completion = Math.round((filled / total) * 100);
-  }
-
-  onSubmit(): void {
-    if (this.profileForm.invalid || !this.user) return;
-
-    const raw = this.profileForm.value as Record<string, any>;
-    const payload: Record<string, any> = {};
-    let numberChanged = false;
-
-    for (const [key, val] of Object.entries(raw)) {
-      if (val === '' || val == null) continue;
-      if (key === 'language_id') {
-        if (val !== this.user.language.id) payload[key] = val;
-      } else {
-        const orig = (this.user as any)[key];
-        if (String(val) !== String(orig)) {
-          payload[key] = val;
-          if (key === 'number') numberChanged = true;
-        }
-      }
-    }
-
-    if (numberChanged) payload['number'] = raw['number'];
-
-    if (!Object.keys(payload).length) {
-      this.editing = false;
-      return;
-    }
-
-    this.updateUserService.updateProfile(payload).subscribe((updated) => {
-      this.authService.setUser(updated);
-      this.editing = false;
-    });
-  }
-
-  openImageCropperDialog(): void {
-    const inputElement = this.imageInput.nativeElement;
-    if (inputElement) {
-      inputElement.value = ''; // Ensure same file can be selected again
-      inputElement.click();
-    }
-  }
-
-  handleImageInputChange(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    const file = inputElement.files?.[0];
-    if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
-      this.imageSelect.hide();
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const imageSrc = e.target?.result as string;
-        // Open Bootstrap modal dialog with Cropper
-
-        this.cropperModal.show();
-        // Initialize Cropper
-        const cropperElement = document.getElementById(
-          'cropper'
-        ) as HTMLImageElement;
-        this.cropper = new Cropper(cropperElement, {
-          aspectRatio: 1,
-          scalable: true,
-          viewMode: 1, // Ensure the crop box is always within the container
-          crop: (event) => {},
-          autoCropArea: 1, // Ensure the initial crop area covers the entire image
-          dragMode: 'move', // Allow dragging to move the image within the container
-          responsive: true, // Update crop box on resize
-          cropBoxResizable: false, // Disable resizing the crop box
-          minCropBoxWidth: 320,
-          minCropBoxHeight: 320,
-          minContainerWidth: 320,
-          minContainerHeight: 320,
-        });
-
-        // Set image source for Cropper
-        this.cropper.replace(imageSrc);
-      };
-      reader.readAsDataURL(file);
-    } else {
-      this.imageSelect.show();
-    }
-  }
-  handleCropEvent(): void {
-    if (this.cropper) {
-      const croppedCanvas = this.cropper.getCroppedCanvas();
-      const resizedCanvas = document.createElement('canvas');
-      const resizedContext = resizedCanvas.getContext('2d')!;
-      resizedCanvas.width = 320;
-      resizedCanvas.height = 320;
-      resizedContext.drawImage(croppedCanvas, 0, 0, 320, 320);
-      const resizedImageData = resizedCanvas.toDataURL('image/png'); // Adjust format as needed
-      this.profilePictureForm.get('image')?.setValue(resizedImageData);
-    }
-  }
-  saveCroppedImage(): void {
-    this.handleCropEvent();
-
-    if (this.profilePictureForm.valid) {
-      const formValue = this.profilePictureForm.value;
-      if (formValue.image) {
-        const file = this.base64ToFile(
-          formValue.image,
-          `profile-picture-${Date.now()}.png`
-        );
-
-        this.isUploading = true;
-        this.updateUserService.updateProfile({ image: file }).subscribe({
-          next: (updated) => {
-            this.authService.setUser(updated);
-            this.cropperModal.hide();
-            this.isUploading = false;
-            this.profilePictureForm.reset();
-
-            // Refresh image preview
-            this.validateImage(updated.username || this.user?.username);
-          },
-          error: (err) => {
-            console.error('Failed to update image:', err);
-            this.isUploading = false;
-          },
-        });
-      }
-    }
-  }
-
-  base64ToFile(base64Image: string, fileName: string): File {
-    const arr = base64Image.split(',');
-    const mime = arr[0].match(/:(.*?);/)[1];
-    const bstr = atob(arr[1]);
-    let n = bstr.length;
-    const u8arr = new Uint8Array(n);
-    while (n--) {
-      u8arr[n] = bstr.charCodeAt(n);
-    }
-    return new File([u8arr], fileName, { type: mime });
-  }
-
-  private apiUrl = environment.MasterApi + '/auth/avatar/';
-
-  validateImage(username: string): void {
-    const randomParam = `?v=${new Date().getTime()}`;
-    const newImageUrl = username
-      ? `${this.apiUrl + username}${randomParam}`
-      : `https://dummyimage.com/300x300/F4F4F4/000000&text=${this.imageText()}`;
-
-    this.imageUrl = newImageUrl;
-
-    const currentUser = this.authService.getUser();
-    const storedImage = currentUser?.image;
-
-    // Only update image in user cookie if the base URL has changed (ignore ?v=...)
-    const currentBase = storedImage?.split('?')[0];
-    const newBase = newImageUrl.split('?')[0];
-
-    if (newBase && currentBase !== newBase) {
-      this.authService.setImageUrl(newBase); // only store clean base URL
-    }
-  }
-
-  imageText(): string {
-    if (this.user && this.user.firstname && this.user.lastname) {
-      const firstCharFirstName = this.user.firstname.charAt(0);
-      const firstCharLastName = this.user.lastname.charAt(0);
-      return ` ${firstCharFirstName}${firstCharLastName} `;
-    } else {
-      return 'USER';
-    }
-  }
-  deleteImage(): void {
-    if (!this.user) return;
-
-    const file = new File(['delete'], 'delete.txt', {
-      type: 'text/plain',
-    });
-
-    this.isUploading = true;
-    this.updateUserService.updateProfile({ image: file }).subscribe({
-      next: (updated) => {
-        this.authService.setUser(updated);
-        this.imageUrl = `https://dummyimage.com/300x300/F4F4F4/000000&text=${this.imageText()}`;
-        this.isUploading = false;
+  load(): void {
+    this.loading = true;
+    this.loadError = '';
+    this.accounts.load().subscribe({
+      next: (a) => {
+        this.account = a;
+        this.loading = false;
+        this.accounts.remember(a.user);
+        this.refreshPhoto();
       },
       error: (err) => {
-        console.error('Failed to delete image:', err);
-        this.isUploading = false;
+        this.loading = false;
+        this.loadError = plainError(err);
       },
     });
+  }
+
+  get user(): UserPublicInfo | null {
+    return this.account?.user ?? null;
+  }
+
+  get fullName(): string {
+    const u = this.user;
+    return u ? [u.firstname, u.middlename, u.lastname].filter(Boolean).join(' ') : '';
+  }
+
+  get initials(): string {
+    const u = this.user;
+    const text = `${u?.firstname?.[0] ?? ''}${u?.lastname?.[0] ?? ''}`;
+    return (text || u?.email?.[0] || '?').toUpperCase();
+  }
+
+  get missing(): MissingItem[] {
+    return this.account ? missingItems(this.account.user, this.account.has_photo) : [];
+  }
+
+  get completion(): number {
+    return Math.round(((PROFILE_CHECK_COUNT - this.missing.length) / PROFILE_CHECK_COUNT) * 100);
+  }
+
+  labelOf(list: { value: string; label: string }[], value: string | null | undefined): string {
+    return list.find((x) => x.value === value)?.label ?? '';
+  }
+
+  fixMissing(item: MissingItem): void {
+    if (item.fix === 'photo') this.choosePhoto();
+    else if (item.fix === 'about') this.startEdit();
+    else this.router.navigate(['/settings/security']);
+  }
+
+  // ── About you ─────────────────────────────────────────────
+
+  startEdit(): void {
+    const u = this.user;
+    if (!u) return;
+    this.form = this.fb.group({
+      firstname: [u.firstname ?? '', [Validators.required, Validators.maxLength(50)]],
+      middlename: [u.middlename ?? '', Validators.maxLength(50)],
+      lastname: [u.lastname ?? '', [Validators.required, Validators.maxLength(50)]],
+      birthday: [u.birthday ?? ''],
+      gender: [u.gender ?? ''],
+      marital_status: [u.marital_status ?? ''],
+      language_id: [u.language?.id ? String(u.language.id) : ''],
+    });
+    this.editing = true;
+  }
+
+  cancelEdit(): void {
+    this.editing = false;
+  }
+
+  invalid(name: string): boolean {
+    const c = this.form?.get(name);
+    return !!c && c.invalid && (c.touched || c.dirty);
+  }
+
+  get birthdayProblem(): string {
+    const value: string = this.form?.get('birthday')?.value || '';
+    if (!value) return '';
+    if (value > this.today) return 'Birthday cannot be in the future.';
+    if (value < '1900-01-01') return 'Please check the year.';
+    return '';
+  }
+
+  save(): void {
+    if (!this.user || this.saving) return;
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.birthdayProblem) return;
+
+    const u = this.user;
+    const v = this.form.value;
+    const trim = (s: string) => (s || '').trim();
+    const current: Record<string, string> = {
+      firstname: u.firstname ?? '',
+      middlename: u.middlename ?? '',
+      lastname: u.lastname ?? '',
+      birthday: u.birthday ?? '',
+      gender: u.gender ?? '',
+      marital_status: u.marital_status ?? '',
+      language_id: u.language?.id ? String(u.language.id) : '',
+    };
+    const changes: ProfileChanges = {};
+    for (const key of Object.keys(current)) {
+      const next = trim(v[key]);
+      if (next !== current[key]) (changes as any)[key] = next === '' ? null : next;
+    }
+    if (!Object.keys(changes).length) {
+      this.editing = false;
+      return;
+    }
+
+    this.saving = true;
+    this.accounts.updateProfile(changes).subscribe({
+      next: (user) => {
+        this.account = { ...this.account!, user };
+        this.saving = false;
+        this.editing = false;
+        this.toast.show('Your profile is saved.', { class: 'bg-success' });
+      },
+      error: (err) => {
+        this.saving = false;
+        this.toast.show(plainError(err), { class: 'bg-danger' });
+      },
+    });
+  }
+
+  // ── Photo ─────────────────────────────────────────────────
+
+  private refreshPhoto(): void {
+    const a = this.account;
+    this.photoBroken = false;
+    if (!a?.has_photo) {
+      this.photoUrl = '';
+      this.auth.setImageUrl(null);
+      return;
+    }
+    const base = `${environment.MasterApi}/auth/avatar/${a.user.id}`;
+    this.photoUrl = `${base}?v=${Date.now()}`;
+    this.auth.setImageUrl(base);
+  }
+
+  choosePhoto(): void {
+    const input = this.photoInput?.nativeElement;
+    if (!input) return;
+    input.value = '';
+    input.click();
+  }
+
+  onPhotoChosen(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.toast.show('Please choose a photo (JPG, PNG or WebP).', { class: 'bg-danger' });
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      this.toast.show('That photo is larger than 10 MB. Please choose a smaller one.', { class: 'bg-danger' });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => (this.cropSource = String(reader.result));
+    reader.readAsDataURL(file);
+  }
+
+  rotate(degrees: number): void {
+    this.cropper?.rotate(degrees);
+  }
+
+  closeCrop(): void {
+    this.cropSource = '';
+  }
+
+  saveCrop(): void {
+    if (!this.cropper || this.photoBusy) return;
+    const canvas = this.cropper.getCroppedCanvas({
+      width: PHOTO_SIZE,
+      height: PHOTO_SIZE,
+      imageSmoothingQuality: 'high',
+    });
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        this.toast.show('Could not read that photo. Please try another.', { class: 'bg-danger' });
+        return;
+      }
+      this.uploadPhoto(new File([blob], `profile-${Date.now()}.png`, { type: 'image/png' }), true);
+    }, 'image/png');
+  }
+
+  removePhoto(): void {
+    this.confirmRemovePhoto = false;
+    // The server treats a file named delete.txt as "remove my photo".
+    this.uploadPhoto(new File(['delete'], 'delete.txt', { type: 'text/plain' }), false);
+  }
+
+  private uploadPhoto(file: File, hasPhoto: boolean): void {
+    this.photoBusy = true;
+    this.accounts.updateProfile({}, file).subscribe({
+      next: (user) => {
+        this.account = { ...this.account!, user, has_photo: hasPhoto };
+        this.photoBusy = false;
+        this.cropSource = '';
+        this.refreshPhoto();
+        this.toast.show(hasPhoto ? 'Your photo is updated.' : 'Your photo is removed.', { class: 'bg-success' });
+      },
+      error: (err) => {
+        this.photoBusy = false;
+        this.toast.show(plainError(err), { class: 'bg-danger' });
+      },
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.photoBusy) return;
+    this.cropSource = '';
+    this.confirmRemovePhoto = false;
   }
 }

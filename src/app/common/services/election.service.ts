@@ -48,8 +48,8 @@ const DELETE_PARTY = gql`
 
 // Candidate Queries & Mutations
 const GET_CANDIDATES = gql`
-  query getCandidates($organization_id: ID) {
-    getCandidates(organization_id: $organization_id) {
+  query getCandidates($organization_id: ID, $election_id: ID) {
+    getCandidates(organization_id: $organization_id, election_id: $election_id) {
       id
       full_name
       electoral_roll_name
@@ -57,6 +57,9 @@ const GET_CANDIDATES = gql`
       party_id
       seat_name
       organization_id
+      election_id
+      electoral_zone_id
+      seat_index
       img_front
       img_left
       img_right
@@ -75,11 +78,19 @@ const GET_CANDIDATES = gql`
       organization {
         id
         name
+        system_name
+        display_name
         type
         district { id name gu_name }
         taluka { id name gu_name }
         village { id name gu_name }
         city { id name gu_name }
+      }
+      electoral_zone {
+        id name zone_type seat_count
+      }
+      election {
+        id name year
       }
     }
   }
@@ -93,6 +104,9 @@ const GET_CANDIDATE_BY_ID = gql`
       electoral_roll_name
       mobile_number
       seat_name
+      election_id
+      electoral_zone_id
+      seat_index
       img_front
       img_left
       img_right
@@ -100,12 +114,14 @@ const GET_CANDIDATE_BY_ID = gql`
       evm_index
       political_party { id name symbol_url }
       organization { 
-        id name type 
+        id name system_name display_name type 
         district { id name gu_name }
         taluka { id name gu_name }
         village { id name gu_name }
         city { id name gu_name }
       }
+      election { id name year }
+      electoral_zone { id name zone_type seat_count max_seat_index }
       image_sets {
         id
         candidate_id
@@ -140,6 +156,9 @@ const CREATE_CANDIDATE = gql`
     $party_id: ID
     $seat_name: String
     $organization_id: ID
+    $election_id: ID
+    $electoral_zone_id: ID
+    $seat_index: Int
     $is_active: Boolean
     $evm_index: Int
   ) {
@@ -150,6 +169,9 @@ const CREATE_CANDIDATE = gql`
       party_id: $party_id
       seat_name: $seat_name
       organization_id: $organization_id
+      election_id: $election_id
+      electoral_zone_id: $electoral_zone_id
+      seat_index: $seat_index
       is_active: $is_active
       evm_index: $evm_index
     ) {
@@ -168,6 +190,9 @@ const UPDATE_CANDIDATE = gql`
     $party_id: ID
     $seat_name: String
     $organization_id: ID
+    $election_id: ID
+    $electoral_zone_id: ID
+    $seat_index: Int
     $is_active: Boolean
     $evm_index: Int
   ) {
@@ -179,11 +204,31 @@ const UPDATE_CANDIDATE = gql`
       party_id: $party_id
       seat_name: $seat_name
       organization_id: $organization_id
+      election_id: $election_id
+      electoral_zone_id: $electoral_zone_id
+      seat_index: $seat_index
       is_active: $is_active
       evm_index: $evm_index
     ) {
       id
       full_name
+    }
+  }
+`;
+
+const GET_LEGACY_CANDIDATES = gql`
+  query getLegacyCandidates {
+    getLegacyCandidates {
+      id full_name seat_name organization_id
+      organization { id name type }
+    }
+  }
+`;
+
+const MIGRATE_CANDIDATE = gql`
+  mutation migrateCandidateToZone($candidate_id: ID!, $election_id: ID!, $electoral_zone_id: ID!, $seat_index: Int) {
+    migrateCandidateToZone(candidate_id: $candidate_id, election_id: $election_id, electoral_zone_id: $electoral_zone_id, seat_index: $seat_index) {
+      id full_name electoral_zone_id election_id seat_index
     }
   }
 `;
@@ -230,10 +275,10 @@ export class ElectionService {
   }
 
   // Candidates
-  getCandidates(organization_id?: string): Observable<any[]> {
+  getCandidates(organization_id?: string, election_id?: string): Observable<any[]> {
     return this.apollo.query<any>({
       query: GET_CANDIDATES,
-      variables: { organization_id },
+      variables: { organization_id, election_id },
       fetchPolicy: 'network-only'
     }).pipe(map(res => res.data.getCandidates));
   }
@@ -273,5 +318,21 @@ export class ElectionService {
       variables: { candidate_id, angle, image },
       context: { useMultipart: true }
     }).pipe(map(res => res.data.uploadCandidateImage));
+  }
+
+  // ─── Migration Operations ────────────────────────────────────────────────
+
+  getLegacyCandidates(): Observable<any[]> {
+    return this.apollo.query<any>({
+      query: GET_LEGACY_CANDIDATES,
+      fetchPolicy: 'network-only'
+    }).pipe(map(res => res.data.getLegacyCandidates));
+  }
+
+  migrateCandidateToZone(vars: { candidate_id: string; election_id: string; electoral_zone_id: string; seat_index?: number }): Observable<any> {
+    return this.apollo.mutate<any>({
+      mutation: MIGRATE_CANDIDATE,
+      variables: vars
+    }).pipe(map(res => (res.data as any).migrateCandidateToZone));
   }
 }

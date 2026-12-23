@@ -42,3 +42,6 @@ Thumbs.db
 
 # Local Netlify folder
 .netlify
+
+# Built by GitHub Actions (see .github/workflows/deploy.yml); not committed
+/dist

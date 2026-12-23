@@ -1,0 +1,321 @@
+<div class="h-100 overflow-only-y d-flex flex-column position-absolute w-100">
+
+  <nav class="navbar navbar-expand-lg navbar-light bg-light px-3 border-bottom">
+    <a class="navbar-brand fw-bold" href="javascript:void(0)">
+      <i class="fa fa-map-signs me-2 text-primary"></i>Delimitation Manager
+    </a>
+    <small class="text-muted ms-2 d-none d-sm-block mt-1">Configure electoral zones, wards &amp; seats</small>
+  </nav>
+
+  <div class="flex-grow-1 p-3 bg-white position-relative">
+    <div class="position-absolute h-100 w-100 d-flex flex-column pe-3">
+
+      <!-- ─── Organization + Set Selection ──────────────────────────────── -->
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold small text-secondary">Organization</label>
+          <select class="form-select shadow-sm" [(ngModel)]="selectedOrgId" (ngModelChange)="selectOrganization()">
+            <option value="">Select organization…</option>
+            <option *ngFor="let org of organizations" [value]="org.id">
+              {{ org.display_name || org.name }} ({{ org.type }})
+            </option>
+          </select>
+        </div>
+        <div class="col-md-4" *ngIf="selectedOrg">
+          <label class="form-label fw-semibold small text-secondary">Delimitation Version</label>
+          <select class="form-select shadow-sm" [(ngModel)]="selectedSetId" (ngModelChange)="selectDelimSet()">
+            <option value="">Select version…</option>
+            <option *ngFor="let s of delimSets" [value]="s.id">
+              {{ s.version_name }} ({{ s.status }}) — {{ s.effective_year || '—' }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2" *ngIf="selectedOrg">
+          <button class="btn btn-primary shadow-sm" (click)="showNewSetForm = !showNewSetForm">
+            <i class="fa fa-plus me-1"></i> New Version
+          </button>
+          <button class="btn btn-outline-dark shadow-sm" (click)="showNewElectionForm = !showNewElectionForm">
+            <i class="fa fa-calendar-alt me-1"></i> New Election
+          </button>
+        </div>
+      </div>
+
+      <!-- ─── New Set Form (inline) ─────────────────────────────────────── -->
+      <div *ngIf="showNewSetForm" class="card mb-3 border-primary border-2 shadow-sm">
+        <div class="card-body p-3">
+          <h6 class="fw-bold text-primary mb-2"><i class="fa fa-layer-group me-1"></i> Create Delimitation Version</h6>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label small">Version Name</label>
+              <input class="form-control form-control-sm" [(ngModel)]="newSetName" placeholder="e.g. 2026_v1">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Effective Year</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newSetYear">
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-primary btn-sm me-1" (click)="createDelimSet()" [disabled]="!newSetName.trim()">
+                <i class="fa fa-check me-1"></i> Create
+              </button>
+              <button class="btn btn-light btn-sm" (click)="showNewSetForm = false">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── New Election Form (inline) ────────────────────────────────── -->
+      <div *ngIf="showNewElectionForm" class="card mb-3 border-dark border-2 shadow-sm">
+        <div class="card-body p-3">
+          <h6 class="fw-bold mb-2"><i class="fa fa-calendar-alt me-1"></i> Create Election</h6>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small">Election Name</label>
+              <input class="form-control form-control-sm" [(ngModel)]="newElectionName" placeholder="e.g. General 2026">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Year</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newElectionYear">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Delimitation Set</label>
+              <select class="form-select form-select-sm" [(ngModel)]="newElectionDelimSetId">
+                <option value="">Select…</option>
+                <option *ngFor="let s of activeDelimSets" [value]="s.id">{{ s.version_name }} ({{ s.status }})</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-dark btn-sm me-1" (click)="createElection()" [disabled]="!newElectionName.trim() || !newElectionDelimSetId">
+                <i class="fa fa-check me-1"></i> Create
+              </button>
+              <button class="btn btn-light btn-sm" (click)="showNewElectionForm = false">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── Delimitation Sets List ────────────────────────────────────── -->
+      <div *ngIf="selectedOrg && delimSets.length > 0" class="mb-3">
+        <h6 class="small fw-bold text-secondary mb-2"><i class="fa fa-layer-group me-1"></i> Versions</h6>
+        <div class="d-flex flex-wrap gap-2">
+          <div *ngFor="let s of delimSets"
+               class="card border shadow-sm" style="min-width: 200px; cursor:pointer"
+               [class.border-primary]="s.id === selectedSetId"
+               (click)="selectedSetId = s.id; selectDelimSet()">
+            <div class="card-body p-2 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-bold small">{{ s.version_name }}</div>
+                <span class="badge bg-{{ statusColors[s.status] || 'secondary' }} me-1" style="font-size:10px">{{ s.status }}</span>
+                <span class="text-muted" style="font-size:10px">{{ s.zone_count || 0 }} zones</span>
+              </div>
+              <div class="dropdown" (click)="$event.stopPropagation()">
+                <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li *ngIf="s.status === 'DRAFT'"><a class="dropdown-item small" (click)="promoteSet(s)"><i class="fa fa-arrow-up me-1 text-success"></i> Promote to Active</a></li>
+                  <li *ngIf="s.status === 'ACTIVE'"><a class="dropdown-item small" (click)="archiveSet(s)"><i class="fa fa-archive me-1 text-warning"></i> Archive</a></li>
+                  <li><a class="dropdown-item small" (click)="cloneSet(s)"><i class="fa fa-copy me-1 text-info"></i> Clone as Draft</a></li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li><a class="dropdown-item small text-danger" (click)="deleteSet(s)"><i class="fa fa-trash me-1"></i> Delete</a></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── Elections List ────────────────────────────────────────────── -->
+      <div *ngIf="selectedOrg && elections.length > 0" class="mb-3">
+        <h6 class="small fw-bold text-secondary mb-2"><i class="fa fa-calendar-alt me-1"></i> Elections</h6>
+        <div class="d-flex flex-wrap gap-2">
+          <div *ngFor="let e of elections" class="card border shadow-sm" style="min-width: 200px;">
+            <div class="card-body p-2 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-bold small">{{ e.name }} ({{ e.year }})</div>
+                <span class="text-muted" style="font-size:10px">{{ e.candidate_count || 0 }} candidates</span>
+                <span *ngIf="e.delimitation_set" class="text-muted" style="font-size:10px"> · {{ e.delimitation_set.version_name }}</span>
+              </div>
+              <button class="btn btn-sm btn-link text-danger p-0" (click)="deleteElection(e)" title="Delete">
+                <i class="fa fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── Zones Panel ──────────────────────────────────────────────── -->
+      <div class="flex-grow-1 position-relative bg-white border rounded shadow-sm">
+        <div class="position-absolute overflow-y-auto h-100 w-100 p-3">
+
+          <!-- Loading -->
+          <div *ngIf="zonesLoading" class="d-flex justify-content-center align-items-center h-100">
+            <div class="spinner-border text-primary" role="status"></div>
+          </div>
+
+          <!-- No selection -->
+          <div *ngIf="!selectedSet && !zonesLoading" class="text-center py-5 h-100 d-flex flex-column justify-content-center align-items-center">
+            <i class="fa fa-map-signs fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">Select an organization &amp; delimitation version</h5>
+            <p class="text-muted small">Electoral zones will be displayed here.</p>
+          </div>
+
+          <!-- Zones content -->
+          <div *ngIf="selectedSet && !zonesLoading">
+
+            <!-- Toolbar -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="mb-0 fw-bold">
+                <i class="fa fa-sitemap me-1 text-primary"></i>
+                Electoral Zones — {{ selectedSet.version_name }}
+                <span class="badge bg-{{ statusColors[selectedSet.status] || 'secondary' }} ms-1" style="font-size:10px">{{ selectedSet.status }}</span>
+              </h6>
+              <button class="btn btn-primary btn-sm" (click)="showNewZoneForm = !showNewZoneForm"
+                      *ngIf="selectedSet.status !== 'ARCHIVED'">
+                <i class="fa fa-plus me-1"></i> Add Zone
+              </button>
+            </div>
+
+            <!-- New Zone Form -->
+            <div *ngIf="showNewZoneForm" class="card mb-3 border-primary shadow-sm">
+              <div class="card-body p-3">
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-3">
+                    <label class="form-label small">Name</label>
+                    <input class="form-control form-control-sm" [(ngModel)]="newZoneName" placeholder="e.g. Ward No. 1">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small">Type</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="newZoneType">
+                      <option value="">Select…</option>
+                      <option *ngFor="let t of zoneTypes" [value]="t.value">{{ t.label }}</option>
+                    </select>
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label small">Parent Zone</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="newZoneParentId">
+                      <option value="">None (Root)</option>
+                      <option *ngFor="let z of zones" [value]="z.id">{{ z.name }}</option>
+                    </select>
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label small">Seat Count</label>
+                    <input type="number" class="form-control form-control-sm" [(ngModel)]="newZoneSeatCount" placeholder="1">
+                  </div>
+                  <div class="col-md-2">
+                    <button class="btn btn-primary btn-sm me-1" (click)="createZone()" [disabled]="!newZoneName.trim() || !newZoneType">
+                      <i class="fa fa-check me-1"></i> Add
+                    </button>
+                    <button class="btn btn-light btn-sm" (click)="showNewZoneForm = false">Cancel</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zone Tree -->
+            <div *ngIf="rootZones.length === 0 && !showNewZoneForm" class="text-center py-4 text-muted">
+              <i class="fa fa-sitemap fa-2x mb-2 d-block"></i>
+              <p class="mb-0 small">No zones configured yet. Add one above.</p>
+            </div>
+
+            <div *ngFor="let zone of rootZones" class="card mb-2 shadow-sm border">
+              <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="fw-bold">
+                      <i class="fa fa-map-marker-alt text-primary me-1"></i>
+                      {{ zone.name }}
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap mt-1">
+                      <span class="badge bg-light text-dark border" style="font-size:10px">{{ getZoneTypeLabel(zone.zone_type) }}</span>
+                      <span class="badge bg-light text-dark border" style="font-size:10px"><i class="fa fa-chair me-1"></i>{{ zone.seat_count }} seat(s)</span>
+                      <span *ngIf="zone.villages?.length" class="badge bg-light text-dark border" style="font-size:10px">
+                        <i class="fa fa-home me-1"></i>{{ zone.villages.length }} village(s)
+                      </span>
+                    </div>
+                    <!-- Assigned villages -->
+                    <div *ngIf="zone.villages?.length" class="mt-2">
+                      <span *ngFor="let v of zone.villages" class="badge bg-info bg-opacity-10 text-dark border me-1 mb-1" style="font-size:10px">
+                        {{ v.name }}
+                        <i class="fa fa-times ms-1 text-danger" style="cursor:pointer; font-size:9px"
+                           (click)="removeVillage(zone, v.id)" *ngIf="selectedSet.status !== 'ARCHIVED'"></i>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="d-flex gap-1" *ngIf="selectedSet.status !== 'ARCHIVED'">
+                    <button class="btn btn-sm btn-outline-success" (click)="openVillageAssignment(zone)" title="Assign villages"
+                            *ngIf="zone.zone_type === 'TALUKA_SEAT' || zone.zone_type === 'GRAM_WARD'">
+                      <i class="fa fa-home"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" (click)="deleteZone(zone)" title="Delete">
+                      <i class="fa fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Child zones -->
+                <div *ngIf="getChildZones(zone.id).length > 0" class="ms-4 mt-2 border-start ps-3">
+                  <div *ngFor="let child of getChildZones(zone.id)" class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                    <div>
+                      <span class="fw-semibold small">{{ child.name }}</span>
+                      <span class="badge bg-light text-dark border ms-1" style="font-size:9px">{{ getZoneTypeLabel(child.zone_type) }}</span>
+                      <span class="badge bg-light text-dark border ms-1" style="font-size:9px"><i class="fa fa-chair me-1"></i>{{ child.seat_count }}</span>
+                      <span *ngIf="child.villages?.length" class="text-muted small ms-2">{{ child.villages.length }} village(s)</span>
+                    </div>
+                    <div class="d-flex gap-1" *ngIf="selectedSet.status !== 'ARCHIVED'">
+                      <button class="btn btn-sm btn-outline-success py-0 px-1" (click)="openVillageAssignment(child)" title="Assign villages"
+                              *ngIf="child.zone_type === 'TALUKA_SEAT' || child.zone_type === 'GRAM_WARD'" style="font-size:11px">
+                        <i class="fa fa-home"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-danger py-0 px-1" (click)="deleteZone(child)" title="Delete" style="font-size:11px">
+                        <i class="fa fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div> <!-- end zones content -->
+        </div>
+      </div> <!-- end zones panel -->
+
+    </div>
+  </div>
+</div>
+
+<!-- ─── Village Assignment Overlay ──────────────────────────────────────────── -->
+<div *ngIf="assigningZoneId" class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
+     style="z-index: 1060; background: rgba(0,0,0,0.5)">
+  <div class="card shadow-lg border-0" style="max-width: 560px; width: 95%">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+      <strong><i class="fa fa-home me-2"></i> Assign Villages</strong>
+      <button type="button" class="btn-close btn-close-white" (click)="closeVillageAssignment()"></button>
+    </div>
+    <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+      <div *ngIf="villagesLoading" class="text-center py-3">
+        <div class="spinner-border spinner-border-sm text-primary"></div>
+      </div>
+      <div *ngIf="!villagesLoading && unassignedVillages.length === 0" class="text-center py-3 text-muted small">
+        <i class="fa fa-check-circle fa-2x mb-2 d-block text-success"></i>
+        All villages in this Taluka have been assigned.
+      </div>
+      <div *ngIf="!villagesLoading && unassignedVillages.length > 0">
+        <p class="small text-muted mb-2">Select villages to assign ({{ selectedVillageIds.size }} selected)</p>
+        <div class="border rounded bg-white">
+          <div *ngFor="let v of unassignedVillages" class="d-flex align-items-center p-2 border-bottom"
+               style="cursor:pointer" (click)="toggleVillage(v.id)"
+               [class.bg-success]="selectedVillageIds.has(v.id)"
+               [class.bg-opacity-10]="selectedVillageIds.has(v.id)">
+            <input type="checkbox" class="form-check-input me-2" [checked]="selectedVillageIds.has(v.id)" (click)="$event.stopPropagation()">
+            <span class="small fw-semibold">{{ v.name }}</span>
+            <span class="text-muted small ms-2" *ngIf="v.gu_name">({{ v.gu_name }})</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer bg-white text-end">
+      <button class="btn btn-light me-1" (click)="closeVillageAssignment()">Cancel</button>
+      <button class="btn btn-success" (click)="assignSelectedVillages()" [disabled]="selectedVillageIds.size === 0">
+        <i class="fa fa-check me-1"></i> Assign {{ selectedVillageIds.size }} village(s)
+      </button>
+    </div>
+  </div>
+</div>

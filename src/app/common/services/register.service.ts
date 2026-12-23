@@ -90,11 +90,11 @@ export class RegisterService {
       variables: { email },
     });
   }
-  googleAuth(idToken: string): Observable<GoogleAuthPayload> {
+  googleAuth(idToken: string, rememberMe = false): Observable<GoogleAuthPayload> {
     return this.apollo
       .mutate<{ googleAuth: GoogleAuthPayload }>({
         mutation: GOOGLE_AUTH,
-        variables: { idToken },
+        variables: { idToken, rememberMe },
         fetchPolicy: 'network-only',
         errorPolicy: 'none',
       })

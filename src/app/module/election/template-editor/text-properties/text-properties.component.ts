@@ -1,3 +1,4 @@
+import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
 import { HttpClient } from '@angular/common/http';
 import {
   Component,
@@ -8,10 +9,12 @@ import {
   SimpleChanges,
   Output,
   EventEmitter,
+  Optional,
 } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup } from '@angular/forms';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { FontService } from 'src/app/common/services/fonts.service';
+import { OptionListService } from '../option-list.service';
 
 interface ShapeControl {
   id: string;
@@ -45,7 +48,12 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
   formData:FormGroup;
   private _subscriptions: Subscription[] = [];
 
-  constructor(private http: HttpClient, private fontService: FontService) {
+  constructor(
+    private http: HttpClient,
+    private fontService: FontService,
+    // Shared with the editor; absent only if this panel is used outside it.
+    @Optional() private optionLists: OptionListService | null
+  ) {
     this.fontFamilies = this.fontService.fontFamilies;
   }
 
@@ -108,7 +116,10 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
 
   async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
     try {
-      const data = await firstValueFrom(this.http.get<any[]>(apiUrl));
+      const data: any = this.optionLists
+        ? await firstValueFrom(this.optionLists.list$(apiUrl))
+        : await firstValueFrom(this.http.get<any[]>(currentApiUrl(apiUrl)));
+      if (!data) return;
       this.apiData[controlName] = data['data'] || data;
       this.apiDataChange.emit(this.apiData);
     } catch (error) {

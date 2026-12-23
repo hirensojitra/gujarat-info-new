@@ -3,6 +3,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ElectionService } from 'src/app/common/services/election.service';
 import { GraphOrganizationService } from 'src/app/common/services/graph-organization.service';
+import { GraphElectionService } from 'src/app/common/services/graph-election.service';
+import { GraphDelimitationService } from 'src/app/common/services/graph-delimitation.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { environment } from 'src/environments/environment';
 
@@ -28,6 +30,11 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
   organizations: any[] = [];
   filteredOrganizations: any[] = [];
   filterOrgType = '';
+
+  // Election/Zone selection
+  elections: any[] = [];
+  electoralZones: any[] = [];
+  selectedElectionDelimSetId: string | null = null;
 
   // Photo state
   imagePreviews: { front: string | null; left: string | null; right: string | null } =
@@ -92,6 +99,8 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
     private fb: FormBuilder,
     private electionService: ElectionService,
     private orgService: GraphOrganizationService,
+    private graphElectionService: GraphElectionService,
+    private delimService: GraphDelimitationService,
     private toastService: ToastService
   ) {
     this.candidateForm = this.fb.group({
@@ -100,6 +109,9 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
       mobile_number: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
       party_id: [''],
       organization_id: ['', Validators.required],
+      election_id: [''],
+      electoral_zone_id: [''],
+      seat_index: [null],
       seat_name: [''],
       evm_index: [null],
       is_active: [true]
@@ -144,10 +156,16 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
           mobile_number: c.mobile_number,
           party_id: c.political_party?.id || '',
           organization_id: c.organization?.id || '',
+          election_id: c.election?.id || '',
+          electoral_zone_id: c.electoral_zone?.id || '',
+          seat_index: c.seat_index || null,
           seat_name: c.seat_name || '',
           evm_index: c.evm_index || null,
           is_active: c.is_active
         });
+        // Load elections/zones for this org
+        if (c.organization?.id) this.loadElectionsForOrg(c.organization.id);
+        if (c.election?.id) this.onElectionChange(c.election.id);
         // Legacy image previews (from candidate table)
         this.imagePreviews = {
           front: c.img_front ? this.backendUrl + c.img_front : null,
@@ -187,6 +205,32 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
       : this.organizations;
   }
 
+  onOrgChange(): void {
+    const orgId = this.candidateForm.get('organization_id')?.value;
+    this.candidateForm.patchValue({ election_id: '', electoral_zone_id: '', seat_index: null });
+    this.elections = [];
+    this.electoralZones = [];
+    if (orgId) this.loadElectionsForOrg(orgId);
+  }
+
+  loadElectionsForOrg(orgId: string): void {
+    this.graphElectionService.getElections(orgId).subscribe({
+      next: (data) => { this.elections = data; }
+    });
+  }
+
+  onElectionChange(electionId: string): void {
+    this.candidateForm.patchValue({ electoral_zone_id: '', seat_index: null });
+    this.electoralZones = [];
+    const election = this.elections.find(e => e.id === electionId);
+    if (election?.delimitation_set_id) {
+      this.selectedElectionDelimSetId = election.delimitation_set_id;
+      this.delimService.getElectoralZones(election.delimitation_set_id).subscribe({
+        next: (zones) => { this.electoralZones = zones; }
+      });
+    }
+  }
+
   saveCandidate(): void {
     if (this.candidateForm.invalid) {
       this.candidateForm.markAllAsTouched();
@@ -194,7 +238,9 @@ export class CandidateDetailComponent implements OnInit, AfterViewInit {
     }
     this.isSaving = true;
     const payload = { ...this.candidateForm.value };
-    ['party_id', 'organization_id'].forEach(k => { if (!payload[k]) delete payload[k]; });
+    ['party_id', 'organization_id', 'election_id', 'electoral_zone_id'].forEach(k => { if (!payload[k]) delete payload[k]; });
+    if (!payload.seat_index) delete payload.seat_index;
+    if (!payload.evm_index) delete payload.evm_index;
 
     if (this.isNew) {
       this.electionService.createCandidate(payload).subscribe({

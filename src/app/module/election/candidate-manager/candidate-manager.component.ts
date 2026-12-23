@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ElectionService } from 'src/app/common/services/election.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { environment } from 'src/environments/environment';
+import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 
 @Component({
   selector: 'app-candidate-manager',
@@ -35,6 +36,7 @@ export class CandidateManagerComponent implements OnInit {
   ];
 
   constructor(
+    private confirmDialog: ConfirmDialogService,
     private electionService: ElectionService,
     private toastService: ToastService,
     private router: Router
@@ -65,7 +67,10 @@ export class CandidateManagerComponent implements OnInit {
   loadParties(): void {
     this.electionService.getParties().subscribe({
       next: (data) => { this.parties = data.filter((p: any) => p.is_active); },
-      error: (err) => console.error('Parties error', err)
+      error: (err) => {
+        console.error('Parties error', err);
+        this.toastService.show('Could not load the party list. Refresh the page to try again.', { class: 'bg-danger', title: 'Error' });
+      }
     });
   }
 
@@ -80,6 +85,7 @@ export class CandidateManagerComponent implements OnInit {
       error: (err) => {
         console.error('Candidates error', err);
         this.isLoading = false;
+        this.toastService.show('Could not load candidates. Refresh the page to try again.', { class: 'bg-danger', title: 'Error' });
       }
     });
   }
@@ -189,14 +195,19 @@ export class CandidateManagerComponent implements OnInit {
     });
   }
 
-  confirmDelete(candidate: any): void {
-    if (!confirm(`Remove ${candidate.full_name}?`)) return;
+  async confirmDelete(candidate: any): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: 'Delete this candidate?',
+      subject: candidate.full_name,
+      message: 'The candidate is deleted permanently. This cannot be undone.',
+    });
+    if (!ok) return;
     this.electionService.deleteCandidate(candidate.id).subscribe({
       next: () => {
         this.loadCandidates();
         this.toastService.show('Candidate removed.', { class: 'bg-success', title: 'Deleted' });
       },
-      error: () => this.toastService.show('Could not delete.', { class: 'bg-danger', title: 'Error' })
+      error: () => this.toastService.show('The candidate could not be deleted. Try again.', { class: 'bg-danger', title: 'Error' })
     });
   }
 

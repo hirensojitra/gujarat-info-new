@@ -39,6 +39,13 @@ export class LoaderService implements HttpInterceptor {
   }
 
   show(n: number) {
+    // Switch on after the current screen update finishes. Switching on in the
+    // middle of one (a request started while a page is being drawn) caused
+    // Angular's "expression changed after it was checked" error (NG0100).
+    Promise.resolve().then(() => this.applyShow(n));
+  }
+
+  private applyShow(n: number) {
     this.showLoaderSubject.next(true);
     this.showLoaderTrans.next(n ? true : false);
 

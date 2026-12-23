@@ -99,6 +99,7 @@
                   Organization <span class="text-danger">*</span>
                 </label>
                 <select class="form-select px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="organization_id"
+                        (ngModelChange)="onOrgChange()"
                         [class.is-invalid]="candidateForm.get('organization_id')?.touched && candidateForm.get('organization_id')?.invalid">
                   <option value="" disabled>Select Organization</option>
                   <option *ngFor="let org of filteredOrganizations" [value]="org.id">{{ org.name }}</option>
@@ -109,14 +110,46 @@
 
             <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <label class="form-label fw-medium text-dark small mb-1">Seat / Ward</label>
+                <label class="form-label fw-medium text-dark small mb-1">Seat / Ward (legacy)</label>
                 <input type="text" class="form-control px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="seat_name"
                        placeholder="e.g. Ward 14, North constituency">
+                <small class="text-muted">Legacy field. Use Election → Zone below instead.</small>
               </div>
               <div class="col-md-6">
                 <label class="form-label fw-medium text-dark small mb-1">EVM Index / Ballot Number</label>
                 <input type="number" class="form-control px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="evm_index"
                        placeholder="e.g. 1" min="1">
+              </div>
+            </div>
+
+            <h6 class="text-primary fw-bold border-bottom pb-2 mt-4 mb-3" style="font-size: 13px; text-transform: uppercase;">
+              <i class="fa fa-map-signs me-1"></i>Electoral Zone Mapping
+            </h6>
+            <div class="row g-4 mb-4">
+              <div class="col-md-4">
+                <label class="form-label fw-medium text-dark small mb-1">Election</label>
+                <select class="form-select px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="election_id"
+                        (ngModelChange)="onElectionChange($event)">
+                  <option value="">— None —</option>
+                  <option *ngFor="let e of elections" [value]="e.id">{{ e.name }} ({{ e.year }})</option>
+                </select>
+                <small class="text-muted" *ngIf="elections.length === 0 && candidateForm.get('organization_id')?.value">
+                  No elections found for this organization.
+                </small>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-medium text-dark small mb-1">Electoral Zone</label>
+                <select class="form-select px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="electoral_zone_id"
+                        [attr.disabled]="!candidateForm.get('election_id')?.value ? '' : null">
+                  <option value="">— None —</option>
+                  <option *ngFor="let z of electoralZones" [value]="z.id">{{ z.name }} ({{ z.zone_type }})</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-medium text-dark small mb-1">Seat Index</label>
+                <input type="number" class="form-control px-3 py-2 fs-6 bg-light border-0 shadow-none transition-all" formControlName="seat_index"
+                       placeholder="e.g. 1" min="1"
+                       [attr.disabled]="!candidateForm.get('electoral_zone_id')?.value ? '' : null">
               </div>
             </div>
 

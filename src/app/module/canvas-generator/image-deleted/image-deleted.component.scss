@@ -1,0 +1,93 @@
+// Cards, grid, toolbar and placeholders come from ../image-list/image-list.component.scss.
+
+.deleted-card .thumb-frame img {
+  filter: grayscale(35%);
+  opacity: 0.85;
+}
+
+.deleted-when {
+  font-size: 0.72rem;
+  color: #a35c00;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+// Confirmation dialog
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1055;
+}
+
+.confirm-dialog {
+  position: fixed;
+  z-index: 1056;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 1.5rem));
+  background: #fff;
+  border-radius: 0.6rem;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.confirm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  color: #fff;
+}
+
+.confirm-body {
+  padding: 1rem;
+}
+
+.confirm-post {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.confirm-thumb {
+  width: 64px;
+  height: 80px;
+  flex-shrink: 0;
+  border-radius: 0.35rem;
+  background: #e9ecef;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .no-thumb-letter {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #adb5bd;
+  }
+}
+
+.confirm-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.confirm-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid #e9ecef;
+}

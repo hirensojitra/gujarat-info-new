@@ -1,1 +1,12 @@
-<router-outlet></router-outlet>
+<div class="acct">
+  <h1 class="acct-title">My Account</h1>
+  <nav class="acct-tabs" aria-label="Account sections">
+    <a routerLink="profile" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <i class="fa fa-user-o" aria-hidden="true"></i>My profile
+    </a>
+    <a routerLink="security" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <i class="fa fa-lock" aria-hidden="true"></i>Login &amp; security
+    </a>
+  </nav>
+  <router-outlet></router-outlet>
+</div>

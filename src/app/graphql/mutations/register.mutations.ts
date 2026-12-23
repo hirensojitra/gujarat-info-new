@@ -47,8 +47,8 @@ export const RESEND_EMAIL_OTP = gql`
   }
 `;
 export const GOOGLE_AUTH = gql`
-  mutation GoogleAuth($idToken: String!) {
-    googleAuth(idToken: $idToken) {
+  mutation GoogleAuth($idToken: String!, $rememberMe: Boolean) {
+    googleAuth(idToken: $idToken, rememberMe: $rememberMe) {
       token
       requiresPassword
       user {

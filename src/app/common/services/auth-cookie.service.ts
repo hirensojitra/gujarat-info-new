@@ -18,7 +18,8 @@ export class AuthCookieService {
   constructor(private cookie: CookieService) {}
 
   setToken(token: string, rememberMe: boolean = false): void {
-    const expires = rememberMe ? this.getFutureDate(7) : this.getFutureDate(1);
+    const tokenExp = this.getExpirationFromToken(token);
+    const expires = tokenExp ? tokenExp : (rememberMe ? this.getFutureDate(7) : this.getFutureDate(1));
     this.cookie.set('token', token, {
       ...this.cookieOptions,
       expires: expires,
@@ -34,8 +35,8 @@ export class AuthCookieService {
   }
 
   setUser(user: UserPublicInfo, rememberMe: boolean = false): void {
-    console.log('Setting user in cookie:', JSON.stringify(user)); // Add this line for debugging
-    const expires = rememberMe ? this.getFutureDate(7) : this.getFutureDate(1);
+    const tokenExp = this.getExpirationFromToken(this.getToken());
+    const expires = tokenExp ? tokenExp : (rememberMe ? this.getFutureDate(7) : this.getFutureDate(1));
     this.cookie.set('user', JSON.stringify(user), {
       ...this.cookieOptions,
       expires: expires,
@@ -44,7 +45,6 @@ export class AuthCookieService {
 
   getUser(): UserPublicInfo | null {
     const userJson = this.cookie.get('user');
-    console.log('Raw user JSON from cookie:', userJson); // Add this line
     return userJson ? JSON.parse(userJson) : null;
   }
 
@@ -86,5 +86,33 @@ export class AuthCookieService {
     const date = new Date();
     date.setDate(date.getDate() + days);
     return date;
+  }
+
+  private getExpirationFromToken(token: string | null): Date | null {
+    if (!token) return null;
+    try {
+      const decoded: any = jwtDecode(token);
+      if (decoded && decoded.exp) {
+        return new Date(decoded.exp * 1000);
+      }
+    } catch (e) {
+      console.error('Invalid token', e);
+    }
+    return null;
+  }
+
+  isRememberMe(): boolean {
+    const token = this.getToken();
+    if (!token) return false;
+    try {
+      const decoded: any = jwtDecode(token);
+      if (decoded && decoded.exp && decoded.iat) {
+        const diffDays = (decoded.exp - decoded.iat) / (60 * 60 * 24);
+        return diffDays > 2;
+      }
+    } catch (e) {
+      // Ignored
+    }
+    return false;
   }
 }

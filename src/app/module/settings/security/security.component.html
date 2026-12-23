@@ -1,1 +1,164 @@
-<router-outlet></router-outlet>
+<div *ngIf="loading" class="acct-card acct-empty" role="status">
+  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading…
+</div>
+
+<div *ngIf="loadError" class="acct-card acct-empty" role="alert">
+  <p class="mb-2">{{ loadError }}</p>
+  <button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">Try again</button>
+</div>
+
+<ng-container *ngIf="account && user">
+  <section class="acct-card acct-rows">
+    <h3 class="acct-h">How you sign in</h3>
+
+    <!-- Email -->
+    <div class="acct-item">
+      <i class="fa fa-envelope-o acct-item__icon" aria-hidden="true"></i>
+      <div class="acct-item__body">
+        <div class="acct-item__label">Email</div>
+        <div>{{ user.email }}
+          <span class="acct-badge" [class.acct-badge--ok]="user.email_verified">{{ user.email_verified ? 'Verified' : 'Not verified' }}</span>
+        </div>
+        <div class="acct-muted">Used to sign in and to reset your password. It can't be changed here.</div>
+      </div>
+    </div>
+
+    <!-- Mobile number -->
+    <div class="acct-item">
+      <i class="fa fa-mobile acct-item__icon" aria-hidden="true"></i>
+      <div class="acct-item__body">
+        <div class="acct-item__label">Mobile number</div>
+        <div *ngIf="user.number; else noNumber">{{ user.number }}
+          <span class="acct-badge" [class.acct-badge--ok]="user.number_verified">{{ user.number_verified ? 'Verified' : 'Not verified' }}</span>
+        </div>
+        <ng-template #noNumber><div class="acct-muted">Not added</div></ng-template>
+
+        <form *ngIf="open === 'number'" class="acct-inline-form" [formGroup]="numberForm" (ngSubmit)="saveNumber()" novalidate>
+          <label class="form-label" for="sec-number">Mobile number</label>
+          <input id="sec-number" class="form-control" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national"
+                 formControlName="number" placeholder="10-digit number" [class.is-invalid]="invalid(numberForm, 'number')" />
+          <div class="invalid-feedback">Enter a 10-digit mobile number starting with 6, 7, 8 or 9.</div>
+          <div class="form-text">A new number shows as "Not verified".</div>
+          <div class="acct-form-actions">
+            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy">Save</button>
+          </div>
+        </form>
+      </div>
+      <button *ngIf="open !== 'number'" type="button" class="btn btn-outline-secondary btn-sm" (click)="toggle('number')">
+        {{ user.number ? 'Change' : 'Add' }}
+      </button>
+    </div>
+
+    <!-- Username -->
+    <div class="acct-item">
+      <i class="fa fa-at acct-item__icon" aria-hidden="true"></i>
+      <div class="acct-item__body">
+        <div class="acct-item__label">Username</div>
+        <div *ngIf="user.username; else noUsername">&#64;{{ user.username }}</div>
+        <ng-template #noUsername><div class="acct-muted">Not set</div></ng-template>
+
+        <form *ngIf="open === 'username'" class="acct-inline-form" [formGroup]="usernameForm" (ngSubmit)="saveUsername()" novalidate>
+          <label class="form-label" for="sec-username">Username</label>
+          <div class="input-group">
+            <span class="input-group-text">&#64;</span>
+            <input id="sec-username" class="form-control" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"
+                   formControlName="username" (input)="onUsernameInput(usernameForm.value.username)"
+                   [class.is-invalid]="invalid(usernameForm, 'username') || usernameCheck?.available === false" />
+          </div>
+          <div class="acct-check" aria-live="polite">
+            <span *ngIf="invalid(usernameForm, 'username')" class="text-danger">Use 3 to 30 letters, numbers or _, starting with a letter.</span>
+            <span *ngIf="!invalid(usernameForm, 'username') && checkingUsername" class="acct-muted">Checking…</span>
+            <span *ngIf="usernameCheck?.available" class="text-success"><i class="fa fa-check" aria-hidden="true"></i> Available</span>
+            <span *ngIf="usernameCheck?.available === false" class="text-danger">{{ usernameCheck?.reason }}</span>
+          </div>
+          <div class="acct-form-actions">
+            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy || !usernameReady">Save</button>
+          </div>
+        </form>
+      </div>
+      <button *ngIf="open !== 'username'" type="button" class="btn btn-outline-secondary btn-sm" (click)="toggle('username')">
+        {{ user.username ? 'Change' : 'Choose' }}
+      </button>
+    </div>
+
+    <!-- Password -->
+    <div class="acct-item">
+      <i class="fa fa-key acct-item__icon" aria-hidden="true"></i>
+      <div class="acct-item__body">
+        <div class="acct-item__label">Password</div>
+        <div *ngIf="account.has_password; else noPassword">••••••••</div>
+        <ng-template #noPassword><div class="acct-muted">Not set. You sign in with Google.</div></ng-template>
+
+        <form *ngIf="open === 'password'" class="acct-inline-form" [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
+          <ng-container *ngIf="account.has_password">
+            <label class="form-label" for="sec-current">Current password</label>
+            <input id="sec-current" class="form-control mb-2" [type]="showPasswords ? 'text' : 'password'" autocomplete="current-password"
+                   formControlName="currentPassword" [class.is-invalid]="invalid(passwordForm, 'currentPassword')" />
+          </ng-container>
+          <label class="form-label" for="sec-new">New password</label>
+          <input id="sec-new" class="form-control" [type]="showPasswords ? 'text' : 'password'" autocomplete="new-password"
+                 formControlName="newPassword" aria-describedby="sec-rules" [class.is-invalid]="invalid(passwordForm, 'newPassword')" />
+          <ul id="sec-rules" class="acct-rules">
+            <li *ngFor="let r of passwordRules" [class.ok]="ruleMet(r)">
+              <i class="fa" [class.fa-check]="ruleMet(r)" [class.fa-circle-o]="!ruleMet(r)" aria-hidden="true"></i>{{ r.label }}
+            </li>
+          </ul>
+          <label class="form-label" for="sec-confirm">Type the new password again</label>
+          <input id="sec-confirm" class="form-control" [type]="showPasswords ? 'text' : 'password'" autocomplete="new-password"
+                 formControlName="confirm" [class.is-invalid]="passwordForm.errors?.['mismatch'] && passwordForm.get('confirm')?.touched" />
+          <div class="invalid-feedback">The two passwords don't match.</div>
+          <div class="form-check mt-2">
+            <input id="sec-show" class="form-check-input" type="checkbox" [(ngModel)]="showPasswords" [ngModelOptions]="{ standalone: true }" />
+            <label class="form-check-label" for="sec-show">Show passwords</label>
+          </div>
+          <div class="form-text">You'll stay signed in here. Your other devices will be signed out.</div>
+          <div class="acct-form-actions">
+            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy">
+              <span *ngIf="busy" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              {{ account.has_password ? 'Change password' : 'Set password' }}
+            </button>
+          </div>
+        </form>
+      </div>
+      <button *ngIf="open !== 'password'" type="button" class="btn btn-outline-secondary btn-sm" (click)="toggle('password')">
+        {{ account.has_password ? 'Change' : 'Set' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="acct-card acct-rows">
+    <h3 class="acct-h">Devices</h3>
+    <div class="acct-item">
+      <i class="fa fa-laptop acct-item__icon" aria-hidden="true"></i>
+      <div class="acct-item__body">
+        <div class="acct-item__label">Signed in somewhere else?</div>
+        <div class="acct-muted">Sign out on every other phone, tablet and computer. You stay signed in here.</div>
+      </div>
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="confirmSignOutOthers = true" [disabled]="busy">
+        Sign out other devices
+      </button>
+    </div>
+    <div class="acct-item">
+      <i class="fa fa-sign-out acct-item__icon" aria-hidden="true"></i>
+      <div class="acct-item__body">
+        <div class="acct-item__label">This device</div>
+        <div class="acct-muted">Sign out of PostNew on this browser.</div>
+      </div>
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="signOut()">Sign out</button>
+    </div>
+  </section>
+</ng-container>
+
+<div *ngIf="confirmSignOutOthers" class="acct-modal" role="alertdialog" aria-modal="true" aria-labelledby="so-title">
+  <div class="acct-modal__box acct-modal__box--small">
+    <h3 id="so-title" class="acct-h">Sign out other devices?</h3>
+    <p class="acct-muted">Everyone signed in to your account on another device will need to sign in again. You stay signed in here.</p>
+    <div class="acct-form-actions">
+      <button type="button" class="btn btn-light" (click)="confirmSignOutOthers = false">Cancel</button>
+      <button type="button" class="btn btn-danger" (click)="signOutOthers()">Sign out other devices</button>
+    </div>
+  </div>
+</div>

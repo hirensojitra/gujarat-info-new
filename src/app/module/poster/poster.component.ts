@@ -1,3 +1,4 @@
+import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
 import {
   AfterViewInit,
   Component,
@@ -34,6 +35,8 @@ import { FontService } from '../../common/services/fonts.service';
 import { BaseUrlService } from '../../common/services/baseuri.service';
 import { SEOService } from 'src/app/common/services/seo.service';
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
+import { usesTextLayout } from 'src/app/common/helpers/text-layout.helper';
+import { applyTextDecor, applyTextRotation, layoutTextInto, syncTextBackground, usesTextDecor } from 'src/app/common/helpers/text-render.helper';
 import { environment } from 'src/environments/environment';
 import {
   BehaviorSubject,
@@ -58,6 +61,10 @@ import {
 import { ColorService } from 'src/app/common/services/color.service';
 import { ElectionService } from '../../common/services/election.service';
 import { ElectionPostDetailRestService } from 'src/app/common/services/election-post-detail-rest.service';
+import {
+  normalizePostTextData,
+  sanitizeSvgTextAttributes,
+} from 'src/app/common/helpers/svg-text-attributes.helper';
 declare const bootstrap: any;
 declare var FB: any;
 interface MatchObject {
@@ -257,6 +264,7 @@ export class PosterComponent implements OnInit {
            this.postDetailsDefault = await firstValueFrom(this.PS.getPostById(id));
         }
         if (this.postDetailsDefault) {
+          normalizePostTextData(this.postDetailsDefault);
           // now override all SEO tags with the actual post data
           await this.changeMetadataDynamically();
           // stash for the browser to hydrate
@@ -278,7 +286,7 @@ export class PosterComponent implements OnInit {
       // hydrate from TransferState if present
       const saved = this.transferState.get(this.POST_DETAILS_KEY, null as any);
       if (saved) {
-        this.postDetailsDefault = saved;
+        this.postDetailsDefault = normalizePostTextData(saved);
         this.transferState.remove(this.POST_DETAILS_KEY);
       }
 
@@ -322,7 +330,7 @@ export class PosterComponent implements OnInit {
             );
           }),
           tap((post) => {
-            this.postDetailsDefault = post;
+            this.postDetailsDefault = normalizePostTextData(post);
             this.isDeleted = post.deleted;
             this.postStatus = post.deleted
               ? 'This image has been deleted'
@@ -451,11 +459,18 @@ export class PosterComponent implements OnInit {
       if (!post.deleted) {
         this.postStatus = 'loading';
         // 1) Synchronous Phase: Lock and Replace bound variables
-        const boundVariables = [
+        // In 'campaigner' mode, only lock candidate-specific fields — selects & org fields remain editable
+        const alwaysLockedVars = [
           'candidate_name', 'candidate_roll', 'candidate_mobile', 'candidate_seat',
-          'party_name', 'org_name', 'org_type', 'org_district', 'org_taluka', 'org_village', 'org_city',
-          'candidate_photo', 'candidate_photo_left', 'candidate_photo_right', 'party_symbol'
+          'party_name', 'party_symbol',
+          'candidate_photo', 'candidate_photo_left', 'candidate_photo_right'
         ];
+        const campaignerEditableVars = [
+          'org_name', 'org_type', 'org_district', 'org_taluka', 'org_village', 'org_city'
+        ];
+        const boundVariables = this.mode === 'campaigner'
+          ? alwaysLockedVars
+          : [...alwaysLockedVars, ...campaignerEditableVars];
 
         for (const item of post.data) {
           const controlName = item.text?.controlName || item.image?.controlName;
@@ -490,6 +505,19 @@ export class PosterComponent implements OnInit {
                   case 'party_symbol': item.image.imageUrl = this.candidateData.political_party?.symbol_url || item.image.imageUrl; break;
                 }
               }
+            }
+          }
+
+          // In campaigner mode, pre-fill org fields text but keep them editable
+          if (this.mode === 'campaigner' && controlName && campaignerEditableVars.includes(controlName)
+              && this.candidateData && item.text) {
+            switch (controlName) {
+              case 'org_name': item.text.text = this.candidateData.organization?.name || item.text.text; break;
+              case 'org_type': item.text.text = this.candidateData.organization?.type || item.text.text; break;
+              case 'org_district': item.text.text = this.candidateData.organization?.district?.name || item.text.text; break;
+              case 'org_taluka': item.text.text = this.candidateData.organization?.taluka?.name || item.text.text; break;
+              case 'org_village': item.text.text = this.candidateData.organization?.village?.name || item.text.text; break;
+              case 'org_city': item.text.text = this.candidateData.organization?.city?.name || item.text.text; break;
             }
           }
         }
@@ -638,6 +666,8 @@ export class PosterComponent implements OnInit {
       this.renderer.appendChild(svg, svgDefs);
       this.renderer.appendChild(svg, b);
       let s = 0;
+      this.boxedTexts = {};
+      const textJobs: Promise<void>[] = [];
       this.postDetails?.data.forEach(async (item, i) => {
         const uniqueId = item.editable
           ? this.dataset[s]?.id || Math.random().toString(36).substr(2, 9)
@@ -822,7 +852,7 @@ export class PosterComponent implements OnInit {
                 stroke: stroke || 'none',
                 'stroke-width': strokeWidth ? strokeWidth.toString() : '0',
                 'stroke-opacity': strokeOpacity ? strokeOpacity.toString() : '1',
-                'font-size-adjust': fontSizeAdjust ? fontSizeAdjust.toString() : '0',
+                'font-size-adjust': fontSizeAdjust ? fontSizeAdjust.toString() : '',
                 'font-stretch': fontStretch || 'normal',
                 visibility: visibility || 'visible',
                 'paint-order': 'stroke fill',
@@ -849,6 +879,7 @@ export class PosterComponent implements OnInit {
                   `drop-shadow(${textShadow.offsetX}px ${textShadow.offsetY}px ${textShadow.blur}px ${textShadow.color})` ||
                   'none';
               }
+              textAttributes = sanitizeSvgTextAttributes(textAttributes);
               Object.entries(textAttributes).forEach(([key, value]) => {
                 // 1) Skip null / undefined / empty-string values
                 if (value === null || value === undefined || value === '')
@@ -912,6 +943,10 @@ export class PosterComponent implements OnInit {
                 }
                 const transformValue = `rotate(${rotate || 0} ${cx} ${cy})`;
                 this.renderer.setAttribute(t, 'transform', transformValue);
+              }
+              // Boxed text and effects are drawn by the same code as the editor.
+              if (usesTextLayout(item.text) || usesTextDecor(item.text)) {
+                textJobs.push(this.drawTextExtras(svg as SVGSVGElement, t, item.text, text || ''));
               }
               if (this.dataset[s] == undefined && item.editable) {
                 this.dataset.push({
@@ -1141,6 +1176,8 @@ export class PosterComponent implements OnInit {
             break;
         }
       });
+      // Wait for boxed text, so a download never catches it half drawn.
+      await Promise.all(textJobs.map((j) => j.catch((e) => console.error('Text drawing failed:', e))));
     }
     this.downloaded = false;
     this.canDownload = false;
@@ -1164,8 +1201,34 @@ export class PosterComponent implements OnInit {
           data.text,
           matched ? matched[nameKey] : data.value
         );
+        const boxed = this.boxedTexts[key];
+        if (boxed) {
+          await this.relayoutText(boxed, matched ? matched[nameKey] : data.value);
+        }
       }
     }
+  }
+
+  /** Boxed text layers by list name, so a picked option can be fitted into the box again. */
+  private boxedTexts: { [controlName: string]: { svg: SVGSVGElement; t: SVGTextElement; s: any; bg: SVGRectElement | null } } = {};
+
+  /** Draw a text layer's box layout and effects, keeping its place among the layers. */
+  private async drawTextExtras(svg: SVGSVGElement, t: SVGTextElement, s: any, display: string): Promise<void> {
+    if (usesTextLayout(s)) {
+      await layoutTextInto(svg, t, s, display);
+      applyTextRotation(t, s);
+    }
+    const bg = applyTextDecor(t, s);
+    if (usesTextLayout(s) && s.type === 'select' && s.controlName) {
+      this.boxedTexts[s.controlName] = { svg, t, s, bg };
+    }
+  }
+
+  private async relayoutText(entry: { svg: SVGSVGElement; t: SVGTextElement; s: any; bg: SVGRectElement | null }, display: string): Promise<void> {
+    if (!entry.t.isConnected) return;
+    await layoutTextInto(entry.svg, entry.t, entry.s, display || '');
+    applyTextRotation(entry.t, entry.s);
+    if (entry.bg) syncTextBackground(entry.bg, entry.t, entry.s);
   }
   async buildForm() {
     Object.keys(this.formData.controls).forEach((key) => {
@@ -1349,7 +1412,7 @@ export class PosterComponent implements OnInit {
   async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
     try {
       const id = this.getIdByControlName(controlName);
-      const data = await this.http.get<any[]>(apiUrl).toPromise();
+      const data = await this.http.get<any[]>(currentApiUrl(apiUrl)).toPromise();
       if (controlName && data) {
         this.apiData[controlName] = data;
       } else {

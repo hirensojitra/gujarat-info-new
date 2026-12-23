@@ -21,8 +21,8 @@ export class AuthenticationService {
   /** Get the current user value */
   public getUser(): UserPublicInfo | null {
     const u = this.userSubject.value;
-    if (u) u.image = u.image || `${this.apiUrl}${u.id}`;
-    return this.userSubject.value;
+    // A copy: the stored user may be a read-only object from a server response.
+    return u ? { ...u, image: u.image || `${this.apiUrl}${u.id}` } : null;
   }
 
   /** Save user in a cookie and broadcast it */
@@ -33,7 +33,7 @@ export class AuthenticationService {
 
   /** Safely update just the image URL */
   public setImageUrl(imageUrl: string | null): void {
-    const currentUser = this.getUser();
+    const currentUser = this.userSubject.value;
     if (currentUser) {
       const updatedUser = { ...currentUser, image: imageUrl }; // clone to prevent mutation loop
       this.setUser(updatedUser);
@@ -61,6 +61,11 @@ export class AuthenticationService {
   /** True if both token & user are present */
   public isLoggedIn(): boolean {
     return !!this.getToken() && !!this.getUser();
+  }
+
+  /** Check if session has 'remember me' enabled */
+  public isRememberMe(): boolean {
+    return this.authCookie.isRememberMe();
   }
 
   /** Save both token and user in session */

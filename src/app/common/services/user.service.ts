@@ -1,10 +1,38 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { User } from '../interfaces/commonInterfaces';
 import { environment } from '../../../environments/environment';
 import { CookieService } from 'ngx-cookie-service';
+import { Apollo, gql } from 'apollo-angular';
+
+const GET_USERS = gql`
+  query GetUsers($page: Int, $limit: Int, $search: String, $sortBy: String, $order: String) {
+    getUsers(page: $page, limit: $limit, search: $search, sortBy: $sortBy, order: $order) {
+      users {
+        id
+        firstname
+        middlename
+        lastname
+        fullname
+        username
+        email
+        email_verified
+        mobile
+        role_id
+        role_code
+        role_name
+        created_at
+      }
+      pagination {
+        currentPage
+        totalPages
+        totalUsers
+      }
+    }
+  }
+`;
 
 @Injectable({
   providedIn: 'root',
@@ -21,7 +49,8 @@ export class UserService {
 
   constructor(
     private http: HttpClient,
-    private cookieService: CookieService
+    private cookieService: CookieService,
+    private apollo: Apollo
   ) {
     this.initializeUser();
   }
@@ -36,7 +65,8 @@ export class UserService {
 
     try {
       const parsedUser: User = JSON.parse(storedUser);
-      if (parsedUser && parsedUser.username) {
+      // username is optional (accounts can have none); only an id-less record is invalid.
+      if (parsedUser && ((parsedUser as any).id || parsedUser.username)) {
         this.userSubject.next(parsedUser);
       } else {
         this.clearUserData();
@@ -79,17 +109,24 @@ export class UserService {
     sortBy?: string;
     order?: string;
   } = {}): Observable<any> {
-    const params = new HttpParams({ fromObject: {
-        page: paramsObj.page?.toString() ?? '1',
-        limit: paramsObj.limit?.toString() ?? '10',
+    return this.apollo.query<any>({
+      query: GET_USERS,
+      variables: {
+        page: paramsObj.page ?? 1,
+        limit: paramsObj.limit ?? 10,
         search: paramsObj.search ?? '',
         sortBy: paramsObj.sortBy ?? 'created_at',
-        order: paramsObj.order ?? 'asc'
-      }
-    });
-
-    return this.http.get(`${this.apiUrl}/users`, { headers: this.authHeaders, params })
-      .pipe(catchError(this.handleError));
+        order: paramsObj.order ?? 'desc'
+      },
+      fetchPolicy: 'network-only'
+    }).pipe(
+      map(result => result.data.getUsers),
+      catchError((error) => {
+        console.error('API Error:', error);
+        const msg = error?.graphQLErrors?.[0]?.message || error?.message || 'Failed to load users';
+        return throwError(() => new Error(msg));
+      })
+    );
   }
 
   updateUser(userId: string, updates: Partial<User>): Observable<any> {
@@ -127,7 +164,8 @@ export class UserService {
 
   private handleError(error: HttpErrorResponse) {
     console.error('API Error:', error);
-    const errorMessage = error.error?.message || 'User operation failed';
+    const errorMessage = error.error?.message || error.error?.error || error.message || 'User operation failed';
     return throwError(() => new Error(errorMessage));
   }
 }
+

@@ -61,6 +61,11 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
           label: 'Cities',
           link: '/view/city',
         },
+        {
+          label: 'All Users',
+          link: '/view/users',
+          role: ['OWNER'],
+        },
       ],
     },
     {
@@ -95,6 +100,13 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
       label: 'Dashboard',
       icon: 'fa-tachometer',
       link: '/dashboard',
+    },
+
+    {
+      label: 'Tracking',
+      icon: 'fa-line-chart',
+      link: '/track',
+      role: ['OWNER', 'ADMINISTRATOR'],
     },
     {
       label: 'SVG',
@@ -167,20 +179,19 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
       role: ['ADMINISTRATOR'],
     },
     {
-      label: 'Settings',
-      icon: 'fa-gears',
+      label: 'Image Manager',
+      icon: 'fa-picture-o',
+      link: '/settings/image-manager',
+      role: ['ADMINISTRATOR', 'VIEWER', 'OWNER'],
+    },
+    {
+      label: 'My Account',
+      icon: 'fa-user-circle-o',
       link: '/settings',
       role: ['ADMINISTRATOR', 'VIEWER', 'OWNER'],
       subItems: [
-        { label: 'Public Profile', link: 'settings/profile' },
-        { label: 'Image Manager', link: 'settings/image-manager' },
-        { label: 'Account Settings', link: 'settings/account' },
-        { label: 'Notifications', link: 'settings/notifications' },
-        { label: 'Privacy Settings', link: 'settings/privacy' },
-        { label: 'Change Password', link: 'settings/change-password' },
-        { label: 'Billing', link: 'settings/billing' },
-        { label: 'Help & Support', link: 'settings/help-support' },
-        { label: 'Logout', link: 'settings/logout' },
+        { label: 'My profile', link: 'settings/profile' },
+        { label: 'Login & security', link: 'settings/security' },
       ],
     },
   ];
@@ -220,7 +231,6 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
           })
         )
         .subscribe(({ user, roles }) => {
-          console.log('User:', user, 'Roles:', roles);
           this.user = user;
           this.roles = roles; // Correctly assign to the public property
           this.userFullName = user

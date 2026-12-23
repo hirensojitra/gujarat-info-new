@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import {
+  HttpContextToken,
   HttpInterceptor,
   HttpRequest,
   HttpHandler,
@@ -9,6 +10,12 @@ import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { LoaderService } from '../services/loader';
 import { environment } from 'src/environments/environment';
+
+/**
+ * Set on a request to keep the full-screen loader hidden, for requests
+ * that load in the background while the page shows its own placeholder.
+ */
+export const SKIP_GLOBAL_LOADER = new HttpContextToken<boolean>(() => false);
 
 @Injectable()
 export class HttpLoaderInterceptor implements HttpInterceptor {
@@ -20,7 +27,7 @@ export class HttpLoaderInterceptor implements HttpInterceptor {
     request: HttpRequest<any>,
     next: HttpHandler
   ): Observable<HttpEvent<any>> {
-    if (this.isExcludedUrl(request.url)) {
+    if (request.context.get(SKIP_GLOBAL_LOADER) || this.isExcludedUrl(request.url)) {
       return next.handle(request);
     }
 

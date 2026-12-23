@@ -5,6 +5,8 @@ export const GET_ORGANIZATIONS = gql`
     getOrganizations(is_active: $is_active) {
       id
       name
+      system_name
+      display_name
       type
       is_active
       district_id
@@ -29,6 +31,8 @@ export const GET_ORGANIZATIONS_WITH_CANDIDATES = gql`
     getOrganizations(is_active: true) {
       id
       name
+      system_name
+      display_name
       type
       is_active
       district { name gu_name }
@@ -60,6 +64,8 @@ export const CREATE_ORGANIZATION = gql`
     createOrganization(input: $input) {
       id
       name
+      system_name
+      display_name
     }
   }
 `;
@@ -69,6 +75,8 @@ export const UPDATE_ORGANIZATION = gql`
     updateOrganization(input: $input) {
       id
       name
+      system_name
+      display_name
     }
   }
 `;

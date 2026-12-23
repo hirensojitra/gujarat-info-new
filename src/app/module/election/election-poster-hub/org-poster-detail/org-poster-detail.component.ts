@@ -4,6 +4,7 @@ import { GraphOrganizationService } from 'src/app/common/services/graph-organiza
 import { ElectionPostDetailRestService } from 'src/app/common/services/election-post-detail-rest.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { environment } from 'src/environments/environment';
+import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 
 @Component({
   selector: 'app-org-poster-detail',
@@ -41,6 +42,7 @@ export class OrgPosterDetailComponent implements OnInit {
   }
 
   constructor(
+    private confirmDialog: ConfirmDialogService,
     private route: ActivatedRoute,
     private router: Router,
     private orgService: GraphOrganizationService,
@@ -74,7 +76,7 @@ export class OrgPosterDetailComponent implements OnInit {
   loadTemplates(): void {
     this.orgService.getPosterTemplates(this.org.id).subscribe({
       next: (tpls) => { this.templates = tpls.map((t: any) => ({ ...t })); }, // clone to avoid frozen objects
-      error: () => {}
+      error: () => this.toastService.show('Could not load the assigned templates. Refresh the page to try again.', { class: 'bg-danger', title: 'Error' })
     });
   }
 
@@ -108,7 +110,10 @@ export class OrgPosterDetailComponent implements OnInit {
         );
         this.postsLoading = false;
       },
-      error: () => { this.postsLoading = false; }
+      error: () => {
+        this.postsLoading = false;
+        this.toastService.show('Could not load the template list. Refresh the page to try again.', { class: 'bg-danger', title: 'Error' });
+      }
     });
   }
 
@@ -168,13 +173,20 @@ export class OrgPosterDetailComponent implements OnInit {
     });
   }
 
-  removeTemplate(tpl: any): void {
-    if (!confirm(`Remove "${tpl.label}"?`)) return;
+  async removeTemplate(tpl: any): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: 'Remove this template from the organization?',
+      subject: tpl.label,
+      message: 'The template itself is kept; it is only unlinked from this organization.',
+      confirmText: 'Remove',
+    });
+    if (!ok) return;
     this.orgService.removePosterTemplate(tpl.id).subscribe({
       next: () => {
         this.templates = this.templates.filter(t => t.id !== tpl.id);
         this.toastService.show('Template removed.', { class: 'bg-success', title: 'Removed' });
-      }
+      },
+      error: () => this.toastService.show('The template could not be removed. Try again.', { class: 'bg-danger', title: 'Error' }),
     });
   }
 

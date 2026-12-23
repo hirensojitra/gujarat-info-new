@@ -84,6 +84,18 @@
     </div>
     <input type="hidden" formControlName="y">
     <div class="row g-3">
+        <ng-container *ngIf="getActiveControl(index,'textBox')">
+            <div class="col-12">
+                <app-text-box-settings [group]="$any(formGroupData)"
+                    [posterWidth]="formGroupData.root.get('w')?.value || 1024"
+                    [idPrefix]="'tb' + index"></app-text-box-settings>
+            </div>
+        </ng-container>
+        <ng-container *ngIf="getActiveControl(index,'textEffectsPanel')">
+            <div class="col-12">
+                <app-text-effects-settings [group]="$any(formGroupData)" [idPrefix]="'te' + index"></app-text-effects-settings>
+            </div>
+        </ng-container>
         <ng-container *ngIf="getActiveControl(index,'position')">
             <div class="form-group col-6">
                 <label class="form-label">dx</label>
@@ -162,85 +174,55 @@
             </div>
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'typography')">
-            <div class="form-group col-12">
-                <label class="form-label">Dominant Baseline</label>
-                <select class="form-select" formControlName="dominantBaseline">
-                    <option value="auto">Auto</option>
-                    <option value="middle">Middle</option>
-                    <option value="hanging">Hanging</option>
-                    <option value="ideographic">Ideographic</option>
-                </select>
-            </div>
-            <div class="form-group col-12">
-                <label class="form-label">Baseline Shift</label>
-                <input type="text" class="form-control" formControlName="baselineShift">
-            </div>
-            <div class="form-group col-12">
-                <label class="form-label">Unicode Bidi</label>
-                <select class="form-select" formControlName="unicodeBidi">
-                    <option value="normal">Normal</option>
-                    <option value="embed">Embed</option>
-                    <option value="bidi-override">Bidi-override</option>
-                </select>
-            </div>
-            <div class="form-group col-12">
-                <label class="form-label">Kerning</label>
-                <input type="number" class="form-control" formControlName="kerning">
-            </div>
-            <div class="form-group col-12">
-                <label class="form-label">White Space</label>
-                <select class="form-select" formControlName="whiteSpace">
-                    <option value="normal">Normal</option>
-                    <option value="pre">Pre</option>
-                    <option value="nowrap">Nowrap</option>
-                </select>
-            </div>
+            <ng-container *ngIf="formGroupData.get('fontFamily') as FF">
+                <div class="form-group col-12 col-md-6">
+                    <label class="form-label" for="fontFamilySelect">Font</label>
+                    <select class="form-select" id="fontFamilySelect" [value]="formGroupData.get('fontFamily')?.value"
+                        (change)="updateFontWeights(FF)" formControlName="fontFamily">
+                        <option value="">Select a font family</option>
+                        <option *ngFor="let font of fontFamilies" [value]="font.family">{{ font.family }}
+                        </option>
+                    </select>
+                </div>
+                <div class="form-group col-12 col-md-6" *ngIf="getWeight(FF).length">
+                    <label class="form-label">Weight</label>
+                    <div class="btn-group w-100" role="group" data-toggle="buttons" *ngIf="getWeight(FF).length">
+                        <ng-container *ngFor="let weight of getWeight(FF)">
+                            <input type="radio" class="btn-check" [id]="'fw-' + weight + index" formControlName="fw"
+                                [value]="weight" autocomplete="off">
+                            <label class="btn btn-outline-dark" [for]="'fw-' + weight + index">
+                                <span [style]="'font-weight:'+weight">A</span>
+                            </label>
+                        </ng-container>
+                    </div>
+                </div>
+                <input type="hidden" formControlName="fw" [value]="400" *ngIf="!getWeight(FF).length">
+            </ng-container>
             <div class="form-group col-12">
                 <div class="d-flex align-items-center">
-                    <label class="form-label text-nowrap me-3" remSize [wPX]="120">Letter Spacing</label>
-                    <input type="range" class="form-range flex-grow-1" [min]="-10" [max]="10" step="0.1"
-                        [value]="formGroupData.get('letterSpacing')?.value"
-                        (input)="formGroupData.get('letterSpacing')?.setValue($any($event.target).valueAsNumber)" />
-                    <input type="number" class="form-control ms-3" style="width: 75px;" [min]="0" [max]="10" step="0.1"
-                        [value]="formGroupData.get('letterSpacing')?.value"
-                        (input)="formGroupData.get('letterSpacing')?.setValue($any($event.target).valueAsNumber)" />
+                    <label class="form-label text-nowrap me-3" remSize [wPX]="120"> Font Size</label>
+                    <input type="range" class="form-range flex-grow-1" formControlName="fs" [min]="formGroupData.root.get('w')?.value / 90| number:
+                            '1.2-2'" [max]="formGroupData.root.get('w')?.value / 2| number:
+                            '1.2-2'" step="0.5" />
+                    <input type="number" class="form-control ms-3" style="width: 75px;"
+                        [min]="formGroupData.root.get('w')?.value / 90" [max]="formGroupData.root.get('w')?.value / 2| number:
+                            '1.2-2'" step="0.5" [value]="formGroupData.get('fs')?.value" (input)="
+                formGroupData.get('fs')?.setValue($any($event.target).valueAsNumber)
+              " />
                 </div>
             </div>
-            <div class="form-group col-12">
-                <div class="d-flex align-items-center">
-                    <label class="form-label text-nowrap me-3" remSize [wPX]="120">Word Spacing</label>
-                    <input type="range" class="form-range flex-grow-1" [min]="-10" [max]="10" step="0.1"
-                        [value]="formGroupData.get('wordSpacing')?.value"
-                        (input)="formGroupData.get('wordSpacing')?.setValue($any($event.target).valueAsNumber)" />
-                    <input type="number" class="form-control ms-3" style="width: 75px;" [min]="0" [max]="10" step="0.1"
-                        [value]="formGroupData.get('wordSpacing')?.value"
-                        (input)="formGroupData.get('wordSpacing')?.setValue($any($event.target).valueAsNumber)" />
-                </div>
-            </div>
-            <div class="form-group col-12">
-                <label class="form-label">Direction</label>
-                <select class="form-select" formControlName="direction">
-                    <option value="ltr">Left-to-Right</option>
-                    <option value="rtl">Right-to-Left</option>
-                </select>
-            </div>
-            <div class="form-group col-12">
-                <label class="form-label">Writing Mode</label>
-                <select class="form-select" formControlName="writingMode">
-                    <option value="horizontal-tb">Horizontal</option>
-                    <option value="vertical-rl">Vertical (Right-to-Left)</option>
-                    <option value="vertical-lr">Vertical (Left-to-Right)</option>
-                </select>
-            </div>
-            <div class="form-group col-12">
-                <div class="d-flex align-items-center">
-                    <label class="form-label text-nowrap me-3" remSize [wPX]="120">Line Height</label>
-                    <input type="range" class="form-range flex-grow-1" [min]="-5" [max]="5" step="0.1"
-                        [value]="formGroupData.get('lineHeight')?.value"
-                        (input)="formGroupData.get('lineHeight')?.setValue($any($event.target).valueAsNumber)" />
-                    <input type="number" class="form-control ms-3" style="width: 75px;" [min]="0" [max]="5" step="0.1"
-                        [value]="formGroupData.get('lineHeight')?.value"
-                        (input)="formGroupData.get('lineHeight')?.setValue($any($event.target).valueAsNumber)" />
+            <div formGroupName="fontStyle" class="form-group col-3">
+                <div class="btn-group btn-group-toggle w-100" data-toggle="buttons">
+                    <label class="btn btn-outline-dark"
+                        [class.active]="formGroupData.get('fontStyle')?.get('italic')?.value">
+                        <input type="checkbox" autocomplete="off" formControlName="italic" class="d-none"><i
+                            class="fa fa-italic"></i>
+                    </label>
+                    <label class="btn btn-outline-dark"
+                        [class.active]="formGroupData.get('fontStyle')?.get('underline')?.value">
+                        <input type="checkbox" autocomplete="off" formControlName="underline" class="d-none"><i
+                            class="fa fa-underline"></i>
+                    </label>
                 </div>
             </div>
             <div class="col-9">
@@ -285,106 +267,142 @@
                     </div>
                 </div>
             </div>
-        </ng-container>
-        <ng-container *ngIf="getActiveControl(index,'typography')">
             <div class="col-12">
                 <div class="form-group mb-3">
+                    <label class="form-label d-block">Colour</label>
                     <color-picker [colorSet]="colorSet" [getActiveControl]="getActiveControl"
                         formControlName="color"></color-picker>
                 </div>
             </div>
-        </ng-container>
-        <ng-container *ngIf="getActiveControl(index,'typography')">
-            <div class="form-group col-12">
-                <label class="form-label">Fill Opacity</label>
-                <input type="range" class="form-range" min="0" max="1" step="0.01" formControlName="fillOpacity">
-            </div>
-            <div class="form-group col-12">
-                <label class="form-label">Stroke</label>
-                <color-picker [colorSet]="colorSet" [getActiveControl]="getActiveControl"
-                    formControlName="stroke"></color-picker>
-            </div>
-            <div class="form-group col-6">
-                <label class="form-label">Stroke Width</label>
-                <input type="number" class="form-control" formControlName="strokeWidth">
-            </div>
-            <div class="form-group col-6">
-                <label class="form-label">Stroke Opacity</label>
-                <input type="range" class="form-range" min="0" max="1" step="0.01" formControlName="strokeOpacity">
-            </div>
-            <ng-container *ngIf="formGroupData.get('fontFamily') as FF">
-                <div class="form-group col-12 col-md-6">
-                    <select class="form-select" id="fontFamilySelect" [value]="formGroupData.get('fontFamily')?.value"
-                        (change)="updateFontWeights(FF)" formControlName="fontFamily">
-                        <option value="">Select a font family</option>
-                        <option *ngFor="let font of fontFamilies" [value]="font.family">{{ font.family }}
-                        </option>
-                    </select>
-                </div>
-                <div class="form-group col-12 col-md-6" *ngIf="getWeight(FF).length">
-                    <div class="btn-group w-100" role="group" data-toggle="buttons" *ngIf="getWeight(FF).length">
-                        <ng-container *ngFor="let weight of getWeight(FF)">
-                            <input type="radio" class="btn-check" [id]="'fw-' + weight + index" formControlName="fw"
-                                [value]="weight" autocomplete="off">
-                            <label class="btn btn-outline-dark" [for]="'fw-' + weight + index">
-                                <span [style]="'font-weight:'+weight">A</span>
-                            </label>
-                        </ng-container>
+            <div class="col-12">
+                <details class="pg-advanced border-top">
+                    <summary>Advanced text settings</summary>
+                    <div class="row g-3 pt-1 pb-2">
+                    <div class="form-group col-12">
+                        <div class="d-flex align-items-center">
+                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">Line Height</label>
+                            <input type="range" class="form-range flex-grow-1" [min]="-5" [max]="5" step="0.1"
+                                [value]="formGroupData.get('lineHeight')?.value"
+                                (input)="formGroupData.get('lineHeight')?.setValue($any($event.target).valueAsNumber)" />
+                            <input type="number" class="form-control ms-3" style="width: 75px;" [min]="0" [max]="5" step="0.1"
+                                [value]="formGroupData.get('lineHeight')?.value"
+                                (input)="formGroupData.get('lineHeight')?.setValue($any($event.target).valueAsNumber)" />
+                        </div>
                     </div>
-                </div>
-                <input type="hidden" formControlName="fw" [value]="400" *ngIf="!getWeight(FF).length">
-            </ng-container>
-            <div class="form-group col-12">
-                <div class="d-flex align-items-center">
-                    <label class="form-label text-nowrap me-3" remSize [wPX]="120"> Font Size</label>
-                    <input type="range" class="form-range flex-grow-1" formControlName="fs" [min]="formGroupData.root.get('w')?.value / 90| number:
-                            '1.2-2'" [max]="formGroupData.root.get('w')?.value / 2| number:
-                            '1.2-2'" step="0.5" />
-                    <input type="number" class="form-control ms-3" style="width: 75px;"
-                        [min]="formGroupData.root.get('w')?.value / 90" [max]="formGroupData.root.get('w')?.value / 2| number:
-                            '1.2-2'" step="0.5" [value]="formGroupData.get('fs')?.value" (input)="
-                formGroupData.get('fs')?.setValue($any($event.target).valueAsNumber)
-              " />
-                </div>
-            </div>
-            <div class="form-group col-6">
-                <label class="form-label">Font Size Adjust</label>
-                <input type="number" class="form-control" formControlName="fontSizeAdjust">
-            </div>
-            <div class="form-group col-6">
-                <label class="form-label">Font Stretch</label>
-                <select class="form-select" formControlName="fontStretch">
-                    <option value="normal">Normal</option>
-                    <option value="condensed">Condensed</option>
-                    <option value="expanded">Expanded</option>
-                    <option value="extra-condensed">Extra Condensed</option>
-                    <option value="extra-expanded">Extra Expanded</option>
-                    <option value="semi-condensed">Semi-condensed</option>
-                    <option value="semi-expanded">Semi-expanded</option>
-                    <option value="ultra-condensed">Ultra-condensed</option>
-                    <option value="ultra-expanded">Ultra-expanded</option>
-                </select>
-            </div>
-            <div formGroupName="fontStyle" class="form-group col-3">
-                <div class="btn-group btn-group-toggle w-100" data-toggle="buttons">
-                    <label class="btn btn-outline-dark"
-                        [class.active]="formGroupData.get('fontStyle')?.get('italic')?.value">
-                        <input type="checkbox" autocomplete="off" formControlName="italic" class="d-none"><i
-                            class="fa fa-italic"></i>
-                    </label>
-                    <label class="btn btn-outline-dark"
-                        [class.active]="formGroupData.get('fontStyle')?.get('underline')?.value">
-                        <input type="checkbox" autocomplete="off" formControlName="underline" class="d-none"><i
-                            class="fa fa-underline"></i>
-                    </label>
-                </div>
-            </div>
-            <div class="form-group col-12">
-                <label class="form-label">Font Variant</label>
-                <select class="form-select" formControlName="fontVariant">
-                    <option value="normal">Normal</option>
-                    <option value="small-caps">Small Caps</option>
-                </select>
+                    <div class="form-group col-12">
+                        <div class="d-flex align-items-center">
+                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">Letter Spacing</label>
+                            <input type="range" class="form-range flex-grow-1" [min]="-10" [max]="10" step="0.1"
+                                [value]="formGroupData.get('letterSpacing')?.value"
+                                (input)="formGroupData.get('letterSpacing')?.setValue($any($event.target).valueAsNumber)" />
+                            <input type="number" class="form-control ms-3" style="width: 75px;" [min]="0" [max]="10" step="0.1"
+                                [value]="formGroupData.get('letterSpacing')?.value"
+                                (input)="formGroupData.get('letterSpacing')?.setValue($any($event.target).valueAsNumber)" />
+                        </div>
+                    </div>
+                    <div class="form-group col-12">
+                        <div class="d-flex align-items-center">
+                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">Word Spacing</label>
+                            <input type="range" class="form-range flex-grow-1" [min]="-10" [max]="10" step="0.1"
+                                [value]="formGroupData.get('wordSpacing')?.value"
+                                (input)="formGroupData.get('wordSpacing')?.setValue($any($event.target).valueAsNumber)" />
+                            <input type="number" class="form-control ms-3" style="width: 75px;" [min]="0" [max]="10" step="0.1"
+                                [value]="formGroupData.get('wordSpacing')?.value"
+                                (input)="formGroupData.get('wordSpacing')?.setValue($any($event.target).valueAsNumber)" />
+                        </div>
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Fill Opacity</label>
+                        <input type="range" class="form-range" min="0" max="1" step="0.01" formControlName="fillOpacity">
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Stroke</label>
+                        <color-picker [colorSet]="colorSet" [getActiveControl]="getActiveControl"
+                            formControlName="stroke"></color-picker>
+                    </div>
+                    <div class="form-group col-6">
+                        <label class="form-label">Stroke Width</label>
+                        <input type="number" class="form-control" formControlName="strokeWidth">
+                    </div>
+                    <div class="form-group col-6">
+                        <label class="form-label">Stroke Opacity</label>
+                        <input type="range" class="form-range" min="0" max="1" step="0.01" formControlName="strokeOpacity">
+                    </div>
+                    <div class="form-group col-6">
+                        <label class="form-label">Font Size Adjust</label>
+                        <input type="number" class="form-control" formControlName="fontSizeAdjust" min="0" step="0.05" placeholder="none">
+                    </div>
+                    <div class="form-group col-6">
+                        <label class="form-label">Font Stretch</label>
+                        <select class="form-select" formControlName="fontStretch">
+                            <option value="normal">Normal</option>
+                            <option value="condensed">Condensed</option>
+                            <option value="expanded">Expanded</option>
+                            <option value="extra-condensed">Extra Condensed</option>
+                            <option value="extra-expanded">Extra Expanded</option>
+                            <option value="semi-condensed">Semi-condensed</option>
+                            <option value="semi-expanded">Semi-expanded</option>
+                            <option value="ultra-condensed">Ultra-condensed</option>
+                            <option value="ultra-expanded">Ultra-expanded</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Font Variant</label>
+                        <select class="form-select" formControlName="fontVariant">
+                            <option value="normal">Normal</option>
+                            <option value="small-caps">Small Caps</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Direction</label>
+                        <select class="form-select" formControlName="direction">
+                            <option value="ltr">Left-to-Right</option>
+                            <option value="rtl">Right-to-Left</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Writing Mode</label>
+                        <select class="form-select" formControlName="writingMode">
+                            <option value="horizontal-tb">Horizontal</option>
+                            <option value="vertical-rl">Vertical (Right-to-Left)</option>
+                            <option value="vertical-lr">Vertical (Left-to-Right)</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Dominant Baseline</label>
+                        <select class="form-select" formControlName="dominantBaseline">
+                            <option value="auto">Auto</option>
+                            <option value="middle">Middle</option>
+                            <option value="hanging">Hanging</option>
+                            <option value="ideographic">Ideographic</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Baseline Shift</label>
+                        <input type="text" class="form-control" formControlName="baselineShift">
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Kerning</label>
+                        <input type="number" class="form-control" formControlName="kerning">
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">White Space</label>
+                        <select class="form-select" formControlName="whiteSpace">
+                            <option value="normal">Normal</option>
+                            <option value="pre">Pre</option>
+                            <option value="nowrap">Nowrap</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-12">
+                        <label class="form-label">Unicode Bidi</label>
+                        <select class="form-select" formControlName="unicodeBidi">
+                            <option value="normal">Normal</option>
+                            <option value="embed">Embed</option>
+                            <option value="bidi-override">Bidi-override</option>
+                        </select>
+                    </div>
+                    </div>
+                </details>
             </div>
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'opacity')">

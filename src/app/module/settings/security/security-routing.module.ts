@@ -6,13 +6,7 @@ const routes: Routes = [
   {
     path: '',
     component: SecurityComponent,
-    children: [],
-    data: {
-      title: '',
-      description: '',
-      keywords: '',
-      robots: '',
-    },
+    data: { title: 'Login & security | PostNew', robots: 'noindex, nofollow' },
   },
 ];
 

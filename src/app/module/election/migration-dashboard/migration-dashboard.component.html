@@ -1,0 +1,111 @@
+<div class="h-100 overflow-only-y d-flex flex-column position-absolute w-100">
+
+  <nav class="navbar navbar-expand-lg navbar-light bg-light px-3 border-bottom">
+    <a class="navbar-brand fw-bold" href="javascript:void(0)">
+      <i class="fa fa-exchange-alt me-2 text-warning"></i>Migration Dashboard
+    </a>
+    <small class="text-muted ms-2 d-none d-sm-block mt-1">Map legacy seat_name candidates to structured electoral zones</small>
+  </nav>
+
+  <div class="flex-grow-1 p-3 bg-white position-relative">
+    <div class="position-absolute h-100 w-100 d-flex flex-column pe-3">
+
+      <!-- Loading -->
+      <div *ngIf="isLoading" class="d-flex justify-content-center align-items-center h-100">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
+
+      <!-- Empty -->
+      <div *ngIf="!isLoading && legacyCandidates.length === 0" class="text-center py-5 h-100 d-flex flex-column justify-content-center align-items-center">
+        <i class="fa fa-check-circle fa-3x text-success mb-3"></i>
+        <h5 class="text-muted">All candidates have been migrated!</h5>
+        <p class="text-muted small">No legacy seat_name entries remain.</p>
+      </div>
+
+      <!-- Candidate List -->
+      <div class="flex-grow-1 position-relative bg-white border rounded shadow-sm" *ngIf="!isLoading && legacyCandidates.length > 0">
+        <div class="position-absolute overflow-y-auto h-100 w-100">
+          <div class="p-3">
+            <div class="alert alert-warning py-2 px-3 small mb-3">
+              <i class="fa fa-exclamation-triangle me-1"></i>
+              <strong>{{ legacyCandidates.length }}</strong> candidate(s) still use legacy <code>seat_name</code>.
+              Map each one to a proper Election + Electoral Zone below.
+            </div>
+
+            <!-- Nothing to map to yet: say how to get there -->
+            <div class="alert alert-info small mb-3" *ngIf="!electionsLoading && !electionsFailed && allElections.length === 0" role="status">
+              <div class="fw-semibold mb-1"><i class="fa fa-info-circle me-1"></i>No elections exist yet, so these candidates can't be mapped.</div>
+              <ol class="mb-2 ps-3">
+                <li>In <a routerLink="/election/delimitation">Delimitation</a>, choose the organization, add a delimitation version and its zones.</li>
+                <li>Still in Delimitation, create an election for that organization using the version.</li>
+                <li>Come back here and pick the election, zone and seat for each candidate.</li>
+              </ol>
+              <a class="btn btn-sm btn-primary" routerLink="/election/delimitation">Open Delimitation</a>
+            </div>
+
+            <table class="table table-hover align-middle mb-0">
+              <thead class="bg-light sticky-top">
+                <tr>
+                  <th class="border-0 p-2">Candidate</th>
+                  <th class="border-0 p-2">Old seat_name</th>
+                  <th class="border-0 p-2">Organization</th>
+                  <th class="border-0 p-2" style="width:180px">Election</th>
+                  <th class="border-0 p-2" style="width:180px">Zone</th>
+                  <th class="border-0 p-2" style="width:80px">Seat #</th>
+                  <th class="border-0 p-2 text-center" style="width:80px">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let c of legacyCandidates">
+                  <td class="p-2 fw-semibold">{{ c.full_name }}</td>
+                  <td class="p-2">
+                    <span class="badge bg-warning text-dark">{{ c.seat_name }}</span>
+                  </td>
+                  <td class="p-2 small text-muted">{{ c.organization?.name || '—' }}</td>
+                  <td class="p-2" *ngIf="!electionsLoading && allElections.length && !getElectionsForOrg(c.organization_id).length">
+                    <span class="small text-muted">No election for this organization yet</span>
+                  </td>
+                  <td class="p-2" *ngIf="electionsLoading || !allElections.length || getElectionsForOrg(c.organization_id).length">
+                    <select class="form-select form-select-sm" [attr.aria-label]="'Election for ' + c.full_name"
+                            [disabled]="!getElectionsForOrg(c.organization_id).length"
+                            [(ngModel)]="mappingState[c.id].election_id"
+                            (ngModelChange)="onElectionChange(c.id)">
+                      <option value="">Select…</option>
+                      <option *ngFor="let e of getElectionsForOrg(c.organization_id)" [value]="e.id">
+                        {{ e.name }} ({{ e.year }})
+                      </option>
+                    </select>
+                  </td>
+                  <td class="p-2">
+                    <select class="form-select form-select-sm"
+                            [(ngModel)]="mappingState[c.id].electoral_zone_id"
+                            [disabled]="!mappingState[c.id].election_id">
+                      <option value="">Select…</option>
+                      <option *ngFor="let z of getZonesForElection(mappingState[c.id].election_id)" [value]="z.id">
+                        {{ z.name }} ({{ z.zone_type }})
+                      </option>
+                    </select>
+                  </td>
+                  <td class="p-2">
+                    <input type="number" class="form-control form-control-sm"
+                           [(ngModel)]="mappingState[c.id].seat_index"
+                           placeholder="—"
+                           [disabled]="!mappingState[c.id].electoral_zone_id">
+                  </td>
+                  <td class="p-2 text-center">
+                    <button class="btn btn-sm btn-success" (click)="confirmMapping(c)"
+                            [disabled]="!mappingState[c.id].election_id || !mappingState[c.id].electoral_zone_id"
+                            title="Confirm mapping">
+                      <i class="fa fa-check"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

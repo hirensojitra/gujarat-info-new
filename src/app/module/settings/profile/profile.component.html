@@ -1,228 +1,158 @@
-<div class="profile-container container my-5">
-  <div class="row justify-content-center">
-    <div class="col-lg-10 col-md-12">
-      <div class="card shadow-lg profile-card">
-        <div class="card-body p-4">
+<input #photoInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPhotoChosen(photoInput)" />
 
-          <!-- Profile Header Section -->
-          <div class="profile-header text-center mb-4">
-            <div class="profile-image-wrapper mx-auto mb-3">
-              <img [src]="imageUrl" class="profile-image" [ngClass]="{'rounded-circle': user?.image}"
-                alt="{{user?.firstname}} {{user?.lastname}}">
-              <input #imageInput type="file" (change)="handleImageInputChange($event)" style="display: none">
-            </div>
-            <div class="profile-actions mb-3">
-              <button class="btn btn-primary btn-sm me-2" (click)="openImageCropperDialog()">
-                <i class="fa me-2" [ngClass]="{'fa-pencil':user?.image,'fa-plus':!user?.image}"></i>
-                {{user?.image?"Change Photo":"Add Photo"}}
-              </button>
-              <button class="btn btn-danger btn-sm" *ngIf="user?.image" (click)="deleteImage()">
-                <i class="fa fa-trash"></i> Delete Photo
-              </button>
-            </div>
-            <h4 class="profile-name">{{user?.firstname}} {{user?.middlename}} {{user?.lastname}}</h4>
-            <p class="profile-email text-muted">{{user?.email}}</p>
-          </div>
+<div *ngIf="loading" class="acct-card acct-empty" role="status">
+  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading your profile…
+</div>
 
-          <!-- Profile Details Section (View Mode) -->
-          <div *ngIf="!editing" class="profile-details-section">
-            <h5 class="section-title mb-3">Personal Information</h5>
-            <div class="row g-3 mb-4">
-              <div class="col-md-6" *ngIf="user?.id">
-                <div class="detail-item">
-                  <i class="fa fa-id-card detail-icon"></i>
-                  <div>
-                    <div class="detail-label">User ID</div>
-                    <div class="detail-value">{{user?.id}}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6" *ngIf="user?.number">
-                <div class="detail-item">
-                  <i class="fa fa-phone detail-icon text-success"></i>
-                  <div>
-                    <div class="detail-label">Mobile Number</div>
-                    <div class="detail-value">{{user?.number}}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6" *ngIf="user?.number">
-                <div class="detail-item">
-                  <i class="fa detail-icon" [ngClass]="user?.number_verified?'fa-check-circle text-success':'fa-times-circle text-danger'"></i>
-                  <div>
-                    <div class="detail-label">Number Verified</div>
-                    <div class="detail-value">{{user?.number_verified ? 'Yes' : 'No'}}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6" *ngIf="user?.email">
-                <div class="detail-item">
-                  <i class="fa detail-icon" [ngClass]="user?.email_verified?'fa-check-circle text-success':'fa-times-circle text-danger'"></i>
-                  <div>
-                    <div class="detail-label">Email Verified</div>
-                    <div class="detail-value">{{user?.email_verified ? 'Yes' : 'No'}}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6" *ngIf="user?.username">
-                <div class="detail-item">
-                  <i class="fa fa-user-circle detail-icon"></i>
-                  <div>
-                    <div class="detail-label">Username</div>
-                    <div class="detail-value">{{user?.username}}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6" *ngIf="user?.birthday">
-                <div class="detail-item">
-                  <i class="fa fa-calendar detail-icon"></i>
-                  <div>
-                    <div class="detail-label">Birthday</div>
-                    <div class="detail-value">{{ user?.birthday }}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6" *ngIf="user?.gender">
-                <div class="detail-item">
-                  <i class="fa fa-venus-mars detail-icon"></i>
-                  <div>
-                    <div class="detail-label">Gender</div>
-                    <div class="detail-value">{{ user?.gender | titlecase }}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6" *ngIf="user?.marital_status">
-                <div class="detail-item">
-                  <i class="fa fa-users detail-icon"></i>
-                  <div>
-                    <div class="detail-label">Marital Status</div>
-                    <div class="detail-value">{{ user?.marital_status | titlecase }}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6" *ngIf="user?.language">
-                <div class="detail-item">
-                  <i class="fa fa-language detail-icon"></i>
-                  <div>
-                    <div class="detail-label">Language</div>
-                    <div class="detail-value">{{ user?.language.name }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+<div *ngIf="loadError" class="acct-card acct-empty" role="alert">
+  <p class="mb-2">{{ loadError }}</p>
+  <button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">Try again</button>
+</div>
 
-          <!-- Profile Edit Form (Edit Mode) -->
-          <div *ngIf="editing" class="profile-edit-section">
-            <h5 class="section-title mb-3">Edit Profile</h5>
-            <pre>{{profileForm.value | json}}</pre>
-            <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
-              <div class="row g-3 mb-4">
-                <ng-container *ngFor="let field of formFields">
-                  <div class="col-md-6">
-                    <label [for]="field.name" class="form-label">{{ field.label }}</label>
-                    <ng-container [ngSwitch]="field.name">
-                      <select *ngSwitchCase="'gender'" class="form-select" [id]="field.name" [formControlName]="field.name">
-                        <option [ngValue]="null">-- Select Gender --</option>
-                        <option *ngFor="let g of genderOptions" [value]="g">
-                          {{ g | titlecase }}
-                        </option>
-                      </select>
-                      <select *ngSwitchCase="'marital_status'" class="form-select" [id]="field.name"
-                        [formControlName]="field.name">
-                        <option [ngValue]="null">-- Select Marital Status --</option>
-                        <option *ngFor="let m of maritalStatusOptions" [value]="m">
-                          {{ m | titlecase }}
-                        </option>
-                      </select>
-                      <select *ngSwitchCase="'language_id'" class="form-select" [formControlName]="field.name">
-                        <option [ngValue]="null">-- Select Language --</option>
-                        <option *ngFor="let L of languageOptions" [value]="L.id">
-                          {{ L.name }}
-                        </option>
-                      </select>
-                      <input *ngSwitchDefault [type]="field.type" class="form-control" [id]="field.name"
-                        [formControlName]="field.name" />
-                    </ng-container>
-                  </div>
-                </ng-container>
-              </div>
-              <div class="d-flex justify-content-end">
-                <button type="submit" class="btn btn-success me-2" [disabled]="profileForm.invalid">
-                  <i class="fa fa-save me-2"></i>Save Changes
-                </button>
-                <button type="button" class="btn btn-secondary" (click)="toggleEdit()">
-                  <i class="fa fa-times me-2"></i>Cancel
-                </button>
-              </div>
-            </form>
-          </div>
+<ng-container *ngIf="account && user">
+  <!-- Who you are -->
+  <section class="acct-card acct-hero">
+    <div class="acct-avatar">
+      <img *ngIf="photoUrl && !photoBroken; else initialsTpl" [src]="photoUrl" alt="Your profile photo" (error)="photoBroken = true" />
+      <ng-template #initialsTpl><span aria-hidden="true">{{ initials }}</span></ng-template>
+      <span *ngIf="photoBusy" class="acct-avatar__busy"><span class="spinner-border spinner-border-sm" aria-label="Saving photo"></span></span>
+    </div>
+    <div class="acct-hero__text">
+      <h2 class="acct-hero__name">{{ fullName || 'Add your name' }}</h2>
+      <div class="acct-muted">
+        <span *ngIf="user.username">&#64;{{ user.username }} · </span>{{ user.email }}
+      </div>
+      <span *ngIf="account.role_name" class="acct-badge acct-badge--role">{{ account.role_name }}</span>
+      <div class="acct-hero__actions">
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="choosePhoto()" [disabled]="photoBusy">
+          <i class="fa fa-camera me-1" aria-hidden="true"></i>{{ account.has_photo ? 'Change photo' : 'Add photo' }}
+        </button>
+        <button *ngIf="account.has_photo" type="button" class="btn btn-link btn-sm text-danger" (click)="confirmRemovePhoto = true" [disabled]="photoBusy">
+          Remove photo
+        </button>
+      </div>
+    </div>
+  </section>
 
-          <!-- Profile Completion and Edit Button -->
-          <div class="profile-completion-section mt-4 pt-4 border-top">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <h5 class="section-title mb-0">Profile Completion</h5>
-              <span class="completion-percentage">{{ completion }}%</span>
-            </div>
-            <div class="progress mb-3">
-              <div class="progress-bar" role="progressbar" [style.width.%]="completion" [attr.aria-valuenow]="completion"
-                aria-valuemin="0" aria-valuemax="100">
-              </div>
-            </div>
-            <div class="text-center">
-              <button class="btn btn-primary" (click)="toggleEdit()">
-                {{ editing ? 'View Profile' : (completion < 100 ? 'Complete Profile' : 'Edit Profile') }}
-              </button>
-            </div>
-          </div>
+  <!-- Completion -->
+  <section *ngIf="missing.length" class="acct-card">
+    <div class="acct-row-head">
+      <h3 class="acct-h">Complete your profile</h3>
+      <span class="acct-muted">{{ completion }}% done</span>
+    </div>
+    <div class="progress acct-progress" role="progressbar" aria-label="Profile completion"
+         [attr.aria-valuenow]="completion" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar" [style.width.%]="completion"></div>
+    </div>
+    <p class="acct-muted mb-2">Still missing:</p>
+    <div class="acct-chips">
+      <button *ngFor="let item of missing" type="button" class="acct-chip" (click)="fixMissing(item)">
+        <i class="fa fa-plus" aria-hidden="true"></i>{{ item.label }}
+      </button>
+    </div>
+  </section>
 
+  <!-- About you -->
+  <section class="acct-card">
+    <div class="acct-row-head">
+      <h3 class="acct-h">About you</h3>
+      <button *ngIf="!editing" type="button" class="btn btn-outline-secondary btn-sm" (click)="startEdit()">
+        <i class="fa fa-pencil me-1" aria-hidden="true"></i>Edit
+      </button>
+    </div>
+
+    <dl *ngIf="!editing" class="acct-list">
+      <div><dt>Full name</dt><dd>{{ fullName || '—' }}</dd></div>
+      <div><dt>Birthday</dt><dd>{{ user.birthday ? (user.birthday | date: 'd MMMM y') : '—' }}</dd></div>
+      <div><dt>Gender</dt><dd>{{ labelOf(genders, user.gender) || '—' }}</dd></div>
+      <div><dt>Marital status</dt><dd>{{ labelOf(maritalStatuses, user.marital_status) || '—' }}</dd></div>
+      <div><dt>Language</dt><dd>{{ user.language?.name || '—' }}</dd></div>
+    </dl>
+
+    <form *ngIf="editing" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="row g-3">
+        <div class="col-sm-4">
+          <label class="form-label" for="pf-first">First name <span class="text-danger">*</span></label>
+          <input id="pf-first" class="form-control" formControlName="firstname" autocomplete="given-name" [class.is-invalid]="invalid('firstname')" />
+          <div class="invalid-feedback">Enter your first name.</div>
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label" for="pf-middle">Middle name</label>
+          <input id="pf-middle" class="form-control" formControlName="middlename" autocomplete="additional-name" />
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label" for="pf-last">Last name <span class="text-danger">*</span></label>
+          <input id="pf-last" class="form-control" formControlName="lastname" autocomplete="family-name" [class.is-invalid]="invalid('lastname')" />
+          <div class="invalid-feedback">Enter your last name.</div>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="pf-birthday">Birthday</label>
+          <input id="pf-birthday" type="date" class="form-control" formControlName="birthday" min="1900-01-01" [max]="today" [class.is-invalid]="!!birthdayProblem" />
+          <div class="invalid-feedback">{{ birthdayProblem }}</div>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="pf-gender">Gender</label>
+          <select id="pf-gender" class="form-select" formControlName="gender">
+            <option value="">Prefer not to say</option>
+            <option *ngFor="let g of genders" [value]="g.value">{{ g.label }}</option>
+          </select>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="pf-marital">Marital status</label>
+          <select id="pf-marital" class="form-select" formControlName="marital_status">
+            <option value="">Prefer not to say</option>
+            <option *ngFor="let m of maritalStatuses" [value]="m.value">{{ m.label }}</option>
+          </select>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="pf-language">Language</label>
+          <select id="pf-language" class="form-select" formControlName="language_id">
+            <option value="" disabled>Choose a language</option>
+            <option *ngFor="let l of languages" [value]="'' + l.id">{{ l.name }}</option>
+          </select>
         </div>
       </div>
+      <div class="acct-form-actions">
+        <button type="button" class="btn btn-light" (click)="cancelEdit()" [disabled]="saving">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving">
+          <span *ngIf="saving" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Save
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <p class="acct-muted acct-note">
+    Your email, mobile number, username and password are under
+    <a routerLink="/settings/security">Login &amp; security</a>.
+  </p>
+</ng-container>
+
+<!-- Crop the new photo -->
+<div *ngIf="cropSource" class="acct-modal" role="dialog" aria-modal="true" aria-labelledby="crop-title">
+  <div class="acct-modal__box">
+    <h3 id="crop-title" class="acct-h">Adjust your photo</h3>
+    <p class="acct-muted">Drag to move it, scroll or pinch to zoom.</p>
+    <div class="acct-crop"><img #cropImage [src]="cropSource" alt="Photo to crop" /></div>
+    <div class="acct-form-actions">
+      <button type="button" class="btn btn-light me-auto" (click)="rotate(90)" [disabled]="photoBusy">
+        <i class="fa fa-repeat me-1" aria-hidden="true"></i>Rotate
+      </button>
+      <button type="button" class="btn btn-light" (click)="closeCrop()" [disabled]="photoBusy">Cancel</button>
+      <button type="button" class="btn btn-primary" (click)="saveCrop()" [disabled]="photoBusy">
+        <span *ngIf="photoBusy" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Save photo
+      </button>
     </div>
   </div>
 </div>
 
-<!-- Modals (Keep as is for now, styling will be handled by Bootstrap) -->
-<div class="modal fade" id="cropperModal" tabindex="-1" aria-labelledby="cropperModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="cropperModalLabel">Profile Photo</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <img id="cropper" alt="Crop" class="w-100">
-        <form [formGroup]="profilePictureForm">
-          <input type="hidden" formControlName="image">
-        </form>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-        <button type="button" class="btn btn-primary" (click)="saveCroppedImage()">Save changes</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal fade" id="imageSelect" tabindex="-1" aria-labelledby="imageSelectLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="imageSelectLabel">Profile Photo</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="d-flex align-items-center justify-content-center">
-          <button class="btn btn-primary btn-sm" [ngClass]="{'me-2':user?.image}" (click)="openImageCropperDialog()"><i
-              class="fa me-2"
-              [ngClass]="{'fa-pencil':user?.image,'fa-plus':!user?.image}"></i>{{user?.image?"Change Photo":"Add Photo"}}</button>
-          <button class="btn btn-danger btn-sm" *ngIf="user?.image" (click)="deleteImage()"><i
-              class="fa fa-trash"></i></button>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-      </div>
+<!-- Confirm photo removal -->
+<div *ngIf="confirmRemovePhoto" class="acct-modal" role="alertdialog" aria-modal="true" aria-labelledby="rm-title">
+  <div class="acct-modal__box acct-modal__box--small">
+    <h3 id="rm-title" class="acct-h">Remove your photo?</h3>
+    <p class="acct-muted">Your initials will be shown instead.</p>
+    <div class="acct-form-actions">
+      <button type="button" class="btn btn-light" (click)="confirmRemovePhoto = false">Cancel</button>
+      <button type="button" class="btn btn-danger" (click)="removePhoto()">Remove photo</button>
     </div>
   </div>
 </div>

@@ -5,6 +5,8 @@ import { PostGenerateComponent } from './post-generate.component';
 const routes: Routes = [{
   path: '',
   component: PostGenerateComponent,
+  // Ask before leaving with unsaved changes.
+  canDeactivate: [(component: PostGenerateComponent) => component.canLeave()],
   data: { title: 'Post Generate', breadcrumb: 'Post Generate' }
 }];
 

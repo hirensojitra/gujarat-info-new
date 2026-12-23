@@ -1,3 +1,5 @@
+import { textBackgroundFormConfig, textLayoutFormConfig } from 'src/app/common/helpers/text-layout.helper';
+import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, Renderer2, ViewChild } from '@angular/core';
 import {
@@ -854,9 +856,9 @@ export class FrameManagementComponent {
         }),
         backgroundColor: [t.text?.backgroundColor, Validators.required],
         textEffects: this.fb.group({
-          enable: [false],
+          enable: [t.text?.textEffects?.enable ?? false],
           gradient: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.gradient?.enable ?? false],
             startColor: [
               t.text?.textEffects.gradient.startColor,
               Validators.required,
@@ -871,12 +873,12 @@ export class FrameManagementComponent {
             ],
           }),
           outline: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.outline?.enable ?? false],
             color: [t.text?.textEffects.outline.color, Validators.required],
             width: [t.text?.textEffects.outline.width, Validators.required],
           }),
           glow: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.glow?.enable ?? false],
             color: [t.text?.textEffects.glow.color, Validators.required],
             blur: [t.text?.textEffects.glow.blur, Validators.required],
           }),
@@ -889,6 +891,8 @@ export class FrameManagementComponent {
         opacity: [t.text?.opacity, Validators.required],
         originX: [t.text?.originX],
         originY: [t.text?.originY],
+        ...textLayoutFormConfig(t.text),
+        ...textBackgroundFormConfig(t.text),
       }),
     });
     const cn = t.text?.controlName ?? Math.random().toString(36).substring(7);
@@ -953,7 +957,7 @@ export class FrameManagementComponent {
     });
   }
   async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
-    await this.http.get<any[]>(apiUrl).subscribe({
+    await this.http.get<any[]>(currentApiUrl(apiUrl)).subscribe({
       next: (data) => {
         this.apiData[controlName] = data['data'] || data;
         console.log(this.apiData[controlName]);

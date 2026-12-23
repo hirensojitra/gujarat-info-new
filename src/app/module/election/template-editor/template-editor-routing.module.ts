@@ -7,17 +7,19 @@ const routes: Routes = [
   {
     path: '',
     component: TemplateListComponent,
-    data: { title: 'Election Templates', breadcrumb: 'Templates' }
+    data: { title: 'Templates · Election | PostNew', breadcrumb: 'Templates' }
   },
   {
     path: 'new',
     component: TemplateEditorComponent,
-    data: { title: 'New Template', breadcrumb: 'New Template' }
+    canDeactivate: [(c: TemplateEditorComponent) => c.canLeave()],
+    data: { title: 'New template · Election | PostNew', breadcrumb: 'New Template' }
   },
   {
     path: ':id',
     component: TemplateEditorComponent,
-    data: { title: 'Edit Template', breadcrumb: 'Edit Template' }
+    canDeactivate: [(c: TemplateEditorComponent) => c.canLeave()],
+    data: { title: 'Edit template · Election | PostNew', breadcrumb: 'Edit Template' }
   }
 ];
 

@@ -1,9 +1,12 @@
+import { textBackgroundFormConfig, textLayoutFormConfig } from 'src/app/common/helpers/text-layout.helper';
+import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
 import {
-  AfterViewInit,
   Component,
   ElementRef,
   OnInit,
   ViewChild,
+  OnDestroy,
+  HostListener,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -28,17 +31,16 @@ import {
 import { ColorService } from 'src/app/common/services/color.service';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ElectionPostDetailRestService } from 'src/app/common/services/election-post-detail-rest.service';
 import { FontService } from 'src/app/common/services/fonts.service';
 import { HttpClient } from '@angular/common/http';
+import { OptionListService } from './option-list.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { animate, style, transition, trigger } from '@angular/animations';
-import { environment } from 'src/environments/environment';
-import { PostThumbService } from 'src/app/common/services/post-thumb.service';
-import { map, Observable, forkJoin } from 'rxjs';
-import { CategoryService } from 'src/app/common/services/category.service';
+import { map, Observable, Subject, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged, finalize, take } from 'rxjs/operators';
+import { Title } from '@angular/platform-browser';
 import { ElectionPostDetailService } from 'src/app/common/services/election-post-detail.service';
-declare const bootstrap: any;
+import { normalizeFontSizeAdjust, normalizePostTextData } from 'src/app/common/helpers/svg-text-attributes.helper';
 interface FontStyles {
   [fontFamily: string]: Set<string>;
 }
@@ -71,6 +73,8 @@ interface ShapeControls {
 @Component({
   selector: 'app-template-editor',
   templateUrl: './template-editor.component.html',
+  // One option-list cache for the editor and its layer panels.
+  providers: [OptionListService],
   styleUrls: ['./template-editor.component.scss'],
   animations: [
     trigger('itemAnim', [
@@ -84,7 +88,7 @@ interface ShapeControls {
     ]),
   ],
 })
-export class TemplateEditorComponent implements OnInit, AfterViewInit {
+export class TemplateEditorComponent implements OnInit, OnDestroy {
   Seq: number = 1;
   isExpanded: boolean = false;
   selectedElement: number | null = null;
@@ -96,10 +100,7 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
     'તાલુકા પંચાયત', 'ગ્રામ પંચાયત'
   ];
   activeControlIndex!: number;
-  modeSelectModal: any;
   controlSet: ShapeControl[][] = [];
-  categories$: Observable<PostCategory[]>;
-  subcategories$: Observable<PostSubcategory[]>;
   controlValues: ShapeControls = {
     rect: [
       { id: 'border', title: 'Border', icon: 'fa-x-border', active: false },
@@ -320,7 +321,26 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
       },
     ],
   };
-  confirmDelete: any;
+  /** The template couldn't be loaded; shown instead of the editor. */
+  loadError = '';
+  /** "New template" mode chooser is open. */
+  modeOpen = false;
+  /** Delete confirmation, its progress and a failure message. */
+  deleteOpen = false;
+  deleting = false;
+  deleteError = '';
+  /** Save was pressed with missing fields, so every one is shown. */
+  submitAttempted = false;
+  /** Unsaved changes since the last load or save. */
+  isDirty = false;
+  private cleanSnapshot = '';
+  /** Listeners for the whole editor. */
+  private subs = new Subscription();
+  /** Listeners on the current template's form; replaced when another one loads. */
+  private formSubs = new Subscription();
+  /** Background address typed in the settings: the palette waits for a pause. */
+  private background$ = new Subject<string>();
+  private colorsRequest = 0;
   apiData: { [key: string]: any[] } = {};
   selectData: {
     [key: string]: {
@@ -341,26 +361,27 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
     );
   }
   constructor(
+    private optionLists: OptionListService,
     private fb: FormBuilder,
     private colorService: ColorService,
     private route: ActivatedRoute,
-    private PS: ElectionPostDetailRestService,
     private fontService: FontService,
     public router: Router,
     private http: HttpClient,
     private toastService: ToastService,
-    private postThumb: PostThumbService,
-    private categoryService: CategoryService,
-    private postService: ElectionPostDetailService
+    private postService: ElectionPostDetailService,
+    private titleService: Title
   ) {
 
     this.imgParam = this.route.snapshot.params['id'] || this.route.snapshot.queryParams['img'];
     this.fontFamilies = this.fontService.fontFamilies;
   }
   async getColors(image: string, colorCounts: number) {
-
+    const request = ++this.colorsRequest;
     try {
-      this.colorSet = await this.colorService.getColors(image, colorCounts);
+      const colors = await this.colorService.getColors(image, colorCounts);
+      // A slower, older request must not overwrite the palette of a newer image.
+      if (request === this.colorsRequest) this.colorSet = colors;
     } catch (error) {
       console.error('Error updating colors:', error);
     }
@@ -462,7 +483,6 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
     this.postService.getPostById(postId).subscribe(
       (post) => {
         if (post) {
-          console.log('Post fetched successfully:', post);
           // Map the fetched post to match the local PostDetails interface
           this.postDetails = {
             ...post,
@@ -516,18 +536,18 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
           };
           this.initForm();
         } else {
-          console.error('Post not found');
+          this.loadError = 'This template was not found. It may have been deleted.';
         }
       },
       (error) => {
-        console.error('Error fetching post:', error);
+        console.error('Error fetching template:', error);
+        this.loadError = 'The template could not be loaded. Check your connection and try again.';
       }
     );
   }
   dataArray!: FormArray;
   initForm() {
 
-    console.log(this.postDetails.category);
     this.postDetailsForm = this.fb.group({
       id: [this.postDetails.id],
       deleted: [this.postDetails.deleted, Validators.required],
@@ -535,10 +555,8 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
       w: [Number(this.postDetails.w), Validators.required],
       title: [this.postDetails.title, Validators.required],
       backgroundurl: [this.postDetails.backgroundurl, Validators.required],
-      download_counter: [
-        this.postDetails.download_counter,
-        Validators.required,
-      ],
+      // Shown only: the server counts downloads itself and never takes this value.
+      download_counter: [{ value: this.postDetails.download_counter ?? 0, disabled: true }],
       info: [this.postDetails.info || '', Validators.required],
       info_show: [this.postDetails.info_show || false],
       published: [this.postDetails.published || false],
@@ -548,13 +566,19 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
       data: this.fb.array([]),
       apiData: this.apiData,
     });
-    this.postDetailsForm
-      ?.get('backgroundurl')
-      ?.valueChanges.subscribe(async (v) => {
+    const form = this.postDetailsForm;
+    this.formSubs.unsubscribe();
+    this.formSubs = new Subscription();
+    this.formSubs.add(
+      form.get('backgroundurl')!.valueChanges.subscribe((v) => {
         this.postDetails.backgroundurl = v;
-        await this.getColors(v, 20);
-      });
-    this.postDetailsForm.valueChanges.subscribe(async (v) => {
+        this.background$.next(v);
+      })
+    );
+    this.formSubs.add(form.valueChanges.pipe(debounceTime(150)).subscribe(() => this.refreshDirty()));
+    this.formSubs.add(form.get('title')!.valueChanges.subscribe((t) => this.setPageTitle(t)));
+    this.setPageTitle(this.postDetails.title);
+    this.formSubs.add(form.valueChanges.subscribe((v) => {
       this.postDetails = { ...this.postDetails, ...v };
       if (v.templateType !== undefined) {
         this.templateType = v.templateType;
@@ -565,7 +589,7 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
         if (!this.apiData) this.apiData = {};
         this.apiData['orgType'] = v.target_organization_type;
       }
-    });
+    }));
 
     this.getColors(this.postDetails.backgroundurl, 10);
     this.dataArray = this.postDetailsForm.get('data') as FormArray;
@@ -578,16 +602,10 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
       d.image && this.addData('image', d);
     });
     this.rebuild(this.postDetails.data);
+    // Building the layers changes the form; what is on screen now is "saved".
+    setTimeout(() => this.markClean());
   }
 
-  onCategoryChange(): void {
-    const categoryId = this.postDetailsForm.get('category_id').value;
-    if (categoryId) {
-      this.subcategories$ = this.categoryService.getSubcategories(categoryId);
-      console.log('Subcategories loaded for category:', categoryId);
-      this.postDetailsForm.get('subcategory_id').setValue(null);
-    }
-  }
 
   addData(t: string, value?: Data) {
 
@@ -980,7 +998,7 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
         stroke: '#000000',
         strokeWidth: 0,
         strokeOpacity: 1,
-        fontSizeAdjust: 0,
+        fontSizeAdjust: null, // 0 would mean zero-height text, not "off"
         fontStretch: 'normal',
         visibility: 'visible',
       },
@@ -1017,9 +1035,9 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
         }),
         backgroundColor: [t.text?.backgroundColor ?? this.textData.text.backgroundColor, Validators.required],
         textEffects: this.fb.group({
-          enable: [false],
+          enable: [t.text?.textEffects?.enable ?? false],
           gradient: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.gradient?.enable ?? false],
             startColor: [
               t.text?.textEffects.gradient.startColor ?? this.textData.text.textEffects.gradient.startColor,
               Validators.required,
@@ -1034,12 +1052,12 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
             ],
           }),
           outline: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.outline?.enable ?? false],
             color: [t.text?.textEffects.outline.color ?? this.textData.text.textEffects.outline.color, Validators.required],
             width: [t.text?.textEffects.outline.width ?? this.textData.text.textEffects.outline.width, Validators.required],
           }),
           glow: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.glow?.enable ?? false],
             color: [t.text?.textEffects.glow.color ?? this.textData.text.textEffects.glow.color, Validators.required],
             blur: [t.text?.textEffects.glow.blur ?? this.textData.text.textEffects.glow.blur, Validators.required],
           }),
@@ -1052,6 +1070,8 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
         opacity: [t.text?.opacity ?? this.textData.text.opacity, Validators.required],
         originX: [t.text?.originX ?? this.textData.text.originX],
         originY: [t.text?.originY ?? this.textData.text.originY],
+        ...textLayoutFormConfig(t.text),
+        ...textBackgroundFormConfig(t.text),
         wordSpacing: [t.text?.wordSpacing ?? this.textData.text.wordSpacing, Validators.required],
         fontVariant: [t.text?.fontVariant ?? this.textData.text.fontVariant, Validators.required],
         direction: [t.text?.direction ?? this.textData.text.direction, Validators.required],
@@ -1070,7 +1090,7 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
         stroke: [t.text?.stroke ?? this.textData.text.stroke, Validators.required],
         strokeWidth: [t.text?.strokeWidth ?? this.textData.text.strokeWidth, Validators.required],
         strokeOpacity: [t.text?.strokeOpacity ?? this.textData.text.strokeOpacity, Validators.required],
-        fontSizeAdjust: [t.text?.fontSizeAdjust ?? this.textData.text.fontSizeAdjust, Validators.required],
+        fontSizeAdjust: [normalizeFontSizeAdjust(t.text?.fontSizeAdjust)],
         fontStretch: [t.text?.fontStretch ?? this.textData.text.fontStretch, Validators.required],
         visibility: [t.text?.visibility ?? this.textData.text.visibility, Validators.required],
       }),
@@ -1082,23 +1102,32 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
       this.addSelectControls(textForm, textFormGroup, t, cn);
     }
 
-    textForm.get('text.type')?.valueChanges.subscribe((type: any) => {
+    const typeSub = textForm.get('text.type')?.valueChanges.subscribe((type: any) => {
       if (type === 'select') {
         this.addSelectControls(textForm, textFormGroup, t, cn);
       } else {
         this.removeSelectControls(textFormGroup);
       }
     });
+    typeSub && this.formSubs.add(typeSub);
 
     return textForm;
   }
-  async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
+  private optionList$(apiUrl: string): Observable<any[] | null> {
+    return this.optionLists.list$(apiUrl);
+  }
 
-    await this.http.get<any[]>(apiUrl).subscribe({
-      next: (data) => {
-        this.apiData[controlName] = data['data'] || data;
-      },
-      error: () => {},
+  /** Resolves once the list has arrived (before, it resolved straight away). */
+  fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
+    return new Promise((resolve) => {
+      this.optionList$(apiUrl)
+        .pipe(take(1))
+        .subscribe((data) => {
+          if (data) {
+            this.apiData[controlName] = data;
+          }
+          resolve();
+        });
     });
   }
   async syncData(control: AbstractControl | null) {
@@ -1136,7 +1165,6 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
         result.push({ title: this.selectData[k].title, value: k });
       }
     }
-    console.log(result);
     return result;
   }
   private addSelectControls(
@@ -1433,17 +1461,24 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
 
     const dependentApi = `${data.api}${dependencyControl.value}`;
     this.fetchDataFromAPI(dependentApi, key);
-    dependencyControl.valueChanges.subscribe(async (value) => {
-      const dependentApi = `${data.api}${value}`;
-      await this.fetchDataFromAPI(dependentApi, key);
-      data.control.setValue(data.title, { emitEvent: true });
-    });
+    this.formSubs.add(
+      dependencyControl.valueChanges.subscribe(async (value) => {
+        const dependentApi = `${data.api}${value}`;
+        await this.fetchDataFromAPI(dependentApi, key);
+        data.control.setValue(data.title, { emitEvent: true });
+      })
+    );
   }
 
+  /** True while a save is on its way; further saves are ignored until it ends. */
+  saving = false;
+
   onSubmit(isCopy?: boolean) {
+    if (this.saving) return;
 
     if (this.postDetailsForm?.valid) {
       const postData = { ...this.postDetailsForm.value };
+      delete postData.download_counter;
       postData.h = Number(postData.h);
       postData.w = Number(postData.w);
       
@@ -1457,73 +1492,132 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
       };
 
       postData.data = postData.data as JSON[];
+      normalizePostTextData(postData);
       let addOrUpdate = isCopy == true || this.postDetails.id == null;
       postData.id = addOrUpdate ? '' : this.postDetails.id;
-      console.log('onSubmit: addOrUpdate: ' + addOrUpdate);
-      this.postService.updatePost(postData).subscribe({
+      if (isCopy) {
+        postData.title = this.copyTitle(postData.title);
+        postData.published = false;
+      }
+      this.saving = true;
+      this.postService.updatePost(postData).pipe(finalize(() => (this.saving = false))).subscribe({
         next: (res) => {
+          if (isCopy) {
+            // The editor now shows the copy: a draft with its own name and no downloads.
+            this.postDetailsForm?.patchValue({ title: postData.title, published: false });
+          }
+          this.postDetailsForm?.get('download_counter')?.setValue(res.download_counter ?? 0);
+          const wasNew = !this.postDetails.id;
+          const postId = res.id || this.postDetails.id;
           if (res.id) {
-            const postId = res.id;
             this.postDetailsForm?.get('id')?.setValue(postId);
             this.postDetails.id = postId;
-            this.router.navigate([], {
-              queryParams: { img: postId },
-              queryParamsHandling: 'merge',
-            });
           }
+          this.submitAttempted = false;
+          this.markClean();
           this.toastService.show(
-            `Post ${isCopy ? 'copied' : 'saved'} successfully`,
+            isCopy ? 'Saved as a new draft copy.' : 'Template saved.',
             {
               class: 'bg-success text-light',
               delay: 3000,
             }
           );
+          // The thumbnail is drawn from this editor's canvas, so move the address
+          // to the new template only after it is done.
           this.generateThumbnail()
-            .then((blob) => {
-              this.uploadThumbnail(this.postDetails.id, blob);
-            })
+            .then((blob) => this.uploadThumbnail(postId, blob))
             .catch((error) => {
               console.error('Thumbnail generation failed:', error);
-              this.toastService.show('Error generating thumbnail', {
+              this.toastService.show('The template was saved, but its preview image could not be made.', {
                 class: 'bg-warning text-dark',
                 delay: 5000,
               });
+            })
+            .finally(() => {
+              if ((wasNew || isCopy) && postId) {
+                // New template: replace the empty "new" page. Copy: a new page, so Back returns to the original.
+                this.router.navigate(['/election/template-editor', postId], { replaceUrl: wasNew && !isCopy });
+              }
             });
         },
         error: (err) => {
-          console.error('Post operation failed:', err);
-          this.toastService.show(`Failed to ${isCopy ? 'copy' : 'save'} post`, {
+          console.error('Template save failed:', err);
+          this.toastService.show(`The template could not be ${isCopy ? 'copied' : 'saved'}. Try again.`, {
             class: 'bg-danger text-light',
             delay: 5000,
           });
         },
       });
     } else {
-      this.postDetailsForm?.markAllAsTouched();
-      this.toastService.show('Please fill all required fields', {
-        class: 'bg-warning text-dark',
-        delay: 5000,
-      });
+      this.showMissingFields();
     }
   }
-  addPost(newPostData: PostDetails): void {
 
-    this.PS.addPost(newPostData).subscribe(
-      (response: PostDetails) => {
-        const addedDataId = response.id;
-        console.log('Added data ID:', addedDataId);
-        this.postDetailsForm?.get('id')?.setValue(addedDataId);
-        this.postDetails.id = addedDataId;
-        this.router.navigate([], {
-          queryParams: { img: addedDataId },
-          queryParamsHandling: 'merge',
-        });
-      },
-      (error) => {
-        console.error(error); // Handle error appropriately
-      }
-    );
+  private static readonly FIELD_LABELS: Record<string, string> = {
+    title: 'Template name',
+    info: 'Info',
+    h: 'Height',
+    w: 'Width',
+    backgroundurl: 'Background URL',
+  };
+
+  /** True when a field should show its error: touched, or Save was pressed. */
+  showError(name: string): boolean {
+    const c = this.postDetailsForm?.get(name);
+    return !!c && c.invalid && (c.touched || this.submitAttempted);
   }
+
+  /** Save was pressed with missing fields: say which, and take the user to them. */
+  private showMissingFields(): void {
+    const form = this.postDetailsForm;
+    if (!form) return;
+    this.submitAttempted = true;
+    form.markAllAsTouched();
+    const names = this.findInvalidControls().filter((n) => n !== 'data');
+    const labels = names.map((n) => TemplateEditorComponent.FIELD_LABELS[n] || n);
+    const layerIndex = this.dataArray?.controls.findIndex((c) => c.invalid) ?? -1;
+    let message: string;
+    if (labels.length) {
+      message = `Can't save yet. Fill in: ${labels.join(', ')}.`;
+    } else if (layerIndex >= 0) {
+      const title = (this.dataArray.at(layerIndex) as FormGroup).get('title')?.value || `Layer ${layerIndex + 1}`;
+      message = `Can't save yet. The layer "${title}" has a missing value.`;
+    } else {
+      message = "Can't save yet. Some details are missing.";
+    }
+    this.toastService.show(message, { class: 'bg-warning text-dark', delay: 6000 });
+
+    const settingsField = names.find((n) => n !== 'title');
+    if (names.includes('title')) {
+      this.focusField('title');
+    } else if (settingsField) {
+      this.openSettings();
+      this.focusField(settingsField);
+    } else if (layerIndex >= 0) {
+      this.selectedElement = layerIndex;
+    }
+  }
+
+  private focusField(id: string): void {
+    setTimeout(() => {
+      const el = typeof document !== 'undefined' ? (document.getElementById(id) as HTMLElement | null) : null;
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el?.focus({ preventScroll: true });
+    });
+  }
+
+  /** Show the template's own settings (info, size, background, visibility). */
+  openSettings(): void {
+    this.selectedElement = -1;
+  }
+  /** "Name" -> "Name (copy)" -> "Name (copy 2)" ... */
+  private copyTitle(title: string): string {
+    const base = String(title || 'Untitled').trim();
+    const m = base.match(/^(.*) \(copy(?: (\d+))?\)$/);
+    if (!m) return `${base} (copy)`;
+    return `${m[1]} (copy ${m[2] ? Number(m[2]) + 1 : 2})`;
+  }
+
   @ViewChild('svgElement') svgElement: ElementRef;
   private generateThumbnail(): Promise<Blob> {
 
@@ -1584,7 +1678,6 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
                   return reject(new Error('Canvas conversion failed'));
                 }
                 if (blob.size > 100000) {
-                  console.log('Compressing image...');
                   canvas.toBlob(
                     (compressedBlob) => resolve(compressedBlob || blob),
                     'image/jpeg',
@@ -1728,10 +1821,6 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
     await Promise.all(imageElements.map(loadImageAsBase64));
   }
 
-  getThumbnailUrl(postId: string): string {
-
-    return `${environment.MasterApi}/thumb-images/${postId}`;
-  }
   private uploadThumbnail(postId: string, blob: Blob): void {
 
     const file = new File([blob], `${postId}.jpg`, {
@@ -1754,110 +1843,155 @@ export class TemplateEditorComponent implements OnInit, AfterViewInit {
     });
   }
 
-  uploadThumbnailsBulk(items: [string, Blob][]): void {
 
-    const calls: Observable<any>[] = items.map(([postId, blob]) => {
-      const file = new File([blob], `${postId}.jpg`, {
-        type: blob.type || 'image/jpeg',
-      });
-      return this.postThumb.uploadPostThumbs(postId, [file]);
-    });
-
-    // forkJoin will fire when ALL inner observables complete (or error out if any fail)
-    forkJoin(calls).subscribe({
-      next: () => {
-        this.toastService.show('All thumbnails saved successfully', {
-          class: 'bg-success text-light',
-          delay: 3000,
-        });
-      },
-      error: (err) => {
-        console.error('One or more thumbnail uploads failed', err);
-        this.toastService.show('Some thumbnails failed to save', {
-          class: 'bg-danger text-light',
-          delay: 5000,
-        });
-      },
-    });
+  askDelete(): void {
+    this.deleteError = '';
+    this.deleteOpen = true;
   }
 
-  updatePost(newData: PostDetails): void {
-
-    this.PS.updatePost(newData).subscribe(
-      (response) => {},
-      (error) => {
-        console.error(error); // Handle error appropriately
-      }
-    );
+  closeDelete(): void {
+    if (!this.deleting) this.deleteOpen = false;
   }
+
   softDelete(): void {
-
     const id = this.postDetailsForm?.get('id')?.value;
-    id &&
-      this.PS.softDeletePost(id).subscribe(
-        (response) => {
-          console.log('Soft deletion successful:', response);
-          this.confirmDelete.hide();
-          window.close();
+    if (!id || this.deleting) return;
+    this.deleting = true;
+    this.deleteError = '';
+    this.postService
+      .softDeletePost(id)
+      .pipe(finalize(() => (this.deleting = false)))
+      .subscribe({
+        next: () => {
+          this.deleteOpen = false;
+          this.markClean();
+          this.toastService.show('Template deleted.', { class: 'bg-success text-light', delay: 4000 });
+          this.router.navigate(['/election/template-editor']);
         },
-        (error) => {
-          console.error('Error during soft deletion:', error);
-        }
-      );
-  }
-
-  hardDelete(): void {
-
-    const id = this.postDetailsForm?.get('id')?.value;
-    id &&
-      this.PS.hardDeletePost(id).subscribe(
-        (response) => {
-          console.log('Hard deletion successful:', response);
+        error: (error) => {
+          console.error('Template delete failed:', error);
+          const msg = String(error?.message || '');
+          this.deleteError = /not authorized|unauthorized/i.test(msg)
+            ? 'Only an administrator or owner can delete templates.'
+            : /signed in|signed out|session/i.test(msg)
+            ? 'Your session has ended. Sign in again, then try deleting.'
+            : error?.networkError || /failed to fetch|network/i.test(msg)
+            ? 'Could not reach the server. Check your connection and try again.'
+            : 'The template could not be deleted. Try again.';
         },
-        (error) => {
-          console.error('Error during hard deletion:', error);
-        }
-      );
+      });
   }
-  onScroll(event: any) {
 
-    const element = event.target;
-    // Synchronize the horizontal scroll position with the vertical scroll position
-    element.scrollLeft = element.scrollLeft;
+  /** Cancel: back to the template list (asks first if there are unsaved changes). */
+  leaveEditor(): void {
+    this.router.navigate(['/election/template-editor']);
   }
-  ngAfterViewInit(): void {}
+
+  /** The form's values without the option lists, to spot unsaved changes. */
+  private snapshot(): string {
+    if (!this.postDetailsForm) return '';
+    const { apiData, download_counter, ...values } = this.postDetailsForm.getRawValue();
+    return JSON.stringify(values);
+  }
+  markClean(): void {
+    this.cleanSnapshot = this.snapshot();
+    this.isDirty = false;
+  }
+  refreshDirty(): void {
+    this.isDirty = !!this.postDetailsForm && this.snapshot() !== this.cleanSnapshot;
+  }
+  /** Used by the route: ask before leaving with unsaved changes. */
+  canLeave(): boolean {
+    this.refreshDirty();
+    return !this.isDirty || confirm('You have unsaved changes. Leave without saving?');
+  }
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    this.refreshDirty();
+    if (this.isDirty) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.deleteOpen) {
+      this.closeDelete();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key?.toLowerCase() === 's') {
+      event.preventDefault();
+      if (!event.repeat && !this.modeOpen && !this.deleteOpen) this.onSubmit();
+    }
+  }
+
+  private setPageTitle(name: string | null | undefined): void {
+    const t = String(name || '').trim();
+    this.titleService.setTitle(`${t ? t + ' · ' : ''}Election template | PostNew`);
+  }
+
+  /** Load another template in place (Back / Forward between templates). */
+  private switchTo(id: string): void {
+    this.formSubs.unsubscribe();
+    this.formSubs = new Subscription();
+    this.postDetailsForm = undefined as any;
+    this.loadError = '';
+    this.submitAttempted = false;
+    this.isDirty = false;
+    this.selectedElement = null;
+    this.apiData = {};
+    this.selectData = {};
+    this.getPostById(id);
+  }
+
   ngOnInit(): void {
 
     this.buildActiveMap();
-    this.confirmDelete = new bootstrap.Modal(
-      document.getElementById('confirmDelete')!,
-      { focus: false, keyboard: false, static: false }
-    );
-    this.confirmDelete._element.addEventListener('hide.bs.modal', () => {});
-    this.confirmDelete._element.addEventListener('show.bs.modal', () => {});
-    this.confirmDelete._element.addEventListener('shown.bs.modal', () => {});
-
-    this.modeSelectModal = new bootstrap.Modal(
-      document.getElementById('modeSelectModal')!,
-      { focus: true, keyboard: false, static: 'static' }
+    this.subs.add(
+      this.background$
+        .pipe(debounceTime(400), distinctUntilChanged())
+        .subscribe((url) => this.getColors(url, 20))
     );
 
     if (this.imgParam) {
       this.getPostById(this.imgParam);
     } else {
       this.initForm();
-      // Use setTimeout to ensure the modal shows after initialization
-      setTimeout(() => {
-          if (this.modeSelectModal) this.modeSelectModal.show();
-      }, 500);
+      this.setPageTitle('New');
+      this.modeOpen = true;
     }
+
+    // Back / Forward between templates (for example after "Save as copy") keeps
+    // this same editor; load whatever template the address now names.
+    this.subs.add(
+      this.route.paramMap.subscribe((params) => {
+        const id = params.get('id');
+        const shownId = this.postDetailsForm?.get('id')?.value;
+        if (id && this.postDetailsForm && id !== shownId) {
+          this.refreshDirty();
+          if (this.isDirty && !confirm('You have unsaved changes. Leave without saving?')) {
+            // Stay on this template: put its address back.
+            shownId && this.router.navigate(['/election/template-editor', shownId], { replaceUrl: true });
+            return;
+          }
+          this.imgParam = id;
+          this.switchTo(id);
+        }
+      })
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+    this.formSubs.unsubscribe();
   }
 
   setTemplateMode(mode: 'campaign' | 'supporter') {
     if (this.postDetailsForm) {
       this.postDetailsForm.patchValue({ templateType: mode });
       this.templateType = mode;
-      this.modeSelectModal?.hide();
+      this.modeOpen = false;
+      this.markClean();
     }
   }
   getFormGroup(item: AbstractControl): FormGroup {

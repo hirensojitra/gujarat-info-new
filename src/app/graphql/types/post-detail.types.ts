@@ -301,6 +301,13 @@ export interface MinimalPost {
   info: string;
   image: string | null;
   updated_at: string | null;
+  deleted_at?: string | null;
+  download_counter?: number;
+  w?: number;
+  h?: number;
+  published?: boolean;
+  category?: { id: string; name: string } | null;
+  subcategory?: { id: string; name: string } | null;
 }
 
 export interface MinimalPostListResponse {

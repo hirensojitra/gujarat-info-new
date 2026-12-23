@@ -1,0 +1,14 @@
+.tes-section {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.form-control-color {
+  flex: 0 0 48px;
+  width: 48px;
+  padding: 0.2rem;
+}

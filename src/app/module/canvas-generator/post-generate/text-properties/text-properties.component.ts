@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import {
   Component,
   Input,
@@ -12,6 +12,8 @@ import {
 import { AbstractControl, FormControl, FormGroup } from '@angular/forms';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { FontService } from 'src/app/common/services/fonts.service';
+import { SKIP_GLOBAL_LOADER } from 'src/app/common/interceptor/http-loader.interceptor';
+import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
 
 interface ShapeControl {
   id: string;
@@ -39,7 +41,8 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
     };
   } = {};
   @Output() apiDataChange = new EventEmitter<{ [key: string]: any[] }>();
-  apiData: { [key: string]: any[] } = {};
+  /** Option lists, loaded once by the editor and shared by every text panel. */
+  @Input() apiData: { [key: string]: any[] } = {};
   fontFamilies: { family: string; variables: string[]; names: string[] }[] = [];
   formData:FormGroup;
   private _subscriptions: Subscription[] = [];
@@ -50,7 +53,6 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit(): void {
     this.formData = this.formGroupData as FormGroup;
-    this.initializeData();
     this.setupFontFamilySubscription();
   }
 
@@ -65,9 +67,18 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
     this.teardownSubscriptions();
   }
 
+  /** The text panel's four tabs, and the settings sections each one shows. */
+  private readonly textTabSections: { [tab: string]: string[] } = {
+    tabText: ['edit'],
+    tabFont: ['typography', 'opacity', 'textTransformation'],
+    tabBox: ['textBox', 'rotate', 'position'],
+    tabEffects: ['textEffectsPanel'],
+  };
   getActiveControl(rectIndex: number, controlId: string): boolean {
-    const controls = this.controlSet[rectIndex];
-    return !!controls.find(control => control.id === controlId && control.active);
+    const controls = this.controlSet?.[rectIndex] || [];
+    const active = controls.find((control) => control.active);
+    if (!active) return false;
+    return active.id === controlId || !!this.textTabSections[active.id]?.includes(controlId);
   }
 
   isRotationActive(deg: number): boolean {
@@ -105,7 +116,9 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
 
   async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
     try {
-      const data = await firstValueFrom(this.http.get<any[]>(apiUrl));
+      const data = await firstValueFrom(this.http.get<any[]>(currentApiUrl(apiUrl), {
+          context: new HttpContext().set(SKIP_GLOBAL_LOADER, true),
+        }));
       this.apiData[controlName] = data['data'] || data;
       this.apiDataChange.emit(this.apiData);
     } catch (error) {
@@ -155,34 +168,4 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  private setupDependency(
-    key: string,
-    data: { control: FormControl; api: string; dependency: string }
-  ): void {
-    const dependencyControl = this.selectData[data.dependency]?.control;
-
-    if (dependencyControl) {
-      const sub = dependencyControl.valueChanges.subscribe(async (value) => {
-        await this.fetchDataFromAPI(`${data.api}${value}`, key);
-        data.control.setValue(this.selectData[key].title, { emitEvent: true });
-      });
-
-      this._subscriptions.push(sub);
-
-      // Initial fetch
-      if (dependencyControl.value) {
-        this.fetchDataFromAPI(`${data.api}${dependencyControl.value}`, key);
-      }
-    }
-  }
-  private initializeData(): void {
-    for (const key in this.selectData) {
-      const data = this.selectData[key];
-      if (data.dependency === 'none') {
-        this.loadData(key, data.api);
-      } else {
-        this.setupDependency(key, data);
-      }
-    }
-  }
 }

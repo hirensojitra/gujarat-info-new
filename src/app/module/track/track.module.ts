@@ -18,7 +18,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TrackRoutingModule } from './track-routing.module';
 import { TrackViewComponent } from './track-view/track-view.component';
 import { TrackListComponent } from './track-list/track-list.component';
-import { PageSidebarModule } from 'src/app/common/component/page-sidebar/page-sidebar.module';
+
 
 
 @NgModule({
@@ -29,7 +29,7 @@ import { PageSidebarModule } from 'src/app/common/component/page-sidebar/page-si
   imports: [
     CommonModule,
     TrackRoutingModule,
-    PageSidebarModule,
+
     FormsModule,
     ReactiveFormsModule,
     

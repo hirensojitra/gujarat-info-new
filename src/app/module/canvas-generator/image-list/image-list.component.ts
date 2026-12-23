@@ -1,47 +1,48 @@
 // src/app/images/image-list/image-list.component.ts
-
 import {
   Component,
   OnInit,
-  AfterViewInit,
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
-  ElementRef,
-  Inject,
-  PLATFORM_ID,
-  ViewChild,
-  Renderer2,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute, Router, UrlTree, NavigationExtras } from '@angular/router';
+import { Observable, Subject, of } from 'rxjs';
 import {
-  ActivatedRoute,
-  Router,
-  UrlTree,
-  NavigationExtras,
-} from '@angular/router';
-import { Observable, Subject } from 'rxjs';
-import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
   map,
-  switchMap,
-  tap,
-  takeUntil,
   shareReplay,
   startWith,
-  withLatestFrom,
+  switchMap,
+  takeUntil,
+  tap,
 } from 'rxjs/operators';
-
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
 import { RoleService } from 'src/app/common/services/role.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
+import { CategoryService } from 'src/app/common/services/category.service';
 import {
+  MinimalPost,
   MinimalPostListResponse,
   Pagination,
-  PostDetails,
 } from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
 
-declare const Masonry: any;
+type SortBy = 'created_at' | 'title' | 'download_counter';
+
+interface ListParams {
+  page: number;
+  limit: number;
+  search: string;
+  sortBy: SortBy;
+  order: 'asc' | 'desc';
+  category: string;
+}
+
+const PAGE_SIZES = [12, 24, 48];
+const SORTS: SortBy[] = ['created_at', 'title', 'download_counter'];
 
 @Component({
   selector: 'app-image-list',
@@ -49,142 +50,185 @@ declare const Masonry: any;
   styleUrls: ['./image-list.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ImageListComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('masonryGrid', { static: true }) masonryGridRef!: ElementRef;
-
-  public isBrowser: boolean;
-  public search = '';
-  public sortBy: 'created_at' | 'title' = 'created_at';
-  public order: 'asc' | 'desc' = 'desc';
-  public limit = 12;
+export class ImageListComponent implements OnInit, OnDestroy {
+  public readonly pageSizes = PAGE_SIZES;
+  /** Placeholder cards shown while a page loads. */
+  public readonly skeletons = Array.from({ length: 12 });
   public imgUrl = `${environment.MasterApi}/thumb-images/`;
 
-  // exposed to template
-  posts$!: Observable<Partial<PostDetails>[]>;
+  // Bound to the filter controls; the URL is the source of truth.
+  public search = '';
+  public sortBy: SortBy = 'created_at';
+  public order: 'asc' | 'desc' = 'desc';
+  public category = '';
+  public limit = PAGE_SIZES[0];
+  public currentPage = 1;
+
+  posts$!: Observable<MinimalPost[]>;
   pagination$!: Observable<Pagination>;
   loading$!: Observable<boolean>;
+  failed$!: Observable<boolean>;
   isAdmin$!: Observable<boolean>;
-
-  private destroy$ = new Subject<void>();
-  private masonryInstance!: any;
-
-  // drive everything from URL
-  public currentPage = 1; // ← new
-  public pageSizes = [12, 24, 48]; // optional preset page-size buttons
-
-  // drive everything from URL
-  private params$ = this.route.queryParams.pipe(
-    map((p) => ({
-      page: +p['page'] || 1,
-      limit: +p['limit'] || this.limit,
-      search: p['search'] || this.search,
-      sortBy: p['sortBy'] || this.sortBy,
-      order: p['order'] || this.order,
-    })),
-    tap((p) => {
-      // keep imperative props in sync so ngModel still works
-      this.currentPage = p.page; // ← set here
-      this.search = p.search;
-      this.sortBy = p.sortBy as any;
-      this.order = p.order as any;
-      this.limit = p.limit;
-    }),
-    takeUntil(this.destroy$)
+  categories$ = this.categorySvc.getCategories().pipe(
+    catchError(() => of([])),
+    shareReplay(1)
   );
+
+  /** Thumbnails that failed to load, shown as a placeholder instead. */
+  public missingThumbs = new Set<string>();
+  /** Thumbnails that have loaded, so their placeholder shimmer can go. */
+  public loadedThumbs = new Set<string>();
+
+  private searchInput$ = new Subject<string>();
+  private destroy$ = new Subject<void>();
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private postSvc: NewPostDetailService,
+    private categorySvc: CategoryService,
     private authSvc: AuthenticationService,
     private roleSvc: RoleService,
-    @Inject(PLATFORM_ID) private platformId: Object,
-    private cdr: ChangeDetectorRef,
-    private renderer: Renderer2
-  ) {
-    this.isBrowser = isPlatformBrowser(platformId);
-  }
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
-    // 1) Admin flag for “Edit” button
     this.isAdmin$ = this.authSvc.user$.pipe(
       switchMap((u) =>
         u
-          ? this.roleSvc
-              .getRoleById(u.role_id)
-              .pipe(
-                map((r) =>
-                  ['owner', 'administrator'].includes(
-                    r?.code.toLowerCase() ?? ''
-                  )
-                )
-              )
-          : [false]
+          ? this.roleSvc.getRoleById(u.role_id).pipe(
+              map((r) => ['owner', 'administrator'].includes(r?.code.toLowerCase() ?? '')),
+              catchError(() => of(false))
+            )
+          : of(false)
       ),
+      shareReplay({ bufferSize: 1, refCount: true }),
       takeUntil(this.destroy$)
     );
 
-    // 2) Fetch posts once per param-change, share result
-    const sharedData$ = this.params$.pipe(
-      switchMap(({ page, limit, search, sortBy, order }) =>
-        this.postSvc.getMinimalPosts({ page, limit, search, sortBy, order })
+    const params$ = this.route.queryParams.pipe(
+      map((p): ListParams => {
+        const limit = +p['limit'];
+        return {
+          page: Math.max(1, +p['page'] || 1),
+          limit: PAGE_SIZES.includes(limit) ? limit : PAGE_SIZES[0],
+          search: p['search'] || '',
+          sortBy: SORTS.includes(p['sortBy']) ? p['sortBy'] : 'created_at',
+          order: p['order'] === 'asc' ? 'asc' : 'desc',
+          category: p['category'] || '',
+        };
+      }),
+      tap((p) => {
+        this.currentPage = p.page;
+        this.limit = p.limit;
+        this.search = p.search;
+        this.sortBy = p.sortBy;
+        this.order = p.order;
+        this.category = p.category;
+      }),
+      shareReplay({ bufferSize: 1, refCount: true }),
+      takeUntil(this.destroy$)
+    );
+
+    const result$ = params$.pipe(
+      switchMap((p) =>
+        this.postSvc
+          .getMinimalPosts({
+            page: p.page,
+            limit: p.limit,
+            search: p.search,
+            sortBy: p.sortBy,
+            order: p.order,
+            category_id: p.category || undefined,
+          })
+          .pipe(
+            map((resp: MinimalPostListResponse) => ({ resp, error: false })),
+            catchError(() => of({ resp: null as MinimalPostListResponse | null, error: true })),
+            startWith(null)
+          )
       ),
       tap(() => this.cdr.markForCheck()),
       shareReplay({ bufferSize: 1, refCount: true })
     );
 
-    // derive the three observables without re-triggering HTTP
-    this.posts$ = sharedData$.pipe(
-      map((resp: MinimalPostListResponse) => resp.posts.map((p) => ({ ...p })))
+    this.loading$ = result$.pipe(map((r) => r === null));
+    this.failed$ = result$.pipe(map((r) => !!r?.error));
+    this.posts$ = result$.pipe(
+      map((r) => r?.resp?.posts ?? []),
+      startWith([] as MinimalPost[])
     );
-    this.pagination$ = sharedData$.pipe(map((resp) => resp.pagination));
-    // loading: true on params change, false once sharedData$ emits
-    this.loading$ = this.params$.pipe(
-      switchMap(() =>
-        sharedData$.pipe(
-          map(() => false),
-          startWith(true)
-        )
-      )
+    this.pagination$ = result$.pipe(
+      map((r) => r?.resp?.pagination ?? null),
+      map((pg) => pg as Pagination)
     );
-  }
 
-  ngAfterViewInit(): void {
-    if (this.isBrowser) {
-      this.initMasonry();
-      window.addEventListener('resize', this.initMasonry);
-    }
+    // Search a moment after typing stops, not on every key.
+    this.searchInput$
+      .pipe(debounceTime(350), map((s) => s.trim()), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe((s) => {
+        this.search = s;
+        this.applyFilters();
+      });
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    window.removeEventListener('resize', this.initMasonry);
+  }
+
+  onSearchInput(value: string): void {
+    this.searchInput$.next(value);
+  }
+
+  clearSearch(): void {
+    this.search = '';
+    this.searchInput$.next('');
+    this.applyFilters();
+  }
+
+  /** Search, sort or category changed: always reload from page 1, even when already on page 1. */
+  applyFilters(): void {
+    this.currentPage = 1;
+    this.updateUrl();
+  }
+
+  resetFilters(): void {
+    this.search = '';
+    this.category = '';
+    this.sortBy = 'created_at';
+    this.order = 'desc';
+    this.applyFilters();
+  }
+
+  get hasFilters(): boolean {
+    return !!this.search || !!this.category;
   }
 
   changePage(page: number): void {
-    if (page !== this.currentPage) {
+    if (page && page !== this.currentPage) {
       this.currentPage = page;
       this.updateUrl();
     }
   }
 
   changePageSize(limit: number): void {
-    if (limit !== this.limit) {
+    if (PAGE_SIZES.includes(limit) && limit !== this.limit) {
       this.limit = limit;
       this.currentPage = 1;
       this.updateUrl();
     }
   }
+
   private updateUrl(): void {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
         page: this.currentPage,
         limit: this.limit,
-        search: this.search,
+        search: this.search || null,
         sortBy: this.sortBy,
         order: this.order,
+        category: this.category || null,
       },
       queryParamsHandling: 'merge',
     });
@@ -192,26 +236,35 @@ export class ImageListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   navigateToEdit(postId: string): void {
     const extras: NavigationExtras = { queryParams: { img: postId } };
-    const tree: UrlTree = this.router.createUrlTree(
-      ['/images/post-generate'],
-      extras
-    );
+    const tree: UrlTree = this.router.createUrlTree(['/images/post-generate'], extras);
     window.open(this.router.serializeUrl(tree), '_blank');
   }
 
-  onSvgLoad(e: Event): void {
-    const parent = (e.target as HTMLElement).parentElement;
-    if (parent) {
-      this.renderer.removeClass(parent, 'opacity-0');
-      this.initMasonry();
-      console.log('SVG loaded');
-    }
+  onThumbLoad(id: string): void {
+    this.loadedThumbs.add(id);
+    this.cdr.markForCheck();
   }
 
-  private initMasonry(): void {
-    this.masonryInstance = new Masonry(this.masonryGridRef.nativeElement, {
-      itemSelector: '.masonry-box',
-      percentPosition: true,
-    });
+  onThumbError(id: string): void {
+    this.missingThumbs.add(id);
+    this.cdr.markForCheck();
+  }
+
+  /** "Festival · Diwali", or null when the post has no category. */
+  categoryLabel(post: MinimalPost): string | null {
+    const c = post.category?.name?.trim();
+    const s = post.subcategory?.name?.trim();
+    if (!c && !s) return null;
+    return [c, s].filter(Boolean).join(' · ');
+  }
+
+  /** First letters of the title, for the placeholder of a missing thumbnail. */
+  initials(title: string | null | undefined): string {
+    const t = (title || '').trim();
+    return t ? Array.from(t)[0] : '?';
+  }
+
+  trackById(_: number, post: MinimalPost): string {
+    return post.id;
   }
 }

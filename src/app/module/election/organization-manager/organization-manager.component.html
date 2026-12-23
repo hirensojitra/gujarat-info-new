@@ -111,8 +111,21 @@
             </div>
             
             <div class="col-md-6 mb-3">
-              <label class="form-label fw-semibold text-secondary">Fully Qualified Name <span class="text-danger">*</span></label>
-              <input type="text" class="form-control shadow-sm" formControlName="name" placeholder="e.g. Amreli Taluka Panchayat">
+              <label class="form-label fw-semibold text-secondary">System Name <span class="badge bg-secondary ms-1" style="font-size:9px">Auto</span></label>
+              <input type="text" class="form-control shadow-sm bg-light" formControlName="name" placeholder="Auto-generated from geography" readonly>
+              <small class="text-muted"><i class="fa fa-lock me-1"></i>Auto-derived from geography. Cannot be edited manually.</small>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label fw-semibold text-secondary">
+                Display Name
+                <span class="badge bg-warning text-dark ms-1" style="font-size:9px">Editable</span>
+              </label>
+              <input type="text" class="form-control shadow-sm" formControlName="display_name"
+                     placeholder="Leave blank to use system name">
+              <small class="text-muted">Only change if official localization/branding requires it.</small>
             </div>
           </div>
           

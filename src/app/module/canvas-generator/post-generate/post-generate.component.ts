@@ -1,7 +1,9 @@
+import { textBackgroundFormConfig, textLayoutFormConfig } from 'src/app/common/helpers/text-layout.helper';
 import {
-  AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
+  OnDestroy,
   OnInit,
   ViewChild,
 } from '@angular/core';
@@ -28,17 +30,21 @@ import {
 import { ColorService } from 'src/app/common/services/color.service';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { PostDetailService } from 'src/app/common/services/post-detail.service';
 import { FontService } from 'src/app/common/services/fonts.service';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { animate, style, transition, trigger } from '@angular/animations';
-import { environment } from 'src/environments/environment';
 import { PostThumbService } from 'src/app/common/services/post-thumb.service';
-import { forkJoin, Observable } from 'rxjs';
+import { Observable, Subject, of, Subscription } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, finalize, map, shareReplay, take } from 'rxjs/operators';
+import { Title } from '@angular/platform-browser';
+import { SvgResponseDirective } from 'src/app/common/directives/svg-response.directive';
+import { SKIP_GLOBAL_LOADER } from 'src/app/common/interceptor/http-loader.interceptor';
+import { sizedImageUrl } from 'src/app/common/helpers/image-url.helper';
+import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
 import { CategoryService } from 'src/app/common/services/category.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
-declare const bootstrap: any;
+import { normalizeFontSizeAdjust, normalizePostTextData } from 'src/app/common/helpers/svg-text-attributes.helper';
 interface FontStyles {
   [fontFamily: string]: Set<string>;
 }
@@ -84,10 +90,45 @@ interface ShapeControls {
     ]),
   ],
 })
-export class PostGenerateComponent implements OnInit, AfterViewInit {
-  Seq: number = 1;
+export class PostGenerateComponent implements OnInit, OnDestroy {
+  /** Shown instead of the editor when the post can't be loaded. */
+  loadError: string | null = null;
+  /** One request per option-list address, shared by every field that needs it. */
+  private optionCache = new Map<string, Observable<any[] | null>>();
+  /** One listener per dependent field; replaced each time the layers are rebuilt. */
+  private dependencySubs = new Map<string, Subscription>();
+  private subs = new Subscription();
+  /** Listeners on the current post's form; replaced when another post loads. */
+  private formSubs = new Subscription();
+  /** Background address typed in the settings: the palette waits for a pause. */
+  private background$ = new Subject<string>();
+  /** Only the newest palette request may update the swatches. */
+  private colorsRequest = 0;
+  /** True when the form differs from what was loaded or last saved. */
+  isDirty = false;
+  /** True while a save is on its way, so repeat clicks and Ctrl+S are ignored. */
+  saving = false;
+  /** True while a delete is on its way; deleteError explains a failed one. */
+  deleting = false;
+  deleteError = '';
+  /** Set when Save was pressed with missing fields, so every one is shown. */
+  submitAttempted = false;
+  private cleanSnapshot = '';
+  /** Outline drawn over the selected layer on the poster. */
+  selectionBox: { left: number; top: number; width: number; height: number } | null = null;
+  private selectionFrame = 0;
+  @ViewChild(SvgResponseDirective) private drawer?: SvgResponseDirective;
+  @ViewChild('svgContainer') private svgContainer?: ElementRef<HTMLElement>;
   isExpanded: boolean = false;
-  selectedElement: number | null = null;
+  private _selectedElement: number | null = null;
+  /** Open panel: -1 post settings, 0..n-1 a layer, n the layer list. */
+  get selectedElement(): number | null {
+    return this._selectedElement;
+  }
+  set selectedElement(value: number | null) {
+    this._selectedElement = value;
+    this.scheduleSelectionBox();
+  }
   colorSet: string[] = [];
   activeControlIndex!: number;
   controlSet: ShapeControl[][] = [];
@@ -174,37 +215,10 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       { id: 'control', title: 'Control', icon: 'fa-x-control', active: false },
     ],
     text: [
-      { id: 'typography', title: 'Typography', icon: 'fa-font', active: true },
-      { id: 'edit', title: 'Edit', icon: 'fa-x-edit', active: false },
-      {
-        id: 'textShadow',
-        title: 'Shadow',
-        icon: 'fa-eye-slash',
-        active: false,
-      },
-      {
-        id: 'textBackground',
-        title: 'Background',
-        icon: 'fa-x-text-background',
-        active: false,
-      },
-      { id: 'textEffects', title: 'Effects', icon: 'fa-magic', active: false },
-      {
-        id: 'textTransformation',
-        title: 'Transformation',
-        icon: 'fa-text-width',
-        active: false,
-      },
-      { id: 'opacity', title: 'Opacity', icon: 'fa-x-opacity', active: false },
-      {
-        id: 'position',
-        title: 'Position',
-        icon: 'fa-x-position',
-        active: false,
-      },
-      { id: 'dimension', title: 'Dimension', icon: 'fa-x-dimension', active: false },
-      { id: 'control', title: 'Control', icon: 'fa-x-control', active: false },
-      { id: 'rotate', title: 'Rotation', icon: 'fa-x-rotation', active: false },
+      { id: 'tabText', title: 'Text', icon: 'fa-x-edit', active: true },
+      { id: 'tabFont', title: 'Font & colour', icon: 'fa-font', active: false },
+      { id: 'tabBox', title: 'Box & layout', icon: 'fa-x-dimension', active: false },
+      { id: 'tabEffects', title: 'Effects', icon: 'fa-magic', active: false },
     ],
     image: [
       {
@@ -308,7 +322,8 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       },
     ],
   };
-  confirmDelete: any;
+  /** The delete confirmation is open. */
+  deleteOpen = false;
   apiData: { [key: string]: any[] } = {};
   selectData: {
     [key: string]: {
@@ -332,31 +347,43 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     private fb: FormBuilder,
     private colorService: ColorService,
     private route: ActivatedRoute,
-    private PS: PostDetailService,
     private fontService: FontService,
     private router: Router,
     private http: HttpClient,
     private toastService: ToastService,
     private postThumb: PostThumbService,
     private categoryService: CategoryService,
-    private postService: NewPostDetailService
+    private postService: NewPostDetailService,
+    private titleService: Title
   ) {
-    console.log('constructor: ' + this.Seq++);
-    this.route.queryParams.subscribe((params) => {
-      this.imgParam = params['img'];
-    });
+    this.subs.add(
+      this.route.queryParams.subscribe((params) => {
+        const img = params['img'];
+        const previous = this.imgParam;
+        this.imgParam = img;
+        // Back or Forward to another post (for example after Save as copy):
+        // show that post, not the one still on screen. Our own navigate after
+        // a save carries the id already in the form, so it is skipped.
+        if (this.postDetailsForm && img && img !== previous && img !== this.postDetailsForm.get('id')?.value) {
+          this.switchToPost(img, previous);
+        }
+      })
+    );
     this.fontFamilies = this.fontService.fontFamilies;
   }
   async getColors(image: string, colorCounts: number) {
-    console.log('getColors: ' + this.Seq++);
+    const request = ++this.colorsRequest;
     try {
-      this.colorSet = await this.colorService.getColors(image, colorCounts);
+      const colors = await this.colorService.getColors(sizedImageUrl(image, 'small'), colorCounts);
+      // A slower, older request must not overwrite the palette of a newer image.
+      if (request === this.colorsRequest) {
+        this.colorSet = colors;
+      }
     } catch (error) {
       console.error('Error updating colors:', error);
     }
   }
   getColorClass(isActive: boolean): string {
-    console.log('getColorClass: ' + this.Seq++);
     if (isActive) {
       return '';
     } else {
@@ -364,12 +391,19 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     }
   }
   updateColor(event: any, control: any) {
-    console.log('updateColor: ' + this.Seq++);
     const value = (event.target as HTMLInputElement).value;
     control?.setValue(value);
   }
+  /** A boxed text's width was dragged on the poster. */
+  onBoxResize(e: { index: number; boxWidth: number; x: number }) {
+    const text = (this.postDetailsForm?.get('data') as FormArray | null)?.at(e.index)?.get('text');
+    text?.patchValue({ boxWidth: e.boxWidth, x: e.x });
+  }
   updateValue(d: { data: Data; index: number }) {
-    console.log('updateValue: ' + this.Seq++);
+    setTimeout(() => {
+      this.refreshDirty();
+      this.scheduleSelectionBox();
+    });
     const value = this.postDetailsForm?.get('data') as FormArray | null;
     if (value) {
       const t = value.at(d.index) as FormControl | null;
@@ -444,15 +478,12 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     this.postDetails.data = value?.value;
   }
   getSelected(d: { index: number }) {
-    console.log('getSelected: ' + this.Seq++);
     this.selectedElement = d.index;
   }
   getPostById(postId: any): void {
-    console.log('getPostById: ' + this.Seq++);
     this.postService.getPostById(postId).subscribe(
       (post) => {
         if (post) {
-          console.log('Post fetched successfully:', post);
           // Map the fetched post to match the local PostDetails interface
           this.postDetails = {
             ...post,
@@ -506,18 +537,17 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
           };
           this.initForm();
         } else {
-          console.error('Post not found');
+          this.loadError = 'This post was not found. It may have been deleted.';
         }
       },
       (error) => {
         console.error('Error fetching post:', error);
+        this.loadError = 'Could not load this post. Check your connection and try again.';
       }
     );
   }
   dataArray!: FormArray;
   initForm() {
-    console.log('initForm: ' + this.Seq++);
-    console.log(this.postDetails.category);
     this.postDetailsForm = this.fb.group({
       id: [this.postDetails.id],
       deleted: [this.postDetails.deleted, Validators.required],
@@ -525,10 +555,8 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       w: [Number(this.postDetails.w), Validators.required],
       title: [this.postDetails.title, Validators.required],
       backgroundurl: [this.postDetails.backgroundurl, Validators.required],
-      download_counter: [
-        this.postDetails.download_counter,
-        Validators.required,
-      ],
+      // Shown for information only: downloads change it, saving never does.
+      download_counter: [{ value: this.postDetails.download_counter ?? 0, disabled: true }],
       info: [this.postDetails.info || '', Validators.required],
       info_show: [this.postDetails.info_show || false],
       published: [this.postDetails.published || false],
@@ -541,19 +569,21 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       data: this.fb.array([]),
       apiData: this.apiData,
     });
-    this.postDetailsForm
-      ?.get('backgroundurl')
-      ?.valueChanges.subscribe(async (v) => {
+    const form = this.postDetailsForm;
+    this.formSubs.unsubscribe();
+    this.formSubs = new Subscription();
+    this.formSubs.add(
+      form.get('backgroundurl')!.valueChanges.subscribe((v) => {
         this.postDetails.backgroundurl = v;
-        await this.getColors(v, 20);
-      });
-    this.postDetailsForm.valueChanges.subscribe(async (v) => {
-      this.postDetails = v;
-    });
-    this.postDetailsForm.get('category_id').valueChanges.subscribe((val) => {
-      this.onCategoryChange();
-    });
-    this.categories$ = this.categoryService.getCategories();
+        this.background$.next(v);
+      })
+    );
+    this.formSubs.add(form.valueChanges.subscribe((v) => (this.postDetails = v)));
+    this.formSubs.add(form.valueChanges.pipe(debounceTime(150)).subscribe(() => this.refreshDirty()));
+    this.formSubs.add(form.get('title')!.valueChanges.subscribe((t) => this.setPageTitle(t)));
+    this.setPageTitle(this.postDetails.title);
+    this.formSubs.add(form.get('category_id')!.valueChanges.subscribe(() => this.onCategoryChange()));
+    this.categories$ ??= this.categoryService.getCategories().pipe(shareReplay(1));
     if (this.postDetails.category?.id) {
       this.subcategories$ = this.categoryService.getSubcategories(
         this.postDetails.category?.id
@@ -561,22 +591,19 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     }
     this.getColors(this.postDetails.backgroundurl, 10);
     this.dataArray = this.postDetailsForm.get('data') as FormArray;
-    this.postDetails.data.forEach((d) => {
-      d.rect && this.addData('rect', d);
-      d.circle && this.addData('circle', d);
-      d.ellipse && this.addData('ellipse', d);
-      d.line && this.addData('line', d);
-      d.text && this.addData('text', d);
-      d.image && this.addData('image', d);
-    });
-    this.rebuild(this.postDetails.data);
+    // rebuild() creates one form group per layer. Building them here as well
+    // made every layer twice on each load.
+    const items = this.postDetails.data || [];
+    this.rebuild(items);
+    this.selectedElement = items.length;
+    // After the panels have set their defaults, this is the saved state.
+    setTimeout(() => this.markClean());
   }
 
   onCategoryChange(): void {
     const categoryId = this.postDetailsForm.get('category_id').value;
     if (categoryId) {
       this.subcategories$ = this.categoryService.getSubcategories(categoryId);
-      console.log('Subcategories loaded for category:', categoryId);
       this.postDetailsForm.get('subcategory_id').setValue(null);
       this.postDetailsForm.get('subcategory_id').enable();
     } else {
@@ -585,7 +612,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
   }
 
   addData(t: string, value?: Data) {
-    console.log('addData: ' + this.Seq++);
 
     let d: FormGroup = this.fb.group({});
     switch (t) {
@@ -622,7 +648,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     this.selectedElement = this.dataArray.length;
   }
   removeData(index: number) {
-    console.log('removeData: ' + this.Seq++);
     const d = this.dataArray.at(index);
     const cn = d.get('text')?.get('controlName')?.value;
     let canDelete: string[] = [];
@@ -659,7 +684,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
    * Clone the data item at `index` and insert the duplicate before it.
    */
   duplicateData(index: number) {
-    console.log('duplicateData: ' + this.Seq++);
     // 1) Get the source group and its plain value
     const srcGroup = this.dataArray.at(index) as FormGroup;
     const srcValue = srcGroup.getRawValue() as Data;
@@ -712,7 +736,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
   }
 
   private checkDependency(controlName: string, index: number): string[] {
-    console.log('checkDependency: ' + this.Seq++);
     const hasDependency: string[] = [];
     this.dataArray.controls.some((control, i) => {
       if (i !== index) {
@@ -746,7 +769,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     },
   };
   createRectFormGroup(r: Data): FormGroup {
-    console.log('createRectFormGroup: ' + this.Seq++);
     return this.fb.group({
       title: [r.title || '', Validators.required],
       editable: [r.editable || false],
@@ -791,7 +813,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
   };
 
   createCircleFormGroup(c: Data): FormGroup {
-    console.log('createCircleFormGroup: ' + this.Seq++);
     return this.fb.group({
       title: [c.title, Validators.required],
       editable: [c.editable],
@@ -832,7 +853,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     },
   };
   createEllipseFormGroup(e: Data): FormGroup {
-    console.log('createEllipseFormGroup: ' + this.Seq++);
     return this.fb.group({
       title: [e.title || '', Validators.required],
       editable: [e.editable || false],
@@ -878,7 +898,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
   };
 
   createLineFormGroup(l: Data): FormGroup {
-    console.log('createLineFormGroup: ' + this.Seq++);
     return this.fb.group({
       title: [l.title, Validators.required],
       editable: [l.editable],
@@ -975,13 +994,12 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
         stroke: '#000000',
         strokeWidth: 0,
         strokeOpacity: 1,
-        fontSizeAdjust: 0,
+        fontSizeAdjust: null, // 0 would mean zero-height text, not "off"
         fontStretch: 'normal',
         visibility: 'visible',
       },
     };
   createTextFormGroup(t: Data): FormGroup {
-    console.log('createTextFormGroup: ' + this.Seq++);
     const textForm = this.fb.group({
       title: [t.title, Validators.required],
       editable: [t.editable],
@@ -1013,9 +1031,9 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
         }),
         backgroundColor: [t.text?.backgroundColor ?? this.textData.text.backgroundColor, Validators.required],
         textEffects: this.fb.group({
-          enable: [false],
+          enable: [t.text?.textEffects?.enable ?? false],
           gradient: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.gradient?.enable ?? false],
             startColor: [
               t.text?.textEffects.gradient.startColor ?? this.textData.text.textEffects.gradient.startColor,
               Validators.required,
@@ -1030,12 +1048,12 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
             ],
           }),
           outline: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.outline?.enable ?? false],
             color: [t.text?.textEffects.outline.color ?? this.textData.text.textEffects.outline.color, Validators.required],
             width: [t.text?.textEffects.outline.width ?? this.textData.text.textEffects.outline.width, Validators.required],
           }),
           glow: this.fb.group({
-            enable: [false],
+            enable: [t.text?.textEffects?.glow?.enable ?? false],
             color: [t.text?.textEffects.glow.color ?? this.textData.text.textEffects.glow.color, Validators.required],
             blur: [t.text?.textEffects.glow.blur ?? this.textData.text.textEffects.glow.blur, Validators.required],
           }),
@@ -1048,6 +1066,8 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
         opacity: [t.text?.opacity ?? this.textData.text.opacity, Validators.required],
         originX: [t.text?.originX ?? this.textData.text.originX],
         originY: [t.text?.originY ?? this.textData.text.originY],
+        ...textLayoutFormConfig(t.text),
+        ...textBackgroundFormConfig(t.text),
         wordSpacing: [t.text?.wordSpacing ?? this.textData.text.wordSpacing, Validators.required],
         fontVariant: [t.text?.fontVariant ?? this.textData.text.fontVariant, Validators.required],
         direction: [t.text?.direction ?? this.textData.text.direction, Validators.required],
@@ -1066,7 +1086,7 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
         stroke: [t.text?.stroke ?? this.textData.text.stroke, Validators.required],
         strokeWidth: [t.text?.strokeWidth ?? this.textData.text.strokeWidth, Validators.required],
         strokeOpacity: [t.text?.strokeOpacity ?? this.textData.text.strokeOpacity, Validators.required],
-        fontSizeAdjust: [t.text?.fontSizeAdjust ?? this.textData.text.fontSizeAdjust, Validators.required],
+        fontSizeAdjust: [normalizeFontSizeAdjust(t.text?.fontSizeAdjust)],
         fontStretch: [t.text?.fontStretch ?? this.textData.text.fontStretch, Validators.required],
         visibility: [t.text?.visibility ?? this.textData.text.visibility, Validators.required],
       }),
@@ -1078,7 +1098,10 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       this.addSelectControls(textForm, textFormGroup, t, cn);
     }
 
-    textForm.get('text.type')?.valueChanges.subscribe((type: any) => {
+    textForm
+      .get('text.type')
+      ?.valueChanges.pipe(distinctUntilChanged())
+      .subscribe((type: any) => {
       if (type === 'select') {
         this.addSelectControls(textForm, textFormGroup, t, cn);
       } else {
@@ -1088,17 +1111,39 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
 
     return textForm;
   }
-  async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
-    console.log('fetchDataFromAPI: ' + this.Seq++);
-    await this.http.get<any[]>(apiUrl).subscribe({
-      next: (data) => {
-        this.apiData[controlName] = data['data'] || data;
-      },
-      error: () => {},
+  private optionList$(apiUrl: string): Observable<any[] | null> {
+    let list$ = this.optionCache.get(apiUrl);
+    if (!list$) {
+      list$ = this.http
+        .get<any>(currentApiUrl(apiUrl), {
+          // Lists load behind the editor; don't cover the page with the loader.
+          context: new HttpContext().set(SKIP_GLOBAL_LOADER, true),
+        })
+        .pipe(
+          map((res) => res?.['data'] || res),
+          catchError(() => {
+            this.optionCache.delete(apiUrl); // try again next time
+            return of(null);
+          }),
+          shareReplay(1)
+        );
+      this.optionCache.set(apiUrl, list$);
+    }
+    return list$;
+  }
+  fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
+    return new Promise((resolve) => {
+      this.optionList$(apiUrl)
+        .pipe(take(1))
+        .subscribe((data) => {
+          if (data) {
+            this.apiData[controlName] = data;
+          }
+          resolve();
+        });
     });
   }
   async syncData(control: AbstractControl | null) {
-    console.log('syncData: ' + this.Seq++);
     if (!(control instanceof FormGroup)) {
       console.error('Invalid form group');
       return;
@@ -1121,18 +1166,15 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
   }
 
   getControlByKey(key: string) {
-    console.log('getControlByKey: ' + this.Seq++);
     return this.selectData[key];
   }
   dependencyList(key: string): { title: string; value: string }[] {
-    console.log('dependencyList: ' + this.Seq++);
     const result: { title: string; value: string }[] = [];
     for (const k in this.selectData) {
       if (k !== key) {
         result.push({ title: this.selectData[k].title, value: k });
       }
     }
-    console.log(result);
     return result;
   }
   private addSelectControls(
@@ -1141,7 +1183,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     t: Data,
     cn: string
   ) {
-    console.log('addSelectControls: ' + this.Seq++);
     this.selectData[cn] = {
       title: textForm.get('title')?.value || '',
       control: textFormGroup.get('text') as FormControl,
@@ -1175,7 +1216,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     }
   }
   private removeSelectControls(textFormGroup: FormGroup) {
-    console.log('removeSelectControls: ' + this.Seq++);
     if (textFormGroup.contains('lang')) {
       textFormGroup.removeControl('lang');
     }
@@ -1190,7 +1230,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     }
   }
   createSvgPropertiesFormGroup(svg: SvgProperties): FormGroup {
-    console.log('createSvgPropertiesFormGroup: ' + this.Seq++);
     return this.fb.group({
       fill: [svg.fill, Validators.required],
       stroke: [svg.stroke, Validators.required],
@@ -1220,7 +1259,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     },
   };
   createImageFormGroup(i: Data): FormGroup {
-    console.log('createImageFormGroup: ' + this.Seq++);
     return this.fb.group({
       title: [i.title, Validators.required],
       editable: [i.editable],
@@ -1265,7 +1303,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
   }
 
   toggleExpand(event: Event) {
-    console.log('toggleExpand: ' + this.Seq++);
     event.stopPropagation();
     this.isExpanded = !this.isExpanded;
   }
@@ -1365,8 +1402,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     return false;
   }
   async rebuild(dataArray: Data[]) {
-    console.log('rebuild: ' + this.Seq++);
-    console.log('rebuild: ' + this.Seq++);
     this.dataArray.clear();
     this.controlSet = [];
     for (let i = 0; i < dataArray.length; i++) {
@@ -1384,7 +1419,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       item.image && this.dataArray.push(this.createImageFormGroup(item));
       item.image && this.controlSet.push(this.controlValues.image);
     }
-    this.postDetailsForm?.get('data')?.setValue(dataArray);
     if (this.positionShuffle == false) {
       for (const key in this.selectData) {
         const data = this.selectData[key];
@@ -1397,7 +1431,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     }
   }
   findInvalidControls() {
-    console.log('findInvalidControls: ' + this.Seq++);
     const invalidControls = [];
     if (this.postDetailsForm) {
       const controls = this.postDetailsForm.controls;
@@ -1410,7 +1443,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     return invalidControls;
   }
   private loadData(key: string, api: string) {
-    console.log('loadData: ' + this.Seq++);
     if (!this.apiData[key]) {
       this.fetchDataFromAPI(api, key);
     }
@@ -1424,44 +1456,69 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
       dependency: string;
     }
   ) {
-    console.log('setupDependency: ' + this.Seq++);
     if (!data.api.endsWith('/')) {
       data.api += '/';
     }
     const dependencyKey = data.dependency;
-    const dependencyControl = this.selectData[dependencyKey].control;
+    const dependencyControl = this.selectData[dependencyKey]?.control;
+    if (!dependencyControl) {
+      return;
+    }
 
     const dependentApi = `${data.api}${dependencyControl.value}`;
     this.fetchDataFromAPI(dependentApi, key);
-    dependencyControl.valueChanges.subscribe(async (value) => {
-      const dependentApi = `${data.api}${value}`;
-      await this.fetchDataFromAPI(dependentApi, key);
-      data.control.setValue(data.title, { emitEvent: true });
-    });
+    // rebuild() runs on every reorder, add and delete: replace the old
+    // listener instead of stacking another one.
+    this.dependencySubs.get(key)?.unsubscribe();
+    this.dependencySubs.set(
+      key,
+      dependencyControl.valueChanges.subscribe(async (value) => {
+        await this.fetchDataFromAPI(`${data.api}${value}`, key);
+        data.control.setValue(data.title, { emitEvent: true });
+      })
+    );
   }
 
   onSubmit(isCopy?: boolean) {
-    console.log('onSubmit: ' + this.Seq++);
+    if (this.saving) {
+      return;
+    }
     if (this.postDetailsForm?.valid) {
       const postData = this.postDetailsForm.value;
       postData.h = Number(postData.h);
       postData.w = Number(postData.w);
       delete postData.apiData;
+      // The server keeps the count; never send the value loaded when the editor opened.
+      delete postData.download_counter;
       postData.data = postData.data as JSON[];
-      let addOrUpdate = isCopy == true || this.postDetails.id == null;
-      postData.id = addOrUpdate ? '' : this.postDetails.id;
-      console.log('onSubmit: addOrUpdate: ' + addOrUpdate);
-      this.postService.updatePost(postData).subscribe({
+      normalizePostTextData(postData);
+      let addOrUpdate = isCopy == true || !this.postDetailsForm.get('id')?.value;
+      postData.id = addOrUpdate ? '' : this.postDetailsForm.get('id')?.value;
+      if (isCopy) {
+        // A copy starts as a draft, with its own title, so it never goes live as a duplicate.
+        postData.title = this.copyTitle(postData.title);
+        postData.published = false;
+      }
+      this.saving = true;
+      this.postService.updatePost(postData).pipe(finalize(() => (this.saving = false))).subscribe({
         next: (res) => {
           if (res.id) {
             const postId = res.id;
             this.postDetailsForm?.get('id')?.setValue(postId);
             this.postDetails.id = postId;
+            if (isCopy) {
+              this.postDetailsForm.patchValue({ title: postData.title, published: false });
+              this.postDetailsForm.get('download_counter')?.setValue(res.download_counter ?? 0);
+            }
             this.router.navigate([], {
               queryParams: { img: postId },
               queryParamsHandling: 'merge',
+              // A brand-new post: Back should not return to the empty editor.
+              replaceUrl: !this.imgParam,
             });
           }
+          this.submitAttempted = false;
+          this.markClean();
           this.toastService.show(
             `Post ${isCopy ? 'copied' : 'saved'} successfully`,
             {
@@ -1490,34 +1547,100 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
         },
       });
     } else {
-      this.postDetailsForm?.markAllAsTouched();
-      this.toastService.show('Please fill all required fields', {
-        class: 'bg-warning text-dark',
-        delay: 5000,
-      });
+      this.showMissingFields();
     }
   }
-  addPost(newPostData: PostDetails): void {
-    console.log('addPost: ' + this.Seq++);
-    this.PS.addPost(newPostData).subscribe(
-      (response: PostDetails) => {
-        const addedDataId = response.id;
-        console.log('Added data ID:', addedDataId);
-        this.postDetailsForm?.get('id')?.setValue(addedDataId);
-        this.postDetails.id = addedDataId;
-        this.router.navigate([], {
-          queryParams: { img: addedDataId },
-          queryParamsHandling: 'merge',
-        });
-      },
-      (error) => {
-        console.error(error); // Handle error appropriately
-      }
-    );
+
+  private static readonly FIELD_LABELS: Record<string, string> = {
+    title: 'Post name',
+    info: 'Info',
+    category_id: 'Category',
+    subcategory_id: 'Subcategory',
+    h: 'Height',
+    w: 'Width',
+    backgroundurl: 'Background URL',
+  };
+
+  /** True when a field should show its error: touched, or Save was pressed. */
+  showError(name: string): boolean {
+    const c = this.postDetailsForm?.get(name);
+    return !!c && c.invalid && (c.touched || this.submitAttempted);
+  }
+
+  /** Save was pressed with missing fields: say which, and take the user to them. */
+  private showMissingFields(): void {
+    const form = this.postDetailsForm;
+    if (!form) return;
+    this.submitAttempted = true;
+    form.markAllAsTouched();
+    const names = this.findInvalidControls().filter((n) => n !== 'data');
+    // The subcategory list stays locked until a category is chosen; both are needed.
+    if (names.includes('category_id') && !names.includes('subcategory_id')) {
+      names.push('subcategory_id');
+    }
+    const labels = names.map((n) => PostGenerateComponent.FIELD_LABELS[n] || n);
+    const layerIndex = this.dataArray?.controls.findIndex((c) => c.invalid) ?? -1;
+
+    let message: string;
+    if (labels.length) {
+      message = `Can't save yet. Fill in: ${labels.join(', ')}.`;
+    } else if (layerIndex >= 0) {
+      const info = this.layerInfo((this.dataArray.at(layerIndex) as FormGroup).getRawValue());
+      message = `Can't save yet. The layer "${info.label}" has a missing value.`;
+    } else {
+      message = "Can't save yet. Some details are missing.";
+    }
+    this.toastService.show(message, { class: 'bg-warning text-dark', delay: 6000 });
+
+    // Take the user to the first problem.
+    const settingsField = names.find((n) => n !== 'title');
+    if (names.includes('title')) {
+      this.focusField('title');
+    } else if (settingsField) {
+      this.openPostSettings();
+      this.focusField(settingsField === 'category_id' ? 'category' : settingsField === 'subcategory_id' ? 'subcategory' : settingsField);
+    } else if (layerIndex >= 0) {
+      this.selectedElement = layerIndex;
+      this.scheduleSelectionBox();
+    }
+  }
+
+  private focusField(id: string): void {
+    setTimeout(() => {
+      const el = typeof document !== 'undefined' ? (document.getElementById(id) as HTMLElement | null) : null;
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el?.focus({ preventScroll: true });
+    });
+  }
+
+  /** Load another post in place, asking first if there are unsaved changes. */
+  private switchToPost(id: string, previous: string | undefined): void {
+    if (this.isDirty && !confirm('You have unsaved changes. Leave without saving?')) {
+      // Stay: put the address back to the post on screen.
+      this.imgParam = previous;
+      this.router.navigate([], {
+        queryParams: { img: this.postDetailsForm?.get('id')?.value || null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      }).then(() => this.setPageTitle(this.postDetailsForm?.get('title')?.value));
+      return;
+    }
+    this.isDirty = false;
+    this.submitAttempted = false;
+    this.loadError = '';
+    this.selectionBox = null;
+    this.postDetailsForm = undefined;
+    this.getPostById(id);
+  }
+  /** "Title (copy)", "Title (copy 2)", … */
+  private copyTitle(title: string | null | undefined): string {
+    const t = (title || 'Untitled post').trim();
+    const m = t.match(/^(.*) \(copy(?: (\d+))?\)$/);
+    if (!m) return `${t} (copy)`;
+    return `${m[1]} (copy ${m[2] ? +m[2] + 1 : 2})`;
   }
   @ViewChild('svgElement') svgElement: ElementRef;
   private generateThumbnail(): Promise<Blob> {
-    console.log('generateThumbnail: ' + this.Seq++);
     return new Promise(async (resolve, reject) => {
       try {
         if (!this.svgElement?.nativeElement) {
@@ -1575,7 +1698,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
                   return reject(new Error('Canvas conversion failed'));
                 }
                 if (blob.size > 100000) {
-                  console.log('Compressing image...');
                   canvas.toBlob(
                     (compressedBlob) => resolve(compressedBlob || blob),
                     'image/jpeg',
@@ -1607,7 +1729,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     });
   }
   getFontStylesFromSVG(svgElement: SVGElement | HTMLElement): FontStyles {
-    console.log('getFontStylesFromSVG: ' + this.Seq++);
     const textElements = svgElement.querySelectorAll('text');
     const fontStyles: FontStyles = {}; // Initialize as an empty object
     textElements.forEach((text) => {
@@ -1628,7 +1749,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     return fontStyles;
   }
   async loadFonts(fontStyles: FontStyles) {
-    console.log('loadFonts: ' + this.Seq++);
     const svg = this.svgElement.nativeElement;
     let svgDefs =
       (svg.querySelector('defs') as SVGDefsElement) ||
@@ -1670,7 +1790,6 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     }
   }
   async loadFontAsBase64(fontUrl: string): Promise<string> {
-    console.log('loadFontAsBase64: ' + this.Seq++);
     const response = await fetch(fontUrl);
     const fontData = await response.arrayBuffer();
     return btoa(
@@ -1719,12 +1838,7 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     await Promise.all(imageElements.map(loadImageAsBase64));
   }
 
-  getThumbnailUrl(postId: string): string {
-    console.log('getThumbnailUrl: ' + this.Seq++);
-    return `${environment.MasterApi}/thumb-images/${postId}`;
-  }
   private uploadThumbnail(postId: string, blob: Blob): void {
-    console.log('uploadThumbnail: ' + this.Seq++);
     const file = new File([blob], `${postId}.jpg`, {
       type: blob.type || 'image/jpeg',
     });
@@ -1746,97 +1860,181 @@ export class PostGenerateComponent implements OnInit, AfterViewInit {
     });
   }
 
-  uploadThumbnailsBulk(items: [string, Blob][]): void {
-    console.log('uploadThumbnailsBulk: ' + this.Seq++);
-    const calls: Observable<any>[] = items.map(([postId, blob]) => {
-      const file = new File([blob], `${postId}.jpg`, {
-        type: blob.type || 'image/jpeg',
-      });
-      return this.postThumb.uploadPostThumbs(postId, [file]);
-    });
 
-    // forkJoin will fire when ALL inner observables complete (or error out if any fail)
-    forkJoin(calls).subscribe({
-      next: () => {
-        this.toastService.show('All thumbnails saved successfully', {
-          class: 'bg-success text-light',
-          delay: 3000,
-        });
-      },
-      error: (err) => {
-        console.error('One or more thumbnail uploads failed', err);
-        this.toastService.show('Some thumbnails failed to save', {
-          class: 'bg-danger text-light',
-          delay: 5000,
-        });
-      },
-    });
+  /** Open the delete dialog with no leftover error from an earlier try. */
+  askDelete(): void {
+    this.deleteError = '';
+    this.deleteOpen = true;
   }
 
-  updatePost(newData: PostDetails): void {
-    console.log('updatePost: ' + this.Seq++);
-    this.PS.updatePost(newData).subscribe(
-      (response) => {},
-      (error) => {
-        console.error(error); // Handle error appropriately
-      }
-    );
+  closeDelete(): void {
+    if (!this.deleting) this.deleteOpen = false;
   }
+
   softDelete(): void {
-    console.log('softDelete: ' + this.Seq++);
     const id = this.postDetailsForm?.get('id')?.value;
-    id &&
-      this.PS.softDeletePost(id).subscribe(
-        (response) => {
-          console.log('Soft deletion successful:', response);
-          this.confirmDelete.hide();
-          window.close();
+    if (!id || this.deleting) return;
+    this.deleting = true;
+    this.deleteError = '';
+    this.postService.softDeletePost(id)
+      .pipe(finalize(() => (this.deleting = false)))
+      .subscribe({
+        next: () => {
+          this.deleteOpen = false;
+          this.markClean();
+          this.toastService.show('Post deleted. You can restore it from Deleted posts.', {
+            class: 'bg-success text-light',
+            delay: 4000,
+          });
+          this.router.navigate(['/images/list']);
         },
-        (error) => {
+        error: (error) => {
           console.error('Error during soft deletion:', error);
-        }
-      );
+          const msg = String(error?.message || '');
+          this.deleteError = /not authorized/i.test(msg)
+            ? 'Only an administrator or owner can delete posts.'
+            : /signed in|signed out|session/i.test(msg)
+            ? 'Your session has ended. Sign in again, then try deleting.'
+            : error?.networkError || /failed to fetch|network/i.test(msg)
+            ? 'Could not reach the server. Check your connection and try again.'
+            : 'The post could not be deleted. Try again.';
+        },
+      });
   }
 
-  hardDelete(): void {
-    console.log('hardDelete: ' + this.Seq++);
-    const id = this.postDetailsForm?.get('id')?.value;
-    id &&
-      this.PS.hardDeletePost(id).subscribe(
-        (response) => {
-          console.log('Hard deletion successful:', response);
-        },
-        (error) => {
-          console.error('Error during hard deletion:', error);
-        }
-      );
-  }
-  onScroll(event: any) {
-    console.log('onScroll: ' + this.Seq++);
-    const element = event.target;
-    // Synchronize the horizontal scroll position with the vertical scroll position
-    element.scrollLeft = element.scrollLeft;
-  }
-  ngAfterViewInit(): void {}
   ngOnInit(): void {
-    console.log('ngOnInit: ' + this.Seq++);
     this.buildActiveMap();
-    this.confirmDelete = new bootstrap.Modal(
-      document.getElementById('confirmDelete')!,
-      { focus: false, keyboard: false, static: false }
+    this.subs.add(
+      this.background$
+        .pipe(debounceTime(400), distinctUntilChanged())
+        .subscribe((url) => this.getColors(url, 20))
     );
-    this.confirmDelete._element.addEventListener('hide.bs.modal', () => {});
-    this.confirmDelete._element.addEventListener('show.bs.modal', () => {});
-    this.confirmDelete._element.addEventListener('shown.bs.modal', () => {});
+    // Load categories at the same time as the post, not after it.
+    this.categories$ = this.categoryService.getCategories().pipe(shareReplay(1));
+    this.subs.add(this.categories$.subscribe({ error: () => {} }));
     this.imgParam && this.getPostById(this.imgParam);
     !this.imgParam && this.initForm();
   }
+  /** The form's values without the option lists, to spot unsaved changes. */
+  private snapshot(): string {
+    if (!this.postDetailsForm) {
+      return '';
+    }
+    const { apiData, ...values } = this.postDetailsForm.getRawValue();
+    return JSON.stringify(values);
+  }
+  markClean(): void {
+    this.cleanSnapshot = this.snapshot();
+    this.isDirty = false;
+  }
+  refreshDirty(): void {
+    this.isDirty = !!this.postDetailsForm && this.snapshot() !== this.cleanSnapshot;
+  }
+  /** Used by the route: ask before leaving with unsaved changes. */
+  canLeave(): boolean {
+    return !this.isDirty || confirm('You have unsaved changes. Leave without saving?');
+  }
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.isDirty) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.deleteOpen) {
+      this.closeDelete();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key?.toLowerCase() === 's') {
+      event.preventDefault();
+      // Holding the keys repeats the event; one save per press is enough.
+      if (!event.repeat) this.onSubmit();
+    }
+  }
+  close(): void {
+    this.router.navigate(['/images/list']);
+  }
+  openPostSettings(): void {
+    this.selectedElement = -1;
+  }
+  private setPageTitle(title: string | null | undefined): void {
+    this.titleService.setTitle(`${(title || 'Untitled post').trim()} · Post editor | PostNew`);
+  }
+  @HostListener('window:resize')
+  scheduleSelectionBox(): void {
+    if (typeof requestAnimationFrame === 'undefined') {
+      return;
+    }
+    cancelAnimationFrame(this.selectionFrame);
+    this.selectionFrame = requestAnimationFrame(() => this.updateSelectionBox());
+  }
+  private updateSelectionBox(): void {
+    const index = this.selectedElement;
+    const element = index !== null && index >= 0 ? this.drawer?.layerElement(index) : null;
+    const container = this.svgContainer?.nativeElement;
+    if (!element || !container || !element.isConnected) {
+      this.selectionBox = null;
+      return;
+    }
+    const r = element.getBoundingClientRect();
+    const c = container.getBoundingClientRect();
+    if (!r.width && !r.height) {
+      this.selectionBox = null;
+      return;
+    }
+    const pad = 4;
+    this.selectionBox = {
+      left: r.left - c.left - pad,
+      top: r.top - c.top - pad,
+      width: r.width + pad * 2,
+      height: r.height + pad * 2,
+    };
+  }
+  /** Icon and a readable name for a layer row: what it shows, then its title. */
+  layerInfo(item: Data): { icon: string; label: string; title: string } {
+    const title = (item?.title || '').trim();
+    if (item?.text) {
+      let label = String(item.text.text ?? '');
+      if (item.text.type === 'select' && item.text.controlName) {
+        const option = (this.apiData[item.text.controlName] || []).find(
+          (o: any) => String(o?.id) === label
+        );
+        if (option) {
+          label = item.text.lang === 'gu' ? option.gu_name || option.name : option.name;
+        }
+      }
+      label = label.replace(/\s+/g, ' ').trim();
+      return { icon: 'fa-font', label: label || title || 'Text', title: label && label !== title ? title : '' };
+    }
+    const kinds: [keyof Data, string, string][] = [
+      ['image', 'fa-image', 'Photo'],
+      ['rect', 'fa-square-o', 'Rectangle'],
+      ['circle', 'fa-circle-o', 'Circle'],
+      ['ellipse', 'fa-circle-o', 'Ellipse'],
+      ['line', 'fa-minus', 'Line'],
+    ];
+    const kind = kinds.find(([key]) => item?.[key]);
+    return { icon: kind ? kind[1] : 'fa-question', label: title || (kind ? kind[2] : 'Layer'), title: '' };
+  }
+  ngOnDestroy(): void {
+    if (typeof cancelAnimationFrame !== 'undefined') {
+      cancelAnimationFrame(this.selectionFrame);
+    }
+    this.subs.unsubscribe();
+    this.dependencySubs.forEach((sub) => sub.unsubscribe());
+    this.dependencySubs.clear();
+    this.formSubs.unsubscribe();
+  }
+  /** Keep layer rows in place while their values change. */
+  trackByIndex(index: number): number {
+    return index;
+  }
   getFormGroup(item: AbstractControl): FormGroup {
-    console.log('getFormGroup: ' + this.Seq++);
     return item as FormGroup;
   }
   handleApiDataChange(updatedApiData: { [key: string]: any[] }) {
-    console.log('handleApiDataChange: ' + this.Seq++);
     this.apiData = { ...this.apiData, ...updatedApiData };
   }
 }

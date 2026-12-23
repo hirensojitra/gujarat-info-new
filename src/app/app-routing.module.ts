@@ -143,7 +143,7 @@ const routes: Routes = [
       {
         path: 'img-upload',
         component: LayoutComponent,
-        data: { roles: ['administrator', 'owner'] },
+        data: { roleCode: ['ADMINISTRATOR', 'OWNER'] },
         canActivate: [AuthGuard, RoleGuard],
         children: [
           {
@@ -202,7 +202,7 @@ const routes: Routes = [
       {
         path: 'frame-management',
         canActivate: [AuthGuard, RoleGuard],
-        data: { roles: ['owner', 'administrator'] },
+        data: { roleCode: ['OWNER', 'ADMINISTRATOR'] },
         children: [
           {
             path: '',
@@ -229,7 +229,7 @@ const routes: Routes = [
       {
         path: 'post-management',
         canActivate: [AuthGuard, RoleGuard],
-        data: { roles: ['owner'] },
+        data: { roleCode: ['OWNER'] },
         children: [
           {
             path: '',
@@ -261,15 +261,23 @@ const routes: Routes = [
             loadChildren: () =>
               import('./module/view/view.module').then((m) => m.ViewModule),
             canActivate: [AuthGuard, RoleGuard],
-            data: { roles: ['owner'] },
+            data: { roleCode: ['OWNER', 'ADMINISTRATOR'] },
+          },
+          {
+            path: 'users',
+            canActivate: [AuthGuard, RoleGuard],
+            data: { roleCode: ['OWNER'] },
+            loadChildren: () =>
+              import('./module/all-users/all-users.module').then(
+                (m) => m.AllUsersModule
+              ),
           },
         ],
       },
-      
       {
         path: 'img',
         component: LayoutComponent,
-        data: { roles: ['admin'] },
+        data: { roleCode: ['ADMINISTRATOR', 'OWNER'] },
         canActivate: [AuthGuard, RoleGuard],
         children: [
           {
@@ -294,7 +302,7 @@ const routes: Routes = [
       {
         path: 'track',
         canActivate: [AuthGuard, RoleGuard],
-        data: { roles: ['owner', 'administrator'] },
+        data: { roleCode: ['OWNER', 'ADMINISTRATOR'] },
         loadChildren: () =>
           import('./module/track/track.module').then(
             (m) => m.TrackModule
@@ -303,7 +311,7 @@ const routes: Routes = [
       {
         path: 'election',
         canActivate: [AuthGuard, RoleGuard],
-        data: { roles: ['owner', 'administrator'] },
+        data: { roleCode: ['OWNER', 'ADMINISTRATOR'] },
         loadChildren: () =>
           import('./module/election/election.module').then(
             (m) => m.ElectionModule

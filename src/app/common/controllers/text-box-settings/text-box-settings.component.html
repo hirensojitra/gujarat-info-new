@@ -1,0 +1,61 @@
+<div [formGroup]="group" class="tbs" *ngIf="group">
+    <label class="form-label d-block mb-1">Text type</label>
+    <div class="btn-group w-100 tbs-modes" role="group" aria-label="Text type">
+        <button type="button" class="btn btn-sm" *ngFor="let m of modes" [title]="m.hint"
+            [class.btn-primary]="mode === m.id" [class.btn-outline-secondary]="mode !== m.id"
+            [attr.aria-pressed]="mode === m.id" (click)="setMode(m.id)">{{ m.label }}</button>
+    </div>
+    <small class="text-muted d-block mt-1 mb-3">{{ hint }}</small>
+
+    <ng-container *ngIf="mode">
+        <div class="mb-3">
+            <label class="form-label" [for]="idPrefix + '-bw'">Box width</label>
+            <div class="d-flex align-items-center gap-2">
+                <input type="range" class="form-range flex-grow-1" min="20" [max]="posterWidth" step="1"
+                    formControlName="boxWidth" aria-label="Box width">
+                <input type="number" class="form-control form-control-sm tbs-num" min="20"
+                    formControlName="boxWidth" [id]="idPrefix + '-bw'">
+            </div>
+            <small class="text-muted">You can also drag the round handles on the poster.</small>
+        </div>
+
+        <div class="row g-2 mb-3">
+            <div class="col-6" *ngIf="mode === 'lines'">
+                <label class="form-label" [for]="idPrefix + '-ml'">Most lines</label>
+                <input type="number" class="form-control form-control-sm" min="1" max="20"
+                    formControlName="maxLines" [id]="idPrefix + '-ml'">
+            </div>
+            <div class="col-6" *ngIf="mode === 'paragraph'">
+                <label class="form-label" [for]="idPrefix + '-bh'">Box height</label>
+                <input type="number" class="form-control form-control-sm" min="0" placeholder="No limit"
+                    formControlName="boxHeight" [id]="idPrefix + '-bh'">
+            </div>
+            <div class="col-6">
+                <label class="form-label" [for]="idPrefix + '-mf'">Smallest font size</label>
+                <input type="number" class="form-control form-control-sm" min="1" placeholder="Half size"
+                    formControlName="minFs" [id]="idPrefix + '-mf'">
+            </div>
+        </div>
+
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" [id]="idPrefix + '-el'" [checked]="ellipsisOn"
+                (change)="setEllipsis($event)">
+            <label class="form-check-label" [for]="idPrefix + '-el'">End with "…" when it still doesn't fit</label>
+        </div>
+        <div class="form-check mb-3" *ngIf="mode !== 'single'">
+            <input class="form-check-input" type="checkbox" formControlName="justify" [id]="idPrefix + '-ju'">
+            <label class="form-check-label" [for]="idPrefix + '-ju'">Justify (stretch full lines to the box
+                width)</label>
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label" [for]="idPrefix + '-va'">Text is placed by its</label>
+            <select class="form-select form-select-sm" formControlName="vAlign" [id]="idPrefix + '-va'">
+                <option [ngValue]="null">First line (as before)</option>
+                <option ngValue="top">Top</option>
+                <option ngValue="middle">Middle</option>
+                <option ngValue="bottom">Bottom</option>
+            </select>
+        </div>
+    </ng-container>
+</div>

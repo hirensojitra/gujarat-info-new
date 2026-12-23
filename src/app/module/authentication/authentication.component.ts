@@ -5,6 +5,7 @@ import { ToastService } from 'src/app/common/services/toast.service';
 import { RegisterService } from 'src/app/common/services/register.service';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
 import { CookieService } from 'ngx-cookie-service';
+import { RememberMeService } from 'src/app/common/services/remember-me.service';
 
 declare const google: any;
 
@@ -27,7 +28,8 @@ export class AuthenticationComponent {
     private registerService: RegisterService,
     private authService: AuthenticationService,
     private toast: ToastService,
-    private cookie: CookieService
+    private cookie: CookieService,
+    private rememberMe: RememberMeService
   ) {}
 
   handleGoogleCredential(response: any): void {
@@ -37,8 +39,9 @@ export class AuthenticationComponent {
       this.isLoading = true;
       this.errorMessage = '';
 
+      const rememberMe = this.rememberMe.value;
       this.registerService
-        .googleAuth(idToken)
+        .googleAuth(idToken, rememberMe)
         .pipe(
           catchError((err) => {
             this.isLoading = false;
@@ -58,7 +61,7 @@ export class AuthenticationComponent {
               sameSite: 'Lax',
             } as const;
 
-            this.authService.saveSession(result.token, result.user);
+            this.authService.saveSession(result.token, result.user, rememberMe);
             // route off to the new component
             if (result.requiresPassword) {
               this.cookie.set(

@@ -1,35 +1,70 @@
 <div class="position-absolute h-100 w-100">
+    <div class="pg-skeleton" *ngIf="!postDetailsForm && !loadError" aria-busy="true" aria-label="Loading post">
+        <div class="pg-skeleton-top"><div class="pg-shimmer pg-skeleton-title"></div></div>
+        <div class="pg-skeleton-body">
+            <div class="pg-skeleton-stage"><div class="pg-shimmer pg-skeleton-poster"></div></div>
+            <div class="pg-skeleton-layers">
+                <div class="pg-shimmer pg-skeleton-layer" *ngFor="let n of [1, 2, 3, 4, 5, 6]"></div>
+            </div>
+        </div>
+    </div>
+    <div class="pg-load-error" *ngIf="loadError" role="alert">
+        <i class="fa fa-exclamation-circle fa-2x text-secondary mb-3"></i>
+        <p class="mb-3">{{ loadError }}</p>
+        <a class="btn btn-outline-secondary" routerLink="/images/list">Back to posts</a>
+    </div>
     <!-- <pre *ngIf="postDetailsForm.value">{{postDetailsForm.value | json}}</pre> -->
     <form class="container-fluid p-0 h-100 d-flex flex-column" [formGroup]="postDetailsForm" *ngIf="postDetailsForm"
         (ngSubmit)="onSubmit()">
-        <div class="d-flex align-items-center w-100 p-3 shadow border-bottom">
-            <div class="form-group d-flex">
-                <div class="form-label d-none">Name</div>
-                <label for="title" class="me-2 h4 m-0"><i class="fa fa-edit"></i></label>
-                <input type="text" id="title" class="h4 m-0 border-0 border-secondary w-auto max-w-200-px"
-                    formControlName="title" placeholder="Enter Image Name">
+        <div class="pg-toolbar d-flex align-items-center w-100 px-3 py-2 gap-2 shadow-sm border-bottom bg-white">
+            <button type="button" class="btn btn-light btn-sm" (click)="close()" title="Back to posts">
+                <i class="fa fa-arrow-left"></i><span class="d-none d-sm-inline ms-1">Posts</span>
+            </button>
+            <div class="d-flex align-items-center flex-grow-1 min-w-0">
+                <input type="text" id="title" class="form-control form-control-sm pg-title" formControlName="title"
+                    placeholder="Post name" aria-label="Post name" [class.is-invalid]="showError('title')"
+                    [attr.aria-invalid]="showError('title')" [title]="showError('title') ? 'Give the post a name' : ''">
+                <span class="badge rounded-pill text-bg-warning ms-2 text-nowrap" *ngIf="isDirty">Unsaved changes</span>
             </div>
-            <div class="ms-auto text-nowrap d-flex">
-                <button class="btn btn-success ms-2" title="Save"><i class="fa fa-save"></i></button>
-                <button class="btn btn-success ms-2" *ngIf="postDetailsForm.get('id')?.value" type="button"
-                    (click)="onSubmit(true)" title="Copy"><i class="fa fa-copy"></i></button>
-                <button class="btn btn-danger ms-2" type="button" title="Cancel"><i class="fa fa-close"></i></button>
-                <button class="btn btn-danger ms-2" type="button" title="Delete"
-                    *ngIf="postDetailsForm.get('id')?.value" (click)="confirmDelete.show()"><i
-                        class="fa fa-trash"></i></button>
+            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" (click)="openPostSettings()"
+                [class.active]="selectedElement === -1" title="Category, visibility and size">
+                <i class="fa fa-cog"></i><span class="d-none d-md-inline ms-1">Post settings</span>
+            </button>
+            <button type="submit" class="btn btn-success btn-sm text-nowrap" title="Save (Ctrl+S)"
+                [disabled]="saving" [attr.aria-busy]="saving">
+                <span class="spinner-border spinner-border-sm" *ngIf="saving" aria-hidden="true"></span>
+                <i class="fa fa-save" *ngIf="!saving"></i><span class="ms-1">{{ saving ? 'Saving…' : 'Save' }}</span>
+            </button>
+            <div class="dropdown" *ngIf="postDetailsForm.get('id')?.value">
+                <button type="button" class="btn btn-light btn-sm" data-bs-toggle="dropdown" aria-expanded="false"
+                    aria-label="More actions" title="More actions">
+                    <i class="fa fa-ellipsis-v px-1"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" (click)="onSubmit(true)" [disabled]="saving"
+                            title="Saves a new draft with this design and 0 downloads">
+                            <i class="fa fa-copy fa-fw me-2"></i>Save as copy (draft)</button></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><button type="button" class="dropdown-item text-danger" (click)="askDelete()">
+                            <i class="fa fa-trash fa-fw me-2"></i>Delete post…</button></li>
+                </ul>
             </div>
         </div>
         <div class="d-flex align-items-center w-100 flex-grow-1 flex-column position-relative">
             <div class="w-100 h-100 position-absolute overflow-y-auto">
                 <div class="row d-flex h-100 g-0 g-md-3">
                     <div class="col-md-6 col-lg-7 py-3 position-relative min-h-180-px">
-                        <div class="position-absolute w-100 overflow-hidden start-0 top-0 bg-light p-3 svg-container"
+                        <div class="position-absolute w-100 overflow-hidden start-0 top-0 bg-light p-3 svg-container" #svgContainer
                             (touchmove)="onTouch($event)">
                             <svg version="2" xmlns="https://www.w3.org/2000/svg"
                                 class="svg-content max-w-100-p max-h-100-p img-fluid mx-auto d-block"
                                 preserveAspectRatio="xMidYMid meet" [style.transform]="'scale(' + scaleFactor + ')'"
                                 (dataChanges)="updateValue($event)" (getSelected)="getSelected($event);" svgDraw
-                                [postDataSet]="postDetailsForm.value" #svgElement></svg>
+                                [selectedLayer]="selectedElement" (boxResize)="onBoxResize($event)" [progressiveBackground]="true"
+                                [postDataSet]="postDetailsForm.value" (drawn)="scheduleSelectionBox()" #svgElement></svg>
+                            <div class="pg-selection" *ngIf="selectionBox" [style.left.px]="selectionBox.left"
+                                [style.top.px]="selectionBox.top" [style.width.px]="selectionBox.width"
+                                [style.height.px]="selectionBox.height"></div>
                         </div>
                     </div>
                     <div class="col-md-6 col-lg-5 d-flex flex-column position-relative py-none py-md-3">
@@ -38,9 +73,15 @@
                                 <div class="row g-3" [class.d-none]="selectedElement==postDetails.data.length">
                                     <input type="hidden" id="id" class="form-control" formControlName="id">
                                     <input type="hidden" id="deleted" class="form-control" formControlName="deleted">
+                                    <div class="col-12" *ngIf="selectedElement === -1">
+                                        <h2 class="h6 mb-0">Post settings</h2>
+                                        <small class="text-muted">Category, visibility and size of this post.</small>
+                                    </div>
                                     <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
                                         <label for="info" class="form-label">Info</label>
-                                        <textarea id="info" class="form-control" formControlName="info"></textarea>
+                                        <textarea id="info" class="form-control" formControlName="info"
+                                            [class.is-invalid]="showError('info')"></textarea>
+                                        <div class="invalid-feedback">Add the info text shown with this post.</div>
                                     </div>
                                     <!-- <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
                                 <label class="form-label">Personal Info</label>
@@ -69,40 +110,50 @@
                                     </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
                                         <label for="category" class="form-label">Category</label>
-                                        <select id="category" class="form-select" formControlName="category_id">
+                                        <select id="category" class="form-select" formControlName="category_id"
+                                            [class.is-invalid]="showError('category_id')">
                                             <option [ngValue]="null" disabled>Select a Category</option>
                                             <option *ngFor="let category of categories$ | async" [value]="category.id">
                                                 {{category.name}}
                                             </option>
                                         </select>
+                                        <div class="invalid-feedback">Choose a category.</div>
                                     </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
                                         <label for="subcategory" class="form-label">Subcategory</label>
-                                        <select id="subcategory" class="form-select" formControlName="subcategory_id">
+                                        <select id="subcategory" class="form-select" formControlName="subcategory_id"
+                                            [class.is-invalid]="showError('subcategory_id') || (submitAttempted && showError('category_id'))">
                                             <option [ngValue]="null" disabled>Select a Subcategory</option>
                                             <option *ngFor="let subcategory of subcategories$ | async"
                                                 [value]="subcategory.id">
                                                 {{subcategory.name}}
                                             </option>
                                         </select>
+                                        <div class="invalid-feedback">{{ postDetailsForm.get('category_id')?.value ? 'Choose a subcategory.' : 'Choose a category first.' }}</div>
                                     </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
                                         <label for="h" class="form-label">Height</label>
-                                        <input type="number" id="h" class="form-control" formControlName="h">
+                                        <input type="number" id="h" class="form-control" formControlName="h"
+                                            [class.is-invalid]="showError('h')">
+                                        <div class="invalid-feedback">Enter the height in pixels.</div>
                                     </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
                                         <label for="w" class="form-label">Width</label>
-                                        <input type="number" id="w" class="form-control" formControlName="w">
+                                        <input type="number" id="w" class="form-control" formControlName="w"
+                                            [class.is-invalid]="showError('w')">
+                                        <div class="invalid-feedback">Enter the width in pixels.</div>
                                     </div>
                                     <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
                                         <label for="backgroundurl" class="form-label">Background URL</label>
                                         <input type="text" id="backgroundurl" class="form-control"
-                                            formControlName="backgroundurl">
+                                            formControlName="backgroundurl" [class.is-invalid]="showError('backgroundurl')">
+                                        <div class="invalid-feedback">Add the background image address.</div>
                                     </div>
                                     <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
-                                        <label for="download_counter" class="form-label">Download Counter</label>
+                                        <label for="download_counter" class="form-label">Downloads</label>
                                         <input type="number" id="download_counter" class="form-control"
-                                            formControlName="download_counter">
+                                            formControlName="download_counter" readonly>
+                                        <div class="form-text">Counted automatically when people download this post.</div>
                                     </div>
                                     <div formArrayName="data" class="col-12">
                                         <!-- Use ngFor to iterate over each element in the data form array -->
@@ -491,7 +542,7 @@
                                                     <app-text-properties formGroupName="text"
                                                         [formGroupData]="textGroup" [index]="i"
                                                         [controlSet]="controlSet" [colorSet]="colorSet"
-                                                        [selectData]="selectData"
+                                                        [selectData]="selectData" [apiData]="apiData"
                                                         (apiDataChange)="handleApiDataChange($event)">
                                                     </app-text-properties>
                                                 </ng-container>
@@ -507,22 +558,26 @@
                                 <div cdkDropList [cdkDropListData]="postDetails.data"
                                     (cdkDropListDropped)="drop($event)"
                                     *ngIf="selectedElement==postDetails.data.length">
-                                    <div *ngFor="let item of postDetails.data; let i = index" cdkDrag
+                                    <div *ngFor="let item of postDetails.data; let i = index; trackBy: trackByIndex" cdkDrag
                                         class="drag-item h-40-px pe-5 position-relative d-flex rounded-3 overflow-hidden">
                                         <div cdkDragHandle
                                             class=" position-absolute h-100 w-40-px end-0 top-0 d-flex align-items-center justify-content-center bg-secondary text-white">
                                             <i class="fa fa-arrows"></i>
                                         </div>
-                                        <button *ngIf="item.title"
-                                            class="btn btn-flat outline-0 min-h-100-p flex-grow-1 p-2 d-flex align-items-center text-truncate"
-                                            (click)="selectedElement=i">{{ item.title }}</button>
+                                        <button type="button" *ngIf="layerInfo(item) as info"
+                                            class="btn btn-flat outline-0 min-h-100-p flex-grow-1 p-2 d-flex align-items-center text-start pg-layer"
+                                            (click)="selectedElement=i" [title]="info.title || info.label">
+                                            <i class="fa fa-fw text-secondary me-2" [ngClass]="info.icon" aria-hidden="true"></i>
+                                            <span class="text-truncate">{{ info.label }}</span>
+                                            <small class="text-muted text-truncate ms-2" *ngIf="info.title">{{ info.title }}</small>
+                                        </button>
                                         <button type="button"
                                             class="btn btn-sm border-0 btn-outline-danger mx-1 my-auto"
-                                            (click)="removeData(i)" remSize [wPX]="30" [hPX]="30">
+                                            (click)="removeData(i)" remSize [wPX]="30" [hPX]="30" title="Delete layer" aria-label="Delete layer">
                                             <i class="fa fa-trash"></i></button>
                                         <button type="button"
                                             class="btn btn-sm border-0 btn-outline-secondary mx-1 my-auto"
-                                            (click)="duplicateData(i)" remSize [wPX]="30" [hPX]="30">
+                                            (click)="duplicateData(i)" remSize [wPX]="30" [hPX]="30" title="Duplicate layer" aria-label="Duplicate layer">
                                             <i class="fa fa-copy"></i></button>
                                     </div>
                                 </div>
@@ -637,20 +692,23 @@
     </form>
 </div>
 
-<div id="confirmDelete" class="modal fade" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Confirm Delete</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <p>Are you sure you want to delete?</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" id="btnDelete" (click)="softDelete()">Delete</button>
-            </div>
+<ng-container *ngIf="deleteOpen">
+    <div class="pg-dialog-backdrop" (click)="closeDelete()"></div>
+    <div class="pg-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+        <div class="pg-dialog-head">
+            <h2 id="deleteTitle" class="h6 mb-0"><i class="fa fa-trash me-2 text-danger"></i>Delete this post?</h2>
+            <button type="button" class="btn-close" aria-label="Close" (click)="closeDelete()" [disabled]="deleting"></button>
+        </div>
+        <div class="pg-dialog-body">
+            <p class="mb-1 fw-semibold">{{ postDetailsForm?.get('title')?.value || 'Untitled post' }}</p>
+            <p class="mb-0 small text-muted">It moves to Deleted posts, where you can restore it.</p>
+            <div class="alert alert-danger py-2 small mt-3 mb-0" *ngIf="deleteError" role="alert">{{ deleteError }}</div>
+        </div>
+        <div class="pg-dialog-foot">
+            <button type="button" class="btn btn-outline-secondary" (click)="closeDelete()" [disabled]="deleting">Cancel</button>
+            <button type="button" class="btn btn-danger" id="btnDelete" (click)="softDelete()" [disabled]="deleting">
+                <span class="spinner-border spinner-border-sm me-1" *ngIf="deleting" aria-hidden="true"></span>{{ deleting ? 'Deleting…' : 'Delete' }}
+            </button>
         </div>
     </div>
-</div>
+</ng-container>

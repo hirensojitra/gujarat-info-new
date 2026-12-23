@@ -49,6 +49,8 @@ export class NewPostDetailService {
     order?: string;
     published?: boolean;
     info_show?: boolean;
+    /** A category id, or 'none' for posts without a category. */
+    category_id?: string | null;
   }): Observable<MinimalPostListResponse> {
     return this.apollo
       .query<{ getAllPosts: MinimalPostListResponse }>({
@@ -95,9 +97,9 @@ export class NewPostDetailService {
     search?: string;
     sortBy?: string;
     order?: string;
-  }): Observable<PostListResponse> {
+  }): Observable<MinimalPostListResponse> {
     return this.apollo
-      .query<{ getAllSoftDeletedPosts: PostListResponse }>({
+      .query<{ getAllSoftDeletedPosts: MinimalPostListResponse }>({
         query: GET_ALL_SOFT_DELETED_POSTS,
         variables: vars,
         fetchPolicy: 'network-only'

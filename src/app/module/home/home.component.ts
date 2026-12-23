@@ -16,8 +16,9 @@ export class HomeComponent implements OnInit {
   constructor(private authService: AuthenticationService) {}
   async ngOnInit(): Promise<void> {
     this.isLoggedIn = this.authService.isLoggedIn();
-    await this.authService.user$.subscribe((user) => {
+    this.authService.user$.subscribe((user) => {
       this.user = user;
+      // this.isLoggedIn = !!user; // Make isLoggedIn reactive
       if (user) {
         const name = getDisplayName(user);
         this.welcomeMessage = `Welcome back, ${name}! Explore the new features at PostNew.in 🚀`;

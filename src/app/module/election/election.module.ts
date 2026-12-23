@@ -12,6 +12,8 @@ import { CandidateDetailComponent } from './candidate-manager/candidate-detail/c
 import { OrganizationManagerComponent } from './organization-manager/organization-manager.component';
 import { ElectionPosterHubComponent } from './election-poster-hub/election-poster-hub.component';
 import { OrgPosterDetailComponent } from './election-poster-hub/org-poster-detail/org-poster-detail.component';
+import { DelimitationManagerComponent } from './delimitation-manager/delimitation-manager.component';
+import { MigrationDashboardComponent } from './migration-dashboard/migration-dashboard.component';
 
 // Material Imports
 import { MatCardModule } from '@angular/material/card';
@@ -33,6 +35,8 @@ import { MatRippleModule } from '@angular/material/core';
     OrganizationManagerComponent,
     ElectionPosterHubComponent,
     OrgPosterDetailComponent,
+    DelimitationManagerComponent,
+    MigrationDashboardComponent,
   ],
   imports: [
     CommonModule,
@@ -56,3 +60,4 @@ import { MatRippleModule } from '@angular/material/core';
   ]
 })
 export class ElectionModule { }
+
