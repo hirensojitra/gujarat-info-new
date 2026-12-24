@@ -4,7 +4,7 @@
     <!-- Top Nav/Back -->
     <div class="mb-4 animate-slide-up">
       <a routerLink="/track" class="btn btn-link text-decoration-none text-muted ps-0 fw-semibold hover-lift-text transition-all">
-        <mat-icon inline="true" class="me-1">arrow_back</mat-icon> Back to Tracking Dashboard
+        <mat-icon inline="true" class="me-1">arrow_back</mat-icon> Back to Tracking
       </a>
     </div>
 
@@ -33,17 +33,17 @@
               </div>
               <div>
                 <h1 class="fw-bolder mb-2 text-dark display-5" style="letter-spacing: -1px;">{{ imgParam }}</h1>
-                <p class="text-muted fs-5 mb-0">High-fidelity export and metrics view</p>
+                <p class="text-muted fs-5 mb-0"><ng-container *ngIf="!loading && !errorMessage">{{ dataSource.data.length }} form submission{{ dataSource.data.length === 1 ? '' : 's' }}</ng-container></p>
               </div>
             </div>
           </div>
           <div class="col-md-5 text-md-end mt-4 mt-md-0">
-            <div class="btn-group shadow-lg rounded-pill p-1 bg-white border" role="group" *ngIf="canExport()">
+            <div class="btn-group shadow-lg rounded-pill p-1 bg-white border" role="group" *ngIf="canExport() && dataSource.data.length > 0">
               <button mat-button class="rounded-pill px-4 fw-bold text-success border-end border-success border-opacity-25" (click)="exportExcel()">
-                <mat-icon>table_chart</mat-icon> Excel Build
+                <mat-icon>table_chart</mat-icon> Excel
               </button>
               <button mat-button class="rounded-pill px-4 fw-bold text-danger" (click)="exportPdf()">
-                <mat-icon>picture_as_pdf</mat-icon> PDF Matrix
+                <mat-icon>picture_as_pdf</mat-icon> PDF
               </button>
             </div>
           </div>
@@ -55,25 +55,42 @@
     <mat-card class="premium-card border-0 shadow-lg rounded-4 overflow-hidden animate-slide-up" style="animation-delay: 200ms;">
       <mat-card-header class="border-bottom py-3 px-4 bg-light">
         <mat-card-title class="m-0 pt-2 pb-2 d-flex align-items-center fs-5 text-dark">
-          <mat-icon color="primary" class="me-2">list_alt</mat-icon> Data Telemetry
+          <mat-icon color="primary" class="me-2">list_alt</mat-icon> Submissions
         </mat-card-title>
       </mat-card-header>
       
       <mat-card-content class="p-0">
         
         <!-- Loading State -->
-        <div *ngIf="dataSource.data.length === 0" class="text-center py-5">
+        <div *ngIf="loading" class="text-center py-5">
           <mat-spinner diameter="40" class="mx-auto mb-3 opacity-50"></mat-spinner>
-          <p class="text-muted fw-bold">Gathering comprehensive datasets...</p>
+          <p class="text-muted fw-bold">Loading tracking data...</p>
         </div>
 
-        <div class="table-responsive" [hidden]="dataSource.data.length === 0">
+        <!-- Error State -->
+        <div *ngIf="!loading && errorMessage" class="text-center py-5 px-3">
+          <mat-icon class="text-danger mb-2" style="font-size: 2.5rem; width: 2.5rem; height: 2.5rem;">error_outline</mat-icon>
+          <p class="fw-bold text-dark mb-1">Could not load the tracking data</p>
+          <p class="text-muted mb-3">{{ errorMessage }}</p>
+          <button mat-stroked-button color="primary" (click)="loadData()">
+            <mat-icon>refresh</mat-icon> Try again
+          </button>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!loading && !errorMessage && dataSource.data.length === 0" class="text-center py-5 px-3">
+          <mat-icon class="text-primary opacity-50 mb-2" style="font-size: 2.5rem; width: 2.5rem; height: 2.5rem;">inbox</mat-icon>
+          <p class="fw-bold text-dark mb-1">No submissions yet</p>
+          <p class="text-muted mb-0">Rows appear here when someone fills in this poster's form and generates it.</p>
+        </div>
+
+        <div class="table-responsive" [hidden]="loading || !!errorMessage || dataSource.data.length === 0">
           <table mat-table [dataSource]="dataSource" matSort class="w-100 custom-table">
             
             <!-- Dynamic Columns -->
             <ng-container [matColumnDef]="header" *ngFor="let header of tableHeaders">
               <th mat-header-cell *matHeaderCellDef mat-sort-header class="text-uppercase fw-bold text-secondary" style="font-size: 0.85rem; letter-spacing: 0.5px;">
-                {{ header.split('_').join(' ') | titlecase }}
+                {{ header === 'timestamp' ? 'Submitted' : (header.split('_').join(' ') | titlecase) }}
               </th>
               <td mat-cell *matCellDef="let row" class="fw-medium text-dark py-3">
                 {{ row[header] }}

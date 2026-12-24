@@ -42,7 +42,6 @@ import {
   BehaviorSubject,
   catchError,
   firstValueFrom,
-  lastValueFrom,
   of,
   switchMap,
   tap,
@@ -1475,11 +1474,13 @@ export class PosterComponent implements OnInit {
           formDataValues[field.title] = valueToStore;
         }
       });
-      console.log(formDataValues);
-      // Call trackService.saveData with the filtered data and wait for completion
-      await lastValueFrom(
-        this.trackService.saveData(formDataValues, this.imgParam)
-      );
+      // Record the submission for tracking. The poster must still be made if
+      // this fails, so it runs alongside drawing and its errors are only logged.
+      if (this.imgParam) {
+        this.trackService.saveData(formDataValues, this.imgParam).subscribe({
+          error: (err) => console.warn('Tracking was not saved:', err?.message || err),
+        });
+      }
 
       await this.drawSVG();
       this.canDownload = true;

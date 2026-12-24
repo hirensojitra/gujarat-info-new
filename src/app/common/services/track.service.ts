@@ -42,8 +42,12 @@ export class TrackService {
           return response.data;
         }),
         catchError((error) => {
+          // GraphQL errors (thrown above) keep their message; network errors get a plain one.
+          if (error instanceof Error) return throwError(() => error);
           console.error('HTTP Error sending GraphQL request:', error);
-          return throwError(() => new Error('Failed to send GraphQL request'));
+          return throwError(
+            () => new Error('Could not reach the server. Check the connection and try again.')
+          );
         })
       );
   }

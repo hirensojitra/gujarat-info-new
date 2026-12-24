@@ -5,6 +5,7 @@ import { RoleService } from 'src/app/common/services/role.service';
 import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { Role } from 'src/app/graphql/types/role.types';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 import { environment } from 'src/environments/environment';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -28,6 +29,8 @@ export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
   displayedColumns: string[] = ['img_id', 'total_downloads', 'latest_download', 'actions'];
   dataSource = new MatTableDataSource<TrackedPoster>([]);
   loading: boolean = true;
+  errorMessage: string | null = null;
+  deleting: string | null = null;
   user: UserPublicInfo | null = null;
   roles: Role[] = [];
   userRole: string | null = null;
@@ -45,6 +48,7 @@ export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
     private authService: AuthenticationService,
     private roleService: RoleService,
     private toastService: ToastService,
+    private confirmDialog: ConfirmDialogService,
     private route: ActivatedRoute,
     private router: Router
   ) {}
@@ -92,27 +96,23 @@ export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   loadPosters(): void {
     this.loading = true;
-    this.trackService.getAllTrackedPosters().subscribe(
-      data => {
-        const mappedList = data.map(p => ({
-          ...p,
-          latest_download: p.latest_download
-            ? new Date(
-                Number.isFinite(+p.latest_download) && `${+p.latest_download}` === `${p.latest_download}`
-                  ? +p.latest_download
-                  : p.latest_download
-              ).toISOString()
-            : null
-        }));
-
-        this.dataSource.data = mappedList;
+    this.errorMessage = null;
+    this.trackService.getAllTrackedPosters().subscribe({
+      next: (data) => {
+        this.dataSource.data = (data || []).map((p) => {
+          const n = Number(p.latest_download);
+          const d = p.latest_download ? new Date(Number.isFinite(n) ? n : p.latest_download) : null;
+          return { ...p, latest_download: d && !isNaN(d.getTime()) ? d.toISOString() : null };
+        });
         this.loading = false;
       },
-      error => {
-        console.error('Error loading posters', error);
+      error: (err) => {
+        console.error('Error loading posters', err);
+        this.errorMessage = err?.message || 'Could not load the tracking list.';
+        this.dataSource.data = [];
         this.loading = false;
-      }
-    );
+      },
+    });
   }
 
   onSearchChange(event: Event): void {
@@ -186,16 +186,26 @@ export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
     if (fallback) fallback.style.display = 'flex';
   }
 
-  confirmDelete(imgParam: string): void {
-    if (confirm(`Permanently delete tracking data for poster: ${imgParam}?`)) {
-      this.trackService.deleteTrackData(imgParam).subscribe(
-        message => {
-          this.toastService.show(message, { class: 'bg-success', title: 'Success' });
-          this.loadPosters();
-        },
-        error => this.toastService.show('Failed to delete tracking data', { class: 'bg-danger', title: 'Error' })
-      );
-    }
+  async confirmDelete(poster: TrackedPoster): Promise<void> {
+    if (this.deleting) return;
+    const count = poster.total_downloads;
+    const ok = await this.confirmDialog.ask({
+      title: 'Delete tracking data?',
+      message: `All ${count} form submission${count === 1 ? '' : 's'} saved for this poster will be removed for good. The poster itself is not affected.`,
+      subject: poster.img_id,
+    });
+    if (!ok) return;
+    this.deleting = poster.img_id;
+    this.trackService.deleteTrackData(poster.img_id).subscribe({
+      next: (message) => {
+        this.deleting = null;
+        this.toastService.show(message, { class: 'bg-success', title: 'Deleted' });
+        this.loadPosters();
+      },
+      error: (err) => {
+        this.deleting = null;
+        this.toastService.show(err?.message || 'Failed to delete tracking data', { class: 'bg-danger', title: 'Error' });
+      },
+    });
   }
 }
-

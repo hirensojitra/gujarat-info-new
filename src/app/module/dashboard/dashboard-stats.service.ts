@@ -96,7 +96,7 @@ export class DashboardStatsService {
             const downloads = posters.reduce((sum, p) => sum + (p.total_downloads || 0), 0);
             return line([
               [posters.length, 'tracked poster', 'tracked posters'],
-              [downloads, 'download', 'downloads'],
+              [downloads, 'form submission', 'form submissions'],
             ]);
           })
         );
