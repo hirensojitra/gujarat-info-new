@@ -88,7 +88,7 @@ interface data {
 @Component({
   selector: 'app-poster',
   templateUrl: './poster.component.html',
-  styleUrls: ['./poster.component.scss', './parts/poster-buttons.scss'],
+  styleUrls: ['./poster.component.scss', './parts/poster-buttons.scss', './parts/poster-spots.scss'],
 })
 export class PosterComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
@@ -1339,6 +1339,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     await this.drawing;
     this.drawing = null;
     this.showSpot(); // the text changed size: follow it
+    this.placeSpots();
     if (this.redrawAgain) { this.redrawAgain = false; this.redrawLive(); }
   }
   private stopLivePreview(): void {
@@ -1477,6 +1478,9 @@ export class PosterComponent implements OnInit, OnDestroy {
 
       await this.drawSVG();
       this.canDownload = true;
+      this.activeField = this.previewField = null;
+      this.endIntro();
+      this.drawOutlines([]);
       if (this.imgParam) this.PS.countStep(this.imgParam, 'made');
       this.submitted = false;
       this.formData.reset({}, { emitEvent: false });
@@ -1490,6 +1494,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.downloaded = false;
     if (this.lastValues) this.formData.patchValue(this.lastValues);
     setTimeout(() => this.scrollToForm(), 0);
+    this.onPosterShown();
   }
 
   /** Clears the form and the poster, after asking. */
@@ -1541,6 +1546,8 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.typing = true;
     const owner = (ev.target as HTMLElement).closest('[data-field]') as HTMLElement | null;
     this.activeField = owner?.dataset['field'] || null;
+    this.previewField = null;
+    this.endIntro();
     // Wait a frame: on phones the poster shrinks first (the outline is drawn in its coordinates anyway).
     requestAnimationFrame(() => this.showSpot());
     if (!this.isBrowser || !window.matchMedia('(max-width: 991.98px)').matches) return;
@@ -1562,46 +1569,176 @@ export class PosterComponent implements OnInit, OnDestroy {
   private activeField: string | null = null;
   @ViewChild('spotLayer') private spotLayer?: ElementRef<SVGSVGElement>;
 
+  /** The spot under the pointer or keyboard focus on the poster itself. */
+  private previewField: string | null = null;
+
   /**
    * Outline the poster layer of the field in use, in a layer over the poster (never inside
-   * it, so the downloaded image is unchanged). Photo frames keep their shape; text gets a
-   * box around it. Rotation and any parent transform carry over.
+   * it, so the downloaded image is unchanged).
    */
   showSpot(): void {
+    if (this.introOn) return;
+    const id = this.previewField || this.activeField;
+    this.drawOutlines(id ? [id] : []);
+  }
+
+  private drawOutlines(ids: string[]): void {
     const layer = this.spotLayer?.nativeElement;
     if (!this.isBrowser || !layer) return;
     while (layer.firstChild) layer.removeChild(layer.firstChild);
-    const svg = this.imageDraw?.nativeElement as SVGSVGElement | undefined;
-    if (!this.activeField || !svg || this.canDownload || this.showThumbnail) return;
-    const el = svg.querySelector(`[data-id="${CSS.escape(this.activeField)}"]`) as SVGGraphicsElement | null;
-    const toSvg = el?.getScreenCTM?.();
-    const svgCtm = svg.getScreenCTM();
-    if (!el || !toSvg || !svgCtm) return;
-    const m = svgCtm.inverse().multiply(toSvg);
-    const NS = 'http://www.w3.org/2000/svg';
-    let shape: SVGElement;
-    if (el.tagName === 'text') {
-      const b = el.getBBox();
-      if (!b.width && !b.height) return;
-      const pad = Math.max(b.height * 0.18, 4);
-      shape = document.createElementNS(NS, 'rect');
-      shape.setAttribute('x', String(b.x - pad));
-      shape.setAttribute('y', String(b.y - pad));
-      shape.setAttribute('width', String(b.width + pad * 2));
-      shape.setAttribute('height', String(b.height + pad * 2));
-      shape.setAttribute('rx', String(pad));
-    } else {
-      // A photo frame: the same shape, outlined.
-      shape = el.cloneNode(false) as SVGElement;
-      for (const name of ['id', 'data-id', 'style', 'filter', 'fill', 'class', 'transform', 'clip-path', 'mask']) shape.removeAttribute(name);
+    if (this.canDownload) return;
+    for (const id of ids) {
+      const found = this.findLayer(id);
+      if (!found) continue;
+      const { el, m, box } = found;
+      let shape: SVGElement;
+      if (el.tagName === 'text') {
+        shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        shape.setAttribute('x', String(box.x));
+        shape.setAttribute('y', String(box.y));
+        shape.setAttribute('width', String(box.width));
+        shape.setAttribute('height', String(box.height));
+        shape.setAttribute('rx', String(box.pad));
+      } else {
+        // A photo frame: the same shape, outlined.
+        shape = el.cloneNode(false) as SVGElement;
+        for (const name of ['id', 'data-id', 'style', 'filter', 'fill', 'class', 'transform', 'clip-path', 'mask']) shape.removeAttribute(name);
+      }
+      shape.setAttribute('transform', `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);
+      // Two strokes, so the outline shows on light and dark posters alike.
+      const halo = shape.cloneNode(false) as SVGElement;
+      halo.setAttribute('class', 'pp-spot-halo');
+      shape.setAttribute('class', 'pp-spot-line');
+      layer.appendChild(halo);
+      layer.appendChild(shape);
     }
-    shape.setAttribute('transform', `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);
-    // Two strokes, so the outline shows on light and dark posters alike.
-    const halo = shape.cloneNode(false) as SVGElement;
-    halo.setAttribute('class', 'pp-spot-halo');
-    shape.setAttribute('class', 'pp-spot-line');
-    layer.appendChild(halo);
-    layer.appendChild(shape);
+  }
+
+  /** A field's layer on the poster: its box (text gets a margin) and its transform in poster units. */
+  private findLayer(id: string) {
+    const svg = this.imageDraw?.nativeElement as SVGSVGElement | undefined;
+    if (!svg || this.showThumbnail) return null;
+    const el = svg.querySelector(`[data-id="${CSS.escape(id)}"]`) as SVGGraphicsElement | null;
+    const toScreen = el?.getScreenCTM?.();
+    const svgCtm = svg.getScreenCTM();
+    if (!el || !toScreen || !svgCtm) return null;
+    const b = el.getBBox();
+    if (!b.width && !b.height) return null;
+    const pad = el.tagName === 'text' ? Math.max(b.height * 0.18, 4) : 0;
+    const box = { x: b.x - pad, y: b.y - pad, width: b.width + pad * 2, height: b.height + pad * 2, pad };
+    return { el, m: svgCtm.inverse().multiply(toScreen), box };
+  }
+
+  /** Tap areas over the poster, in percent of its size. */
+  spots: { id: string; title: string; x: number; y: number; w: number; h: number; round: boolean }[] = [];
+  private placeSpots(): void {
+    const W = this.postDetails?.w || 0;
+    const H = this.postDetails?.h || 0;
+    if (!this.isBrowser || !W || !H) return;
+    const spots: typeof this.spots = [];
+    for (const field of this.dataset) {
+      const found = this.findLayer(field.id);
+      if (!found) continue;
+      const { el, m, box } = found;
+      const corners = [[box.x, box.y], [box.x + box.width, box.y], [box.x, box.y + box.height], [box.x + box.width, box.y + box.height]];
+      const xs = corners.map(([x, y]) => ((m.a * x + m.c * y + m.e) / W) * 100);
+      const ys = corners.map(([x, y]) => ((m.b * x + m.d * y + m.f) / H) * 100);
+      const clamp = (v: number) => Math.min(100, Math.max(0, v));
+      const x = clamp(Math.min(...xs)), y = clamp(Math.min(...ys));
+      const w = clamp(Math.max(...xs)) - x, h = clamp(Math.max(...ys)) - y;
+      if (w <= 0 || h <= 0) continue;
+      spots.push({ id: field.id, title: field.title, x, y, w, h, round: el.tagName === 'circle' || el.tagName === 'ellipse' });
+    }
+    this.spots = spots;
+  }
+
+  /** On opening: outline everything that can be changed, once, until it fades or a field is used. */
+  introOn = false;
+  private introDone = false;
+  private introTimer: ReturnType<typeof setTimeout> | null = null;
+  private onPosterShown(): void {
+    if (!this.isBrowser) return;
+    // Wait for the poster to replace the preview image: layers can't be measured while hidden.
+    setTimeout(() => {
+      this.placeSpots();
+      // Text changes size when its font arrives.
+      document.fonts?.ready.then(() => this.placeSpots());
+      if (this.introDone || this.activeField || !this.spots.length) return;
+      this.introDone = true;
+      this.introOn = true;
+      this.drawOutlines(this.spots.map((s) => s.id));
+      this.introTimer = setTimeout(() => this.endIntro(), 2200);
+    });
+  }
+  private endIntro(): void {
+    if (this.introTimer) clearTimeout(this.introTimer);
+    this.introTimer = null;
+    if (!this.introOn) return;
+    this.introOn = false;
+    this.showSpot();
+  }
+
+  previewSpot(id: string | null): void {
+    this.previewField = id;
+    if (id) this.endIntro();
+    this.showSpot();
+  }
+
+  /** Pressing the poster must not take focus from the field in use: the small poster would jump. */
+  onPosterPress(ev: MouseEvent): void {
+    if (!this.canDownload) ev.preventDefault();
+  }
+
+  /** Open the field of the tapped spot. Small spots can be missed by a finger's width. */
+  onPosterTap(ev: MouseEvent): void {
+    if (this.canDownload || this.showThumbnail) return;
+    const button = (ev.target as HTMLElement).closest?.('[data-spot]') as HTMLElement | null;
+    // Keyboard and assistive tools press the button itself, with no pointer position.
+    if (ev.detail === 0) {
+      if (button) this.openField(button.dataset['spot']!);
+      return;
+    }
+    this.placeSpots();
+    const frame = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    const px = ev.clientX - frame.left;
+    const py = ev.clientY - frame.top;
+    const near = this.spots
+      .map((s) => {
+        const x = (s.x / 100) * frame.width, y = (s.y / 100) * frame.height;
+        const w = (s.w / 100) * frame.width, h = (s.h / 100) * frame.height;
+        const gap = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h));
+        return { id: s.id, gap, area: w * h };
+      })
+      .filter((s) => s.gap <= 16)
+      // The closest; where spots overlap, the smaller one (a name over a photo).
+      .sort((a, b) => a.gap - b.gap || a.area - b.area)[0];
+    if (near) this.openField(near.id);
+  }
+
+  private openField(id: string): void {
+    const field = document.querySelector(`#poster-form-card [data-field="${CSS.escape(id)}"]`);
+    const control = field?.querySelector<HTMLElement>('input.pp-input, select, button.pp-slot');
+    if (!control) return;
+    // Focus within the tap itself, or iPhones don't open the keyboard.
+    control.focus({ preventScroll: true });
+    if (control instanceof HTMLSelectElement) {
+      try { (control as any).showPicker?.(); } catch { /* the list opens on the next tap */ }
+    } else if (control instanceof HTMLButtonElement) {
+      this.openPhotoPicker(id);
+    }
+  }
+
+  /** Enter (the keyboard's "next") moves to the next field; in the last one it makes the poster. */
+  onEnter(ev: Event): void {
+    const input = ev.target as HTMLElement;
+    // Enter that accepts a word in a Gujarati keyboard is not a "next".
+    if ((ev as KeyboardEvent).isComposing || !input.matches('input.pp-input')) return;
+    const all = Array.from((ev.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('.pp-input, .pp-slot'));
+    const next = all[all.indexOf(input) + 1];
+    if (!next) return;
+    ev.preventDefault();
+    next.focus({ preventScroll: true });
+    if (!window.matchMedia('(max-width: 991.98px)').matches) next.scrollIntoView({ block: 'nearest' });
   }
 
   private photoElement(index: string) {
@@ -1656,10 +1793,10 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.countDownload();
   }
 
-  /** A field's message shows once it was left empty, or Generate was pressed. */
+  /** Messages show only after the main button is pressed; until then it counts what is left. */
   showError(name: string): boolean {
     const c = this.formData.get(name);
-    return !!c && c.invalid && (c.touched || this.submitted);
+    return !!c && c.invalid && this.submitted;
   }
 
   /** Gujarati text gets lang="gu", so screen readers and fonts treat it as Gujarati. */
@@ -1693,6 +1830,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     // The same path as on opening: drawing and the form start together, and the drawing's
     // own reset at the end empties the dropdowns (they start out holding the sample text).
     await this.initialize();
+    this.onPosterShown();
   }
   /** A photo was picked for a field: crop it to the photo's shape on the poster. */
   onFileChange(event: Event, fieldName: string, index: string): void {
@@ -1859,6 +1997,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     await this.onImgLoad(this.imgUrl + this.postDetailsDefault.id + '?quality=100');
     await this.initialize();
     this.showThumbnail = false;
+    this.onPosterShown();
   }
   fallbackUrl = 'assets/images/svg/logo-large.svg';
   async onThumbError(event: Event) {
@@ -1870,6 +2009,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     }
     await this.initialize();
     this.showThumbnail = false;
+    this.onPosterShown();
     this.colors = ['#000000', '#FFFFFF', '#FFFFFF'];
   }
 

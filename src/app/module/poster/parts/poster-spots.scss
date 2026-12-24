@@ -1,0 +1,77 @@
+// The poster's spots: outlines and tap areas, in layers over the poster (never part of it).
+
+// The poster spot of the field in use (a layer over the poster, not part of it).
+.pp-spot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+
+  ::ng-deep .pp-spot-halo,
+  ::ng-deep .pp-spot-line {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    animation: pp-spot-in 160ms ease-out;
+  }
+  ::ng-deep .pp-spot-halo {
+    stroke: #fff;
+    stroke-width: 6px;
+    stroke-opacity: 0.9;
+  }
+  ::ng-deep .pp-spot-line {
+    stroke: #3963ee;
+    stroke-width: 2.5px;
+    stroke-dasharray: 7 5;
+  }
+}
+
+@keyframes pp-spot-in {
+  from { opacity: 0; }
+}
+
+// On opening, every spot that can be changed is outlined once, then fades.
+.pp-spot.pp-spot-intro {
+  animation: pp-spot-intro 2200ms ease-in-out both;
+
+  // All at once: thinner lines, so close or small spots stay readable.
+  ::ng-deep .pp-spot-halo {
+    stroke-width: 3px;
+    stroke-opacity: 0.75;
+  }
+  ::ng-deep .pp-spot-line {
+    stroke-width: 1.5px;
+    stroke-dasharray: 5 3;
+  }
+}
+
+@keyframes pp-spot-intro {
+  0%,
+  100% { opacity: 0; }
+  20%,
+  70% { opacity: 1; }
+}
+
+// Tap areas: invisible until used; the outline layer shows which one is active.
+.pp-tap {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+
+  &:focus-visible {
+    outline: 3px solid #3963ee;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 7px #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-spot-intro,
+  .pp-spot ::ng-deep * {
+    animation: none;
+  }
+}

@@ -86,7 +86,8 @@
 
                 <!-- The poster: it follows the form as the visitor types -->
                 <section class="pp-poster-col" [attr.aria-label]="canDownload ? 'તમારું પોસ્ટર' : 'પોસ્ટર'">
-                    <div class="pp-frame" [style.--pp-w]="postDetails.w || 1" [style.--pp-h]="postDetails.h || 1.42">
+                    <div class="pp-frame" [style.--pp-w]="postDetails.w || 1" [style.--pp-h]="postDetails.h || 1.42"
+                        (mousedown)="onPosterPress($event)" (click)="onPosterTap($event)">
                         @if (showThumbnail && thumbnailUrl) {
                             <img #thumb [src]="thumbnailUrl" [alt]="postDetailsDefault?.title"
                                 [attr.width]="postDetails.w || null" [attr.height]="postDetails.h || null"
@@ -96,8 +97,22 @@
                         <svg #imageDraw class="pp-poster" role="img"
                             [attr.aria-label]="(canDownload ? 'તમારું પોસ્ટર: ' : 'પોસ્ટર: ') + (postDetails.title || '')"
                             [class.d-none]="showThumbnail"></svg>
-                        <svg #spotLayer class="pp-spot" aria-hidden="true" focusable="false"
+                        <svg #spotLayer class="pp-spot" [class.pp-spot-intro]="introOn" aria-hidden="true" focusable="false"
                             [attr.viewBox]="'0 0 ' + (postDetails.w || 0) + ' ' + (postDetails.h || 0)"></svg>
+                        <!-- Tap a spot to fill it: a shortcut to its field in the form -->
+                        @if (spots.length && !canDownload && !showThumbnail) {
+                            <div role="group" aria-label="પોસ્ટર પર બદલી શકાય તેવી જગ્યાઓ">
+                                @for (spot of spots; track spot.id) {
+                                    <button type="button" class="pp-tap" [attr.data-spot]="spot.id"
+                                        [attr.aria-label]="spot.title" [attr.lang]="langOf(spot.title)"
+                                        [style.left.%]="spot.x" [style.top.%]="spot.y"
+                                        [style.width.%]="spot.w" [style.height.%]="spot.h"
+                                        [style.border-radius]="spot.round ? '50%' : null"
+                                        (focus)="previewSpot(spot.id)" (blur)="previewSpot(null)"
+                                        (mouseenter)="previewSpot(spot.id)" (mouseleave)="previewSpot(null)"></button>
+                                }
+                            </div>
+                        }
                         @if (!colors.length) {
                             <div class="pp-loading" role="status">
                                 <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
@@ -111,14 +126,16 @@
                     <section class="pp-sheet" id="poster-form-card" aria-label="તમારી વિગતો">
                         @if (!canDownload && dataset.length) {
                             <form [formGroup]="formData" (ngSubmit)="onSubmitFormData()" class="pp-form" novalidate
-                                (focusin)="onFormFocusIn($event)" (focusout)="onFormFocusOut($event)">
-                                <p class="pp-hint">તમારી વિગતો ભરો. પોસ્ટર તરત બદલાશે.</p>
+                                (focusin)="onFormFocusIn($event)" (focusout)="onFormFocusOut($event)"
+                                (keydown.enter)="onEnter($event)">
+                                <p class="pp-hint">પોસ્ટર પર જે બદલવું હોય ત્યાં ટેપ કરો, અથવા અહીં વિગતો ભરો.</p>
                                 @for (field of dataset; track field.id; let i = $index) {
                                     <div class="pp-field" [attr.data-field]="field.id">
                                         @if (field.type === 'text' || field.type === 'date') {
                                             <label class="pp-label" [for]="'pf-' + field.id" [attr.lang]="langOf(field.title)">{{field.title}}</label>
                                             <input class="form-control pp-input" [type]="field.type" [id]="'pf-' + field.id"
                                                 [formControlName]="field.id" required
+                                                [attr.enterkeyhint]="i < dataset.length - 1 || postDetails.track ? 'next' : 'go'"
                                                 [class.is-invalid]="showError(field.id)" [attr.aria-invalid]="showError(field.id)"
                                                 [attr.aria-describedby]="showError(field.id) ? 'pf-' + field.id + '-error' : null">
                                             @if (showError(field.id)) {
@@ -172,7 +189,7 @@
                                     <div class="pp-field">
                                         <label class="pp-label" for="pf-mobile">મોબાઇલ નંબર</label>
                                         <input type="tel" class="form-control pp-input" id="pf-mobile" formControlName="mobile"
-                                            inputmode="tel" autocomplete="tel" placeholder="98765 43210" required
+                                            inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder="98765 43210" required
                                             [class.is-invalid]="showError('mobile')" [attr.aria-invalid]="showError('mobile')"
                                             [attr.aria-describedby]="showError('mobile') ? 'pf-mobile-error' : null">
                                         @if (showError('mobile')) {
