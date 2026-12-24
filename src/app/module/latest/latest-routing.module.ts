@@ -8,17 +8,11 @@ const routes: Routes = [{
   path: '',
   component: LatestComponent,
   data: {
-    title: 'Proposal for Web Application Poster Generation Service | PostNew',
-    description: 'Discover our web application for generating election campaign posters, festival posts, and other promotional activities. Customize posters with photos, names, addresses, designations, and contact details for efficient and personalized promotional material.',
-    keywords: 'poster generation, campaign posters, election posters, festival posts, promotional activities, customization, PostNew, web application',
+    title: 'તમારા નામ અને ફોટા સાથે પોસ્ટર બનાવો | PostNew',
+    description: 'તહેવાર, અભિનંદન, જન્મદિવસ, શ્રદ્ધાંજલી અને કાર્યક્રમનાં ગુજરાતી પોસ્ટર. પોસ્ટર પસંદ કરો, તમારું નામ અને ફોટો ઉમેરો અને ડાઉનલોડ કરો.',
     robots: 'index, follow',
-    'og:image': 'https://api.postnew.in/api/v1/img/uploads/wLmyK?quality=10',
-    'og:image:alt': 'PostNew Logo',
-    'og:image:type': 'image/svg+xml',
-    'og:image:width': '1200',
-    'og:image:height': '630',
-    'og:title': 'Web Application Poster Generation Service | PostNew',
-    'og:description': 'Generate personalized posters for campaigns and festivals with Gujarat Info’s web application. Easily customize with your photos, names, and contact details.',
+    image: 'https://www.postnew.in/assets/images/jpg/share-1.jpg',
+    canonical: 'https://www.postnew.in/latest',
   }
 }, {
   path: 'candidate-showcase/:id',

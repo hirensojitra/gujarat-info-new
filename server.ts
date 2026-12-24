@@ -2,6 +2,7 @@ import { APP_BASE_HREF } from '@angular/common';
 import { CommonEngine } from '@angular/ssr';
 import compression from 'compression';
 import express from 'express';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import AppServerModule from './src/main.server';
@@ -70,6 +71,31 @@ export function app(): express.Express {
     }
   });
 
+  // The poster list. The build also makes a fixed copy of this page, with the
+  // posters of that day; giving the engine the document's text instead of its
+  // path makes it skip that copy and ask the API.
+  const document = readFileSync(indexHtml, 'utf8');
+  const renderList = (url: string) =>
+    commonEngine.render({
+      bootstrap: AppServerModule,
+      document,
+      url: `https://www.postnew.in${url}`,
+      publicPath: browserDistFolder,
+      providers: [{ provide: APP_BASE_HREF, useValue: '' }],
+    });
+  const listPage = keepPages(renderList, (html) => html.includes('latest-first-page'));
+  server.get(['/', '/latest'], (req, res, next) => {
+    const { search, category, sortBy } = req.query;
+    const wanted = new URLSearchParams();
+    if (typeof category === 'string' && /^\d{1,6}$/.test(category)) wanted.set('category', category);
+    if (sortBy === 'download_counter') wanted.set('sortBy', sortBy);
+    const searched = typeof search === 'string' ? search.trim().slice(0, 100) : '';
+    if (searched) wanted.set('search', searched);
+    const url = wanted.size ? `/latest?${wanted}` : '/latest';
+    // Searches are all different, so only the other lists are kept.
+    (searched ? renderList(url) : listPage(url)).then((html) => res.send(html)).catch(next);
+  });
+
   // All regular routes use the Angular engine
   server.get('*', (req, res, next) => {
     const { protocol, originalUrl, baseUrl, headers } = req;
@@ -87,6 +113,43 @@ export function app(): express.Express {
   });
 
   return server;
+}
+
+/**
+ * Keeps finished pages for a minute. After that a visitor still gets the kept
+ * page at once while a new one is made; after ten minutes they wait for it.
+ * Pages made while the API didn't answer (not `complete`) aren't kept.
+ */
+function keepPages(render: (url: string) => Promise<string>, complete: (html: string) => boolean) {
+  const FRESH_MS = 60 * 1000;
+  const USABLE_MS = 10 * 60 * 1000;
+  const pages = new Map<string, { at: number; html: string }>();
+  const making = new Map<string, Promise<string>>();
+
+  const make = (url: string): Promise<string> => {
+    let page = making.get(url);
+    if (!page) {
+      page = render(url)
+        .then((html) => {
+          if (complete(html)) {
+            if (pages.size >= 50) pages.clear();
+            pages.set(url, { at: Date.now(), html });
+          }
+          return html;
+        })
+        .finally(() => making.delete(url));
+      making.set(url, page);
+    }
+    return page;
+  };
+
+  return async (url: string): Promise<string> => {
+    const kept = pages.get(url);
+    const age = kept ? Date.now() - kept.at : Infinity;
+    if (!kept || age > USABLE_MS) return make(url);
+    if (age > FRESH_MS) make(url).catch((err) => console.error('Poster list:', err));
+    return kept.html;
+  };
 }
 
 function run(): void {

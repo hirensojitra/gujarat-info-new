@@ -225,20 +225,7 @@ export class PosterComponent implements OnInit, OnDestroy {
         name: 'robots',
         content: data['robots'] || 'index, follow',
       });
-      this.metaService.updateTag({
-        property: 'og:title',
-        content: data['og:title'] || 'Default OG title',
-      });
-      this.metaService.updateTag({
-        property: 'og:description',
-        content: data['og:description'] || 'Default OG description',
-      });
-      this.metaService.updateTag({
-        property: 'og:image',
-        content:
-          data['og:image'] ||
-          'https://api.postnew.in/api/v1/img/uploads/wLmyK?quality=30',
-      });
+      // Link previews keep the site's own title and picture until the poster is found.
 
       // 1c) read the :img param once
       const params = await firstValueFrom(this.route.paramMap);
@@ -396,7 +383,6 @@ export class PosterComponent implements OnInit, OnDestroy {
     const twitterUsername = '@Sojitra_Hiren';
     const imageUrl = `${this.imgUrl}${id}`;
     const postUrl = `https://www.postnew.in/poster/${id}`;
-    const locale = 'en_US';
 
     // Set the document title and description
     this.titleService.setTitle(title);
@@ -407,9 +393,13 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.metaService.updateTag({ property: 'og:description', content: info });
     this.metaService.updateTag({ property: 'og:image', content: imageUrl });
     this.metaService.updateTag({ property: 'og:url', content: postUrl });
-    this.metaService.updateTag({ property: 'og:type', content: 'poster' }); // Assuming the content is an article
+    this.metaService.updateTag({ property: 'og:type', content: 'website' });
+    // The site's own share picture has a fixed size; posters come in many.
+    this.metaService.removeTag('property="og:image:width"');
+    this.metaService.removeTag('property="og:image:height"');
+    this.metaService.updateTag({ property: 'og:image:alt', content: title });
     this.metaService.updateTag({ property: 'og:site_name', content: siteName });
-    this.metaService.updateTag({ property: 'og:locale', content: locale });
+    this.metaService.updateTag({ property: 'og:locale', content: 'gu_IN' });
 
     // Additional article-specific Open Graph tags
     this.metaService.updateTag({ property: 'article:author', content: author });

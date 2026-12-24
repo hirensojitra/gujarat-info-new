@@ -10,9 +10,9 @@
         </div>
 
         <div class="lp-find">
-            <form class="lp-search" role="search" (submit)="onSearch($event, box)">
+            <form class="lp-search" role="search" action="/latest" method="get" (submit)="onSearch($event, box)">
                 <i class="fa fa-search" aria-hidden="true"></i>
-                <input #box type="search" enterkeyhint="search" autocomplete="off" maxlength="100"
+                <input #box type="search" name="search" enterkeyhint="search" autocomplete="off" maxlength="100"
                     placeholder="પોસ્ટર શોધો" aria-label="પોસ્ટર શોધો"
                     [value]="boxText()" (input)="onType(box.value)">
             </form>
@@ -22,9 +22,9 @@
             </select>
             <div class="lp-chips" role="group" aria-label="પ્રસંગ પ્રમાણે">
                 @if (categories().length > 1) {
-                    <button type="button" [attr.aria-pressed]="!category()" (click)="show({ category: null })">બધાં</button>
+                    <a [routerLink]="[]" [queryParams]="filter(null)" queryParamsHandling="merge" [attr.aria-current]="!category() || null">બધાં</a>
                     @for (c of categories(); track c.id) {
-                        <button type="button" [attr.aria-pressed]="category() === c.id" (click)="show({ category: c.id })">{{ c.label }}</button>
+                        <a [routerLink]="[]" [queryParams]="filter(c.id)" queryParamsHandling="merge" [attr.aria-current]="category() === c.id || null">{{ c.label }}</a>
                     }
                 }
             </div>
@@ -39,7 +39,7 @@
                                 @if (noPicture().has(card.id)) {
                                     <i class="fa fa-image" aria-hidden="true"></i>
                                 } @else {
-                                    <img alt="" decoding="async" [attr.loading]="i < 4 ? 'eager' : 'lazy'"
+                                    <img alt="" decoding="async" [attr.fetchpriority]="i < 4 ? 'high' : null" [attr.loading]="i < 4 ? 'eager' : 'lazy'"
                                         sizes="(min-width: 1200px) 230px, (min-width: 768px) 24vw, 46vw"
                                         [attr.srcset]="previewSet(card.id)" [src]="previewUrl(card.id, 480)"
                                         (error)="onPictureError(card.id)">

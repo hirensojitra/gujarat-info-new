@@ -143,8 +143,10 @@ h2 {
   overflow-x: auto;
   scrollbar-width: none;
 
-  button {
+  a {
+    display: flex;
     flex: none;
+    align-items: center;
     min-height: 40px;
     padding: 0 16px;
     border: 1.5px solid $line;
@@ -153,8 +155,9 @@ h2 {
     color: $ink;
     font-size: 16px;
     font-weight: 500;
+    text-decoration: none;
 
-    &[aria-pressed='true'] {
+    &[aria-current] {
       border-color: $ink;
       background: $ink;
       color: #fff;

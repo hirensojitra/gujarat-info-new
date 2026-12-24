@@ -7,14 +7,16 @@ import {
   OnDestroy,
   OnInit,
   PLATFORM_ID,
+  TransferState,
   afterNextRender,
   computed,
   inject,
+  makeStateKey,
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
-import { Subject, Subscription, debounceTime, timeout } from 'rxjs';
+import { Observable, Subject, Subscription, catchError, debounceTime, forkJoin, map, of, timeout } from 'rxjs';
 
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { MinimalPost } from 'src/app/graphql/types/post-detail.types';
@@ -40,6 +42,9 @@ const CATEGORY_LABELS: Record<string, string> = {
   advertisements: 'જાહેરાત',
 };
 
+/** Old links may carry these. They no longer apply, so new addresses drop them. */
+const OLD_PARAMS: Params = { page: null, limit: null, order: null };
+
 interface Card {
   id: string;
   title: string;
@@ -49,6 +54,23 @@ interface Card {
   /** Width within its column, in percent. */
   width: number;
 }
+
+interface Category {
+  id: string;
+  label: string;
+}
+
+/** The first posters, put into the page by the server. */
+interface FirstPage {
+  key: string;
+  cards: Card[];
+  total: number;
+  categories: Category[];
+}
+
+const FIRST_PAGE = makeStateKey<FirstPage>('latest-first-page');
+/** The server waits this long for the API, then sends the page with placeholders. */
+const SERVER_WAIT_MS = 1500;
 
 interface KeptList {
   key: string;
@@ -71,6 +93,7 @@ export class LatestComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly transferState = inject(TransferState);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly cards = signal<Card[]>([]);
@@ -80,7 +103,7 @@ export class LatestComponent implements OnInit, OnDestroy {
   readonly boxText = signal('');
   readonly category = signal('');
   readonly popular = signal(false);
-  readonly categories = signal<{ id: string; label: string }[]>([]);
+  readonly categories = signal<Category[]>([]);
   /** The list on screen is about to be replaced by a new search or filter. */
   readonly replacing = signal(false);
   readonly filtered = computed(() => !!(this.search() || this.category()));
@@ -99,22 +122,35 @@ export class LatestComponent implements OnInit, OnDestroy {
   private listSub?: Subscription;
 
   ngOnInit(): void {
-    // The server sends the page with placeholders; the browser fills the list.
-    if (!this.isBrowser) return;
-    this.categoriesSub = this.posts.getPosterCategories().subscribe({
-      next: (list) =>
-        this.categories.set(
-          list.map((c) => ({ id: c.id, label: CATEGORY_LABELS[c.name.trim().toLowerCase()] ?? c.name.trim() }))
-        ),
-      error: () => {}, // the page works without the filter buttons
-    });
+    if (!this.isBrowser) {
+      this.readAddress(this.route.snapshot.queryParamMap);
+      this.loadOnServer();
+      return;
+    }
+    const sent = this.transferState.get(FIRST_PAGE, null);
+    this.transferState.remove(FIRST_PAGE);
+    if (sent?.categories.length) this.categories.set(sent.categories);
+    else this.categoriesSub = this.loadCategories().subscribe((list) => this.categories.set(list));
     this.typedSub = this.typed.pipe(debounceTime(400)).subscribe((text) => this.find(text));
     let comingBack = this.isComingBack();
+    let first = true;
     this.routeSub = this.route.queryParamMap.subscribe((params) => {
       this.readAddress(params);
-      if (!(comingBack && this.restore())) this.startList();
-      comingBack = false;
+      if (first) this.keepEarlyTyping();
+      if (comingBack && this.restore()) {
+        // The list the visitor left is back.
+      } else if (first && sent?.key === this.listKey()) this.showFirstPage(sent);
+      else this.startList();
+      comingBack = first = false;
     });
+    // Pictures that failed before the scripts were ready told nobody.
+    afterNextRender(
+      () =>
+        this.host.nativeElement.querySelectorAll<HTMLImageElement>('.lp-poster img').forEach((img) => {
+          if (img.complete && !img.naturalWidth && img.currentSrc) img.dispatchEvent(new Event('error'));
+        }),
+      { injector: this.injector }
+    );
   }
 
   ngOnDestroy(): void {
@@ -153,18 +189,7 @@ export class LatestComponent implements OnInit, OnDestroy {
   loadMore(): void {
     this.state.set('loading');
     this.listSub?.unsubscribe();
-    this.listSub = this.posts
-      .getMinimalPosts({
-        page: this.page + 1,
-        limit: PAGE_SIZE,
-        search: this.search(),
-        loose: true,
-        category_id: this.category() || null,
-        sortBy: this.popular() ? 'download_counter' : 'created_at',
-        order: 'desc',
-        published: true,
-        info_show: true,
-      })
+    this.listSub = this.askForPage(this.page + 1)
       .pipe(timeout(30000))
       .subscribe({
         next: ({ posts, pagination }) => {
@@ -187,6 +212,58 @@ export class LatestComponent implements OnInit, OnDestroy {
       });
   }
 
+  private askForPage(page: number) {
+    return this.posts.getMinimalPosts({
+      page,
+      limit: PAGE_SIZE,
+      search: this.search(),
+      loose: true,
+      category_id: this.category() || null,
+      sortBy: this.popular() ? 'download_counter' : 'created_at',
+      order: 'desc',
+      published: true,
+      info_show: true,
+    });
+  }
+
+  /** The filter buttons, or none if they can't be loaded: the page works without them. */
+  private loadCategories(): Observable<Category[]> {
+    return this.posts.getPosterCategories().pipe(
+      map((list) => list.map((c) => ({ id: c.id, label: CATEGORY_LABELS[c.name.trim().toLowerCase()] ?? c.name.trim() }))),
+      catchError(() => of([]))
+    );
+  }
+
+  /** Puts the first posters into the page itself, so they show before the scripts have loaded. */
+  private loadOnServer(): void {
+    // Angular sends the page once this timer has run or is cleared. Without an
+    // answer it holds placeholders, and the browser asks again.
+    const giveUp = setTimeout(() => this.listSub?.unsubscribe(), SERVER_WAIT_MS);
+    this.listSub = forkJoin([this.askForPage(1), this.loadCategories()]).subscribe({
+      next: ([{ posts, pagination }, categories]) => {
+        const page = { key: this.listKey(), cards: posts.map(toCard), total: pagination.totalPosts, categories };
+        this.categories.set(categories);
+        this.showFirstPage(page);
+        this.transferState.set(FIRST_PAGE, page);
+        clearTimeout(giveUp);
+      },
+      error: () => clearTimeout(giveUp),
+    });
+  }
+
+  private showFirstPage(page: FirstPage): void {
+    this.cards.set(page.cards);
+    this.total.set(page.total);
+    this.page = 1;
+    this.state.set('ready');
+  }
+
+  /** Keeps what was typed into the server's page before the scripts were ready. */
+  private keepEarlyTyping(): void {
+    const early = this.host.nativeElement.querySelector<HTMLInputElement>('.lp-search input')?.value;
+    if (early && early.trim() !== this.search()) this.onType(early);
+  }
+
   onType(text: string): void {
     this.boxText.set(text);
     this.typed.next(text);
@@ -197,6 +274,11 @@ export class LatestComponent implements OnInit, OnDestroy {
     event.preventDefault();
     this.find(box.value);
     box.blur();
+  }
+
+  /** A category's address. Links, so they also work before the scripts are ready. */
+  filter(category: string | null): Params {
+    return { ...OLD_PARAMS, category };
   }
 
   show(change: Params): void {
@@ -215,7 +297,7 @@ export class LatestComponent implements OnInit, OnDestroy {
   private go(change: Params, replaceUrl: boolean): void {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { page: null, limit: null, order: null, ...change },
+      queryParams: { ...OLD_PARAMS, ...change },
       queryParamsHandling: 'merge',
       replaceUrl,
     });
