@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 
 import { DataDeletionInstructionsRoutingModule } from './data-deletion-instructions-routing.module';
 import { DataDeletionInstructionsComponent } from '../data-deletion-instructions/data-deletion-instructions.component';
@@ -11,6 +12,7 @@ import { DataDeletionInstructionsComponent } from '../data-deletion-instructions
   ],
   imports: [
     CommonModule,
+    RouterModule,
     DataDeletionInstructionsRoutingModule
   ]
 })

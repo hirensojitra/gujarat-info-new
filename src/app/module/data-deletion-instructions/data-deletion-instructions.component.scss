@@ -1,0 +1,34 @@
+@import '../info-page';
+
+.dd-steps {
+  margin: 24px 0 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  > li {
+    position: relative;
+    margin: 0;
+    padding: 0 0 20px 48px;
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: $ink;
+      color: #fff;
+      font: 700 17px/32px 'Anek Gujarati', sans-serif;
+      text-align: center;
+    }
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    padding-top: 3px;
+  }
+}

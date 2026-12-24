@@ -28,18 +28,19 @@ export class StopContactComponent {
   submit(): void {
     this.error = null;
     if (!this.valid) {
-      this.error = 'Enter a valid mobile number. / માન્ય મોબાઇલ નંબર લખો.';
+      this.error = 'મોબાઇલ નંબર બરાબર નથી. 10 આંકડાનો નંબર લખો.';
       return;
     }
     this.sending = true;
     this.trackService.requestOptOut(this.mobile.trim()).subscribe({
-      next: (message) => {
+      next: () => {
         this.sending = false;
-        this.done = message;
+        // The same answer for every number: it must not tell whether we know it.
+        this.done = 'થઈ ગયું. આ નંબર અમારી યાદીમાં હશે તો અમે પોસ્ટર અંગે ફરી સંપર્ક નહીં કરીએ.';
       },
-      error: (err) => {
+      error: () => {
         this.sending = false;
-        this.error = err?.message || 'Could not send. Try again later.';
+        this.error = 'મોકલી શકાયું નહીં. થોડી વાર પછી ફરી પ્રયત્ન કરો.';
       },
     });
   }

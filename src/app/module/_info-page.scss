@@ -1,0 +1,161 @@
+// Shared look of the privacy, data deletion and stop contact pages (as About).
+// Sizes are in px: the site shrinks rem to 11px on phones, too small to read here.
+
+$ink: #1e2333;
+$ink-soft: #4a5068;
+$line: #c5cad8;
+$blue: #3963ee;
+$blue-dark: #2d4fd6;
+$wide: 768px;
+
+.info {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #eceff6;
+  color: $ink;
+  font: 400 17px/1.6 'Hind Vadodara', sans-serif;
+}
+
+.in-brand,
+main {
+  width: 100%;
+  padding-inline: max(14px, calc((100% - 720px) / 2));
+}
+
+.in-brand {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  background: #fff;
+
+  img {
+    display: block;
+    height: 30px;
+  }
+}
+
+main {
+  flex-grow: 1;
+  padding-block: 28px 40px;
+
+  @media (min-width: $wide) {
+    padding-block: 56px 72px;
+  }
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 30px;
+  font-weight: 800;
+
+  @media (min-width: $wide) {
+    font-size: 44px;
+  }
+}
+
+h2 {
+  margin: 32px 0 6px;
+  font-size: 22px;
+}
+
+h3 {
+  margin: 20px 0 4px;
+  font-size: 18px;
+}
+
+p,
+ul {
+  margin: 0 0 12px;
+}
+
+ul {
+  padding-left: 22px;
+}
+
+li {
+  margin-bottom: 6px;
+}
+
+a {
+  color: $blue-dark;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline: 3px solid $blue;
+    outline-offset: 2px;
+  }
+}
+
+.in-lead {
+  margin: 10px 0 6px;
+  color: $ink-soft;
+}
+
+.in-small {
+  color: $ink-soft;
+  font-size: 15px;
+}
+
+.in-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 340px;
+  min-height: 54px;
+  margin: 14px 0;
+  padding: 6px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: $blue;
+  color: #fff;
+  font: 700 18px/1.25 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  text-decoration: none;
+
+  small {
+    font: 400 14px 'Hind Vadodara', sans-serif;
+  }
+
+  &:hover {
+    background: $blue-dark;
+  }
+}
+
+.in-english {
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid $line;
+
+  > h2:first-child {
+    margin-top: 0;
+    font-size: 26px;
+  }
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+  padding: 10px 14px 20px;
+  border-top: 1px solid $line;
+  background: #fff;
+
+  a {
+    padding-block: 10px;
+    font-size: 15px;
+  }
+}

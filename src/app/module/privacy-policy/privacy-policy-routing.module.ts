@@ -6,10 +6,10 @@ const routes: Routes = [{
   path: '',
   component: PrivacyPolicyComponent,
   data: {
-    title: 'Privacy Policy | PostNew',
-    description: 'Learn about how PostNew collects, uses, and protects your data in compliance with privacy laws and best practices.',
-    keywords: 'Privacy Policy, PostNew, user data, data protection, GDPR, data usage',
+    title: 'ગોપનીયતા નીતિ (Privacy Policy) | PostNew',
+    description: 'PostNew તમારી કઈ માહિતી લે છે, શા માટે લે છે અને તેને કેવી રીતે કઢાવવી. પોસ્ટર માટેનો ફોટો તમારા ફોનમાં જ રહે છે.',
     robots: 'index, follow',
+    canonical: 'https://www.postnew.in/privacy-policy',
   }
 }];
 

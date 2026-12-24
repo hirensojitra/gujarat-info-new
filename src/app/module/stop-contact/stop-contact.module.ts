@@ -14,8 +14,8 @@ import { StopContactComponent } from './stop-contact.component';
         path: '',
         component: StopContactComponent,
         data: {
-          title: 'Stop contact | PostNew',
-          description: 'Ask PostNew not to contact your mobile number about posters again.',
+          title: 'સંપર્ક બંધ કરો | PostNew',
+          description: 'PostNew પોસ્ટર અંગે તમારા મોબાઇલ નંબર પર સંપર્ક બંધ કરાવો.',
           robots: 'noindex, follow',
         },
       },

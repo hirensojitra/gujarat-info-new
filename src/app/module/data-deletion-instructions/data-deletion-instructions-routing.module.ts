@@ -6,10 +6,10 @@ const routes: Routes = [{
   path: '',
   component: DataDeletionInstructionsComponent,
   data: {
-    title: 'Data Deletion Instructions | PostNew',
-    description: 'Learn how to request deletion of your data from PostNew, ensuring your data privacy and compliance with applicable laws.',
-    keywords: 'Data Deletion, PostNew, user data, privacy, compliance, data removal',
+    title: 'તમારી માહિતી કાઢી નખાવો (Data Deletion) | PostNew',
+    description: 'PostNew પરથી તમારો મોબાઇલ નંબર, પોસ્ટર ફોર્મ અને એકાઉન્ટ કેવી રીતે કઢાવવાં.',
     robots: 'index, follow',
+    canonical: 'https://www.postnew.in/data-deletion-instructions',
   }
 }];
 
