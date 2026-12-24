@@ -7,7 +7,7 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 import { ActivatedRoute, Router, UrlTree, NavigationExtras } from '@angular/router';
-import { Observable, Subject, of } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, combineLatest, of } from 'rxjs';
 import {
   catchError,
   debounceTime,
@@ -79,6 +79,7 @@ export class ImageListComponent implements OnInit, OnDestroy {
   /** Thumbnails that have loaded, so their placeholder shimmer can go. */
   public loadedThumbs = new Set<string>();
 
+  private reload$ = new BehaviorSubject<void>(undefined);
   private searchInput$ = new Subject<string>();
   private destroy$ = new Subject<void>();
 
@@ -130,8 +131,8 @@ export class ImageListComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     );
 
-    const result$ = params$.pipe(
-      switchMap((p) =>
+    const result$ = combineLatest([params$, this.reload$]).pipe(
+      switchMap(([p]) =>
         this.postSvc
           .getMinimalPosts({
             page: p.page,
@@ -174,6 +175,11 @@ export class ImageListComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** Load the same page again (after an error); navigating to the same URL would not. */
+  retry(): void {
+    this.reload$.next();
   }
 
   onSearchInput(value: string): void {

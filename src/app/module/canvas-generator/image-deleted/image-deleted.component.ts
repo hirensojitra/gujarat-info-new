@@ -246,7 +246,7 @@ export class ImageDeletedComponent implements OnInit, OnDestroy {
           this.pending = null;
           this.toast.show(
             action === 'restore'
-              ? `"${title}" is back in the post list.`
+              ? `"${title}" is back in the post list as a draft. Publish it in the editor when it is ready.`
               : `"${title}" was deleted forever.`,
             { class: action === 'restore' ? 'bg-success' : 'bg-secondary' }
           );

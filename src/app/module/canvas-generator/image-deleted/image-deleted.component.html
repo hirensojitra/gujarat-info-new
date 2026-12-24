@@ -153,7 +153,7 @@
                 It goes back to the post list as a <b>draft</b>, so people won't see it until you publish it again.
             </p>
             <p class="mb-0 mt-3" *ngIf="p.action === 'delete'">
-                The post and its design are removed from the database. <b>This can't be undone.</b>
+                The post, its design and its thumbnail are removed for good. Its tracking data is kept. <b>This can't be undone.</b>
             </p>
 
             <div class="alert alert-danger py-2 small mt-3 mb-0" *ngIf="actionError">{{ actionError }}</div>

@@ -3,7 +3,7 @@
 
         <!-- Toolbar: new post, search, category, sort -->
         <div class="list-toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
-            <button class="btn btn-success" type="button" [routerLink]="'/images/post-generate'">
+            <button class="btn btn-success" type="button" *ngIf="isAdmin$ | async" [routerLink]="'/images/post-generate'">
                 <i class="fa fa-plus me-2"></i>New post
             </button>
 
@@ -38,7 +38,7 @@
         <div class="alert alert-danger d-flex align-items-center" *ngIf="failed$ | async">
             <i class="fa fa-exclamation-triangle me-2"></i>
             The posts could not be loaded. Check the connection and try again.
-            <button class="btn btn-sm btn-outline-danger ms-auto" type="button" (click)="applyFilters()">Try again</button>
+            <button class="btn btn-sm btn-outline-danger ms-auto" type="button" (click)="retry()">Try again</button>
         </div>
 
         <!-- Loading: placeholder cards in the same grid -->
@@ -106,7 +106,7 @@
                     </ng-container>
                     <ng-template #noPostsAtAll>
                         <p class="mb-2">No posts yet.</p>
-                        <button class="btn btn-success btn-sm" type="button" [routerLink]="'/images/post-generate'">
+                        <button class="btn btn-success btn-sm" type="button" *ngIf="isAdmin$ | async" [routerLink]="'/images/post-generate'">
                             <i class="fa fa-plus me-1"></i>Make the first one
                         </button>
                     </ng-template>
