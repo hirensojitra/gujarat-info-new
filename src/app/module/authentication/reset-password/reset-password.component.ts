@@ -63,7 +63,7 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
           this.authCookie.setOtpToken(payload.reset_otp_token, payload.otp_expires_at);
           this.startTimer(new Date(payload.otp_expires_at).getTime());
           this.step = 2;
-          this.toast.show('OTP sent. Check your email.', { class: 'bg-success' });
+          this.toast.show('If an account uses this email, a code is on its way. Check your inbox and spam folder.', { class: 'bg-success' });
         },
         error: err => {
           this.loading = false;

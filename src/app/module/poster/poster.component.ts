@@ -1150,12 +1150,12 @@ export class PosterComponent implements OnInit {
                 // }
                 this.renderer.appendChild(svg, element);
                 if (rotate || (x !== undefined && y !== undefined)) {
-                  const bbox = element.getBBox();
-                  const width = bbox.width;
-                  const height = bbox.height;
+                  // Same centre as the editor (x + width/2, y + height/2), but from the
+                  // design's own size: getBBox() reads 0 while the poster is still
+                  // hidden, which turned rotated images around their corner.
                   const transformValue = `rotate(${rotate || 0} ${
-                    x + width / 2
-                  } ${y + height / 2})`;
+                    x + w / 2
+                  } ${y + h / 2})`;
                   this.renderer.setAttribute(
                     element,
                     'transform',

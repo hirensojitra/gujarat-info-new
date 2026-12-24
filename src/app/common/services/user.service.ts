@@ -129,34 +129,6 @@ export class UserService {
     );
   }
 
-  updateUser(userId: string, updates: Partial<User>): Observable<any> {
-    console.log(updates)
-    return this.http.put(`${this.apiUrl}/updateUser/${userId}`, updates, { headers: this.authHeaders })
-      .pipe(catchError(this.handleError));
-  }
-
-  verifyEmail(token: string, email: string): Observable<any> {
-    const params = new HttpParams().set('token', token).set('email', email);
-    return this.http.get(`${this.apiUrl}/verify-email`, { headers: this.authHeaders, params })
-      .pipe(catchError(this.handleError));
-  }
-
-  registerUser(userData: {
-    username: string;
-    password: string;
-    email: string;
-    roles: string[];
-    emailVerified: boolean;
-  }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/register`, userData)
-      .pipe(catchError(this.handleError));
-  }
-
-  private get authHeaders(): HttpHeaders {
-    const token = this.cookieService.get('token');
-    return token ? new HttpHeaders({ 'Authorization': `Bearer ${token}` }) : new HttpHeaders();
-  }
-
   private clearUserData(): void {
     this.cookieService.delete('user', this.cookieOptions.path);
     this.userSubject.next(null);

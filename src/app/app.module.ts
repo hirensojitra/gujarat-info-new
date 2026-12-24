@@ -23,7 +23,6 @@ import { LoaderModule } from './common/component/loader/loader.module';
 import { ToastModule } from './common/component/toast/toast.module';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HttpLoaderInterceptor } from './common/interceptor/http-loader.interceptor';
-import { EmailVerificationComponent } from './module/email-verification/email-verification.component';
 
 import { provideApollo } from 'apollo-angular';
 import { ApolloLink, InMemoryCache } from '@apollo/client/core';
@@ -34,7 +33,7 @@ import { AuthGuard } from './common/guards/auth.guard';
 
 import { ConfirmDialogComponent } from './common/component/confirm-dialog/confirm-dialog.component';
 @NgModule({
-  declarations: [AppComponent, EmailVerificationComponent],
+  declarations: [AppComponent],
   imports: [
     BrowserModule,
     AppRoutingModule,

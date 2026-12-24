@@ -70,17 +70,4 @@ export class AllUsersComponent implements OnInit {
     }
     this.loadUsers();
   }
-
-  toggleUserStatus(user: User): void {
-    const newStatus = !user['is_active'];
-    this.userService.updateUser(user.id, { is_active: newStatus } as any).subscribe({
-      next: () => {
-        user['is_active'] = newStatus;
-        this.toast.show(`User ${newStatus ? 'activated' : 'deactivated'} successfully`, { class: 'bg-success' });
-      },
-      error: (err) => {
-        this.toast.show(err.message || 'Failed to update user status', { class: 'bg-danger' });
-      }
-    });
-  }
 }

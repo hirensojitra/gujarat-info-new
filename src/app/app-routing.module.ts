@@ -155,18 +155,8 @@ const routes: Routes = [
           },
         ],
       },
-      {
-        path: 'verify-email',
-        children: [
-          {
-            path: '',
-            loadChildren: () =>
-              import(
-                './module/email-verification/email-verification.module'
-              ).then((m) => m.EmailVerificationModule),
-          },
-        ],
-      },
+      // Old email links: verification now works with a code on this page.
+      { path: 'verify-email', redirectTo: '/authentication/verify-email', pathMatch: 'full' },
     ],
   },
   {
@@ -275,6 +265,7 @@ const routes: Routes = [
       },
       {
         path: 'user-img',
+        canActivate: [AuthGuard],
         children: [
           {
             path: '',

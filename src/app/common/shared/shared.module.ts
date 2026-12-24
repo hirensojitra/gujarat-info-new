@@ -1,7 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { CaptchaDirective } from '../directives/captcha.directive';
 import { TogglePasswordDirective } from '../directives/toggle-password.directive';
 import { AccordionActiveDirective } from '../directives/accordion-active.directive';
 import { SelectDropdownDirective } from '../directives/select-dropdown.directive';
@@ -31,7 +30,6 @@ import { SquareSizeDirective } from '../directives/square-size.directive';
   declarations: [
     TextBoxSettingsComponent,
     TextEffectsSettingsComponent,
-    CaptchaDirective,
     TogglePasswordDirective,
     AccordionActiveDirective,
     SelectDropdownDirective,
@@ -52,7 +50,6 @@ import { SquareSizeDirective } from '../directives/square-size.directive';
   exports: [
     TextBoxSettingsComponent,
     TextEffectsSettingsComponent,
-    CaptchaDirective,
     TogglePasswordDirective,
     AccordionActiveDirective,
     SelectDropdownDirective,
