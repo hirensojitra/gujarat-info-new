@@ -318,8 +318,20 @@ export class ImageManagerComponent implements OnInit, OnDestroy {
     this.loadImages();
   }
 
+  /** Bumped when an image is replaced: its link stays the same, so the browser would show the old picture. */
+  private replacedAt: { [imageId: string]: number } = {};
+  private version(image: ManagedImage): string {
+    const v = this.replacedAt[image.id];
+    return v ? `v=${v}` : '';
+  }
   thumbUrl(image: ManagedImage): string {
-    return `${this.apiUrl}/user-img/uploads/${image.id}?thumb=medium`;
+    const v = this.version(image);
+    return `${this.apiUrl}/user-img/uploads/${image.id}?thumb=medium${v ? '&' + v : ''}`;
+  }
+  /** The full picture for the preview (the copied link stays without the version). */
+  previewUrl(image: ManagedImage): string {
+    const v = this.version(image);
+    return this.fullUrl(image) + (v ? '?' + v : '');
   }
   fullUrl(image: ManagedImage): string {
     return `${this.apiUrl}/user-img/uploads/${image.id}`;
@@ -390,6 +402,7 @@ export class ImageManagerComponent implements OnInit, OnDestroy {
       }
       this.api.replaceImage(this.selectedFolder.id, image.id, file).subscribe({
         next: () => {
+          this.replacedAt[image.id] = Date.now();
           this.toast.show(`"${image.name}" replaced`, { class: 'bg-success' });
           this.loadImages();
         },

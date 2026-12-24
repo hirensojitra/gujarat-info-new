@@ -348,7 +348,7 @@
           <div class="im-preview__stage">
             <button type="button" class="im-preview__nav" aria-label="Previous image" (click)="stepPreview(-1)"
                     *ngIf="images.length > 1"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
-            <img [src]="fullUrl(img)" [alt]="img.name" />
+            <img [src]="previewUrl(img)" [alt]="img.name" />
             <button type="button" class="im-preview__nav" aria-label="Next image" (click)="stepPreview(1)"
                     *ngIf="images.length > 1"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
           </div>
