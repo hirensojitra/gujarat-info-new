@@ -1,0 +1,135 @@
+<div class="privacy-page min-vh-100 py-4">
+  <div class="container-fluid px-3 px-lg-5">
+    <a routerLink="/track/contacts" class="btn btn-link text-decoration-none text-muted ps-0 fw-semibold">
+      <mat-icon inline="true" class="me-1">arrow_back</mat-icon> Contacts
+    </a>
+    <h2 class="fw-bold mb-1 text-dark">Privacy and data</h2>
+    <p class="text-muted mb-4">How long poster forms are kept, what is left over, and who did what.</p>
+
+    <div *ngIf="errorMessage" class="alert alert-danger d-flex justify-content-between align-items-center gap-3">
+      <span>{{ errorMessage }}</span>
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="load()">Try again</button>
+    </div>
+    <div *ngIf="loading && !info" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading</span></div>
+    </div>
+
+    <ng-container *ngIf="info">
+      <div *ngIf="!info.can_manage" class="alert alert-info small" role="note">
+        Only the Owner can change these settings or remove data in bulk. You can see them and the activity log.
+      </div>
+
+      <div class="row g-3 mb-3">
+        <!-- Retention -->
+        <div class="col-12 col-xl-6">
+          <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+              <h3 class="h6 fw-bold mb-1">Keep forms for</h3>
+              <p class="small text-muted">Older forms are deleted every day, with people who filled in nothing newer (and their notes).</p>
+              <div class="d-flex flex-wrap align-items-end gap-2">
+                <div>
+                  <label class="visually-hidden" for="p-months">Keep forms for</label>
+                  <select id="p-months" class="form-select" [(ngModel)]="months" (ngModelChange)="choose()" [disabled]="!info.can_manage || busy">
+                    <option value="">Until deleted by hand</option>
+                    <option *ngFor="let m of choices" [ngValue]="m">{{ monthsLabel(m) }}</option>
+                  </select>
+                </div>
+                <button type="button" class="btn btn-primary" (click)="saveRetention()" [disabled]="!info.can_manage || !changed || busy" data-test="save-retention">Save</button>
+                <button *ngIf="info.retention_months && !changed" type="button" class="btn btn-outline-danger" (click)="runNow()"
+                        [disabled]="!info.can_manage || busy || !(info.retention?.forms || info.retention?.people)" data-test="run-retention">Clean up now</button>
+              </div>
+              <p class="small mt-3 mb-0" data-test="retention-preview" *ngIf="months">
+                <span *ngIf="previewing" class="text-muted">Counting…</span>
+                <ng-container *ngIf="!previewing && preview">
+                  <span *ngIf="preview.forms || preview.people" class="text-danger-emphasis">
+                    Today this removes <strong>{{ preview.forms }}</strong> form{{ preview.forms === 1 ? '' : 's' }}
+                    and <strong>{{ preview.people }}</strong> {{ preview.people === 1 ? 'person' : 'people' }}
+                    (before {{ preview.cutoff | date: 'dd MMM yyyy' }}).
+                  </span>
+                  <span *ngIf="!preview.forms && !preview.people" class="text-muted">Nothing is that old yet.</span>
+                </ng-container>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Leftovers -->
+        <div class="col-12 col-xl-6">
+          <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+              <h3 class="h6 fw-bold mb-1">Forms no longer needed</h3>
+              <p class="small text-muted">Forms saved before a poster's tracking was switched off, or for posters that were deleted.</p>
+              <ul class="list-unstyled small mb-3">
+                <li data-test="left-off"><strong>{{ info.leftovers.tracking_off }}</strong> form(s) on {{ info.leftovers.tracking_off_posters }} poster(s) with tracking off</li>
+                <li data-test="left-gone"><strong>{{ info.leftovers.poster_gone }}</strong> form(s) on {{ info.leftovers.poster_gone_posters }} deleted poster(s)</li>
+              </ul>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-danger btn-sm" (click)="purge(false)"
+                        [disabled]="!info.can_manage || busy || !info.leftovers.tracking_off" data-test="purge-off">Remove tracking-off forms</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" (click)="purge(true)"
+                        [disabled]="!info.can_manage || busy || !(info.leftovers.tracking_off + info.leftovers.poster_gone)" data-test="purge-all">Remove these and deleted posters' forms</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact permission -->
+        <div class="col-12">
+          <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 d-flex flex-wrap gap-4 align-items-center">
+              <div>
+                <div class="small text-muted">Opted out</div>
+                <a [routerLink]="['/track/contacts']" [queryParams]="{ contact: 'out' }" class="h4 fw-bold text-decoration-none" data-test="opted-out-count">{{ info.opted_out }}</a>
+                <span class="small text-muted ms-1">{{ info.opted_out_by_visitor }} asked on the <a routerLink="/stop-contact" target="_blank" rel="noopener">Stop contact</a> page</span>
+              </div>
+              <div>
+                <div class="small text-muted">Consent not recorded</div>
+                <span class="h4 fw-bold">{{ info.consent_unknown }}</span>
+                <span class="small text-muted ms-1">filled in before the consent box was added</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Activity log -->
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+          <div>
+            <h3 class="h6 fw-bold mb-1">Activity log</h3>
+            <p class="small text-muted mb-0">Exports, printouts, deletions, bulk changes, opt-outs and settings. It names people by contact number (#), never by mobile.</p>
+          </div>
+          <div>
+            <label class="form-label small text-muted mb-0" for="p-action">Show</label>
+            <select id="p-action" class="form-select form-select-sm" [(ngModel)]="logAction" (ngModelChange)="loadLog(1)">
+              <option *ngFor="let a of actions" [value]="a.code">{{ a.label }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive" [class.opacity-50]="logLoading">
+          <table class="table table-sm align-middle mb-0" data-test="log">
+            <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let e of log">
+                <td class="text-nowrap small">{{ e.at | date: 'dd MMM yyyy, h:mm a' }}</td>
+                <td class="small">{{ e.user_name || (e.user_id ? 'Removed user' : 'Visitor / automatic') }}</td>
+                <td class="small text-nowrap">{{ actionLabel(e.action) }}</td>
+                <td class="small">{{ e.summary }}</td>
+              </tr>
+              <tr *ngIf="!log.length && !logLoading"><td colspan="4" class="text-muted small text-center py-3">Nothing recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-2 small" *ngIf="logTotal > logSize">
+          <span class="text-muted">Page {{ logPage }} of {{ logPages }} · {{ logTotal }} entries</span>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary" (click)="loadLog(logPage - 1)" [disabled]="logPage <= 1">Newer</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="loadLog(logPage + 1)" [disabled]="logPage >= logPages">Older</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

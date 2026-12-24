@@ -77,6 +77,24 @@ export const ADMIN_MENU: MenuItem[] = [
     icon: 'fa-line-chart',
     link: '/track',
     role: ['OWNER', 'ADMINISTRATOR'],
+    subItems: [
+      {
+        label: 'Posters',
+        link: '/track',
+      },
+      {
+        label: 'Contacts',
+        link: '/track/contacts',
+      },
+      {
+        label: 'Insights',
+        link: '/track/insights',
+      },
+      {
+        label: 'Privacy and data',
+        link: '/track/privacy',
+      },
+    ],
   },
   {
     label: 'SVG',

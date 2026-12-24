@@ -11,11 +11,16 @@
           <p class="text-muted mb-0">Form submissions saved when people generate your posters.</p>
         </div>
         
+        <div class="d-flex align-items-end gap-3 flex-wrap">
+        <a routerLink="/track/contacts" class="btn btn-primary rounded-pill px-4 mb-2">
+          <mat-icon inline="true" class="me-1">people</mat-icon> Contacts
+        </a>
         <!-- Search Bar -->
         <mat-form-field appearance="outline" class="search-field bg-white rounded-3 shadow-sm mb-0">
           <mat-icon matPrefix class="text-muted opacity-75">search</mat-icon>
-          <input matInput placeholder="Search Poster Identifier" [value]="searchTerm" (input)="onSearchChange($event)">
+          <input matInput placeholder="Search posters" [value]="searchTerm" (input)="onSearchChange($event)">
         </mat-form-field>
+        </div>
       </div>
 
       <!-- Loading State -->
@@ -52,8 +57,8 @@
                     </div>
                   </div>
                   <div>
-                    <h6 class="mb-0 fw-bold text-dark">{{ poster.img_id }}</h6>
-                    <small class="text-muted">Poster ID</small>
+                    <h6 class="mb-0 fw-bold text-dark">{{ poster.title || poster.img_id }}</h6>
+                    <small class="text-muted">{{ poster.title ? poster.img_id : 'Poster no longer exists' }}</small>
                   </div>
                 </div>
               </td>
@@ -67,6 +72,7 @@
                   <span class="fs-4 fw-bold text-primary">{{ poster.total_downloads }}</span>
                   <span class="text-muted" style="font-size: 0.75rem; text-transform: uppercase;">Forms filled</span>
                 </div>
+                <div class="small text-muted mt-1">{{ poster.unique_contacts }} {{ poster.unique_contacts === 1 ? 'person' : 'people' }}</div>
               </td>
             </ng-container>
 

@@ -1,0 +1,199 @@
+<div class="insights-page min-vh-100 py-4">
+  <div class="container-fluid px-3 px-lg-5">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+      <div>
+        <a routerLink="/track/contacts" class="btn btn-link text-decoration-none text-muted ps-0 fw-semibold">
+          <mat-icon inline="true" class="me-1">arrow_back</mat-icon> Contacts
+        </a>
+        <h2 class="fw-bold mb-1 text-dark">Insights</h2>
+        <p class="text-muted mb-0">Forms filled in on your tracked posters, by day in India time.</p>
+      </div>
+    </div>
+
+    <!-- Filters: one row above the charts -->
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-4" role="group" aria-label="Period and poster">
+      <div class="btn-group" role="group" aria-label="Period">
+        <button *ngFor="let r of ranges" type="button" class="btn btn-sm"
+                [class.btn-primary]="rangeDays === r.days" [class.btn-outline-primary]="rangeDays !== r.days"
+                [attr.aria-pressed]="rangeDays === r.days" (click)="setRange(r.days)">{{ r.label }}</button>
+      </div>
+      <div>
+        <label class="form-label small text-muted mb-0" for="i-from">From</label>
+        <input id="i-from" type="date" class="form-control form-control-sm" [(ngModel)]="from" [max]="to" (change)="customDates()">
+      </div>
+      <div>
+        <label class="form-label small text-muted mb-0" for="i-to">To</label>
+        <input id="i-to" type="date" class="form-control form-control-sm" [(ngModel)]="to" [min]="from" (change)="customDates()">
+      </div>
+      <div class="poster-filter">
+        <label class="form-label small text-muted mb-0" for="i-poster">Poster</label>
+        <select id="i-poster" class="form-select form-select-sm" [(ngModel)]="posterId" (ngModelChange)="changed()">
+          <option value="">All posters</option>
+          <option *ngFor="let p of posters" [value]="p.id">{{ p.title }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger d-flex justify-content-between align-items-center gap-3">
+      <span>{{ errorMessage }}</span>
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="load()">Try again</button>
+    </div>
+
+    <div *ngIf="loading && !data" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading insights</span></div>
+    </div>
+
+    <ng-container *ngIf="data && !errorMessage">
+      <div class="viz-root" [class.is-loading]="loading">
+
+        <!-- Headline numbers -->
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-lg">
+            <div class="tile" data-test="kpi-forms">
+              <div class="tile-label">Forms filled in</div>
+              <div class="tile-value">{{ data.submissions | number }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-lg">
+            <a class="tile tile-link" [routerLink]="['/track/contacts']" [queryParams]="contactsQuery()" data-test="kpi-people">
+              <div class="tile-label">People</div>
+              <div class="tile-value">{{ data.people | number }}</div>
+              <div class="tile-note">See them in Contacts</div>
+            </a>
+          </div>
+          <div class="col-6 col-lg">
+            <div class="tile" data-test="kpi-new">
+              <div class="tile-label">New people</div>
+              <div class="tile-value">{{ data.new_people | number }}</div>
+              <div class="tile-note">First form in this period</div>
+            </div>
+          </div>
+          <div class="col-6 col-lg">
+            <div class="tile" data-test="kpi-returning">
+              <div class="tile-label">Returning people</div>
+              <div class="tile-value">{{ data.returning_people | number }}</div>
+              <div class="tile-note">{{ returningShare }}% had filled in a form before</div>
+            </div>
+          </div>
+          <div class="col-12 col-lg">
+            <a class="tile tile-link" [routerLink]="['/track/contacts']" [queryParams]="{ follow: 'due', sort: 'follow_up_at', dir: 'asc' }" data-test="kpi-due">
+              <div class="tile-label">Follow-ups due</div>
+              <div class="tile-value">{{ data.follow_ups_due | number }}</div>
+              <div class="tile-note">Today or earlier</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Forms per day (or week) -->
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h3 class="h6 fw-bold mb-0">Forms filled in per {{ weekly ? 'week' : 'day' }}</h3>
+              <button type="button" class="btn btn-link btn-sm" (click)="showTable = !showTable" [attr.aria-expanded]="showTable" data-test="table-toggle">
+                {{ showTable ? 'Show chart' : 'Show as table' }}
+              </button>
+            </div>
+
+            <div *ngIf="!showTable" #chartBox class="chart-box" (mouseleave)="hover = null">
+              <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" [attr.width]="W" [attr.height]="H" class="d-block" role="img"
+                   [attr.aria-label]="'Forms filled in per ' + (weekly ? 'week' : 'day') + ', ' + data.from + ' to ' + data.to + '. Use the table view for the numbers.'">
+                <!-- Recessive grid and axis labels -->
+                <g class="grid">
+                  <line *ngFor="let t of ticks" [attr.x1]="pad.left" [attr.x2]="W - pad.right" [attr.y1]="t.y" [attr.y2]="t.y"></line>
+                </g>
+                <g class="axis">
+                  <text *ngFor="let t of ticks" [attr.x]="pad.left - 8" [attr.y]="t.y" text-anchor="end" dominant-baseline="middle">{{ t.label }}</text>
+                  <text *ngFor="let l of xLabels" [attr.x]="l.x" [attr.y]="H - 8" text-anchor="middle">{{ l.label }}</text>
+                </g>
+                <!-- Columns -->
+                <g class="marks">
+                  <path *ngFor="let c of columns" [attr.d]="c.path" [class.dim]="hover && hover !== c"></path>
+                </g>
+                <!-- Hit targets: the whole band, taller than the mark -->
+                <g class="hits">
+                  <rect *ngFor="let c of columns; let i = index" [attr.x]="bandX(i)" [attr.y]="pad.top" [attr.width]="bandW"
+                        [attr.height]="H - pad.top - pad.bottom" tabindex="0" role="button"
+                        [attr.aria-label]="c.label + ': ' + c.submissions + ' forms, ' + c.newPeople + ' new people'"
+                        (mouseenter)="hover = c" (focus)="hover = c" (blur)="hover = null"
+                        (click)="router.navigate(['/track/contacts'], { queryParams: contactsQuery(c.from, c.to) })"
+                        (keydown.enter)="router.navigate(['/track/contacts'], { queryParams: contactsQuery(c.from, c.to) })"></rect>
+                </g>
+              </svg>
+              <div *ngIf="hover" class="chart-tip" [class.below]="tipBelow(hover)" [style.left.%]="tipLeft(hover)" [style.top.%]="tipBelow(hover) ? 12 : tipTop(hover)" role="status">
+                <div class="fw-semibold">{{ hover.label }}</div>
+                <div><span class="swatch"></span>{{ hover.submissions }} form{{ hover.submissions === 1 ? '' : 's' }}</div>
+                <div class="text-secondary">{{ hover.newPeople }} new {{ hover.newPeople === 1 ? 'person' : 'people' }}</div>
+                <div class="text-secondary small">Click to see the people</div>
+              </div>
+              <p *ngIf="!data.submissions" class="empty-note">No forms were filled in during this period.</p>
+            </div>
+
+            <div *ngIf="showTable" class="table-responsive table-view" data-test="table">
+              <table class="table table-sm mb-0">
+                <thead><tr><th>{{ weekly ? 'Week' : 'Day' }}</th><th class="text-end">Forms</th><th class="text-end">New people</th></tr></thead>
+                <tbody>
+                  <tr *ngFor="let c of columns">
+                    <td>{{ c.label }}</td><td class="text-end">{{ c.submissions }}</td><td class="text-end">{{ c.newPeople }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <!-- Top posters -->
+          <div class="col-12 col-xl-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body">
+                <h3 class="h6 fw-bold mb-3">Top posters</h3>
+                <p *ngIf="!data.top_posters.length" class="small text-muted mb-0">No forms in this period.</p>
+                <div *ngFor="let p of data.top_posters" class="rank-row" data-test="top-poster">
+                  <div class="d-flex justify-content-between gap-2 small">
+                    <a [routerLink]="['/track', p.img_id]" class="text-truncate text-decoration-none">{{ p.title || p.img_id }}</a>
+                    <span class="text-nowrap text-secondary">{{ p.people }} {{ p.people === 1 ? 'person' : 'people' }}</span>
+                  </div>
+                  <div class="rank-track"><div class="rank-bar" [style.width]="barWidth(pct(p.submissions, data.top_posters))"></div><span class="rank-value">{{ p.submissions }}</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top villages -->
+          <div class="col-12 col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body">
+                <h3 class="h6 fw-bold mb-1">Top villages</h3>
+                <p class="small text-muted mb-3">People in this period</p>
+                <p *ngIf="!data.top_villages.length" class="small text-muted mb-0">No villages recorded in this period.</p>
+                <div *ngFor="let v of data.top_villages" class="rank-row" data-test="top-village">
+                  <div class="small">
+                    <a [routerLink]="['/track/contacts']" [queryParams]="{ village: v.label }" class="text-decoration-none">{{ v.label }}</a>
+                  </div>
+                  <div class="rank-track"><div class="rank-bar" [style.width]="barWidth(pct(v.count, data.top_villages))"></div><span class="rank-value">{{ v.count }}</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status now -->
+          <div class="col-12 col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body">
+                <h3 class="h6 fw-bold mb-1">Everyone by status</h3>
+                <p class="small text-muted mb-3">All contacts, today</p>
+                <div *ngFor="let s of data.statuses" class="rank-row" data-test="status">
+                  <div class="small">
+                    <a [routerLink]="['/track/contacts']" [queryParams]="{ status: s.label }" class="text-decoration-none">{{ statusLabel(s.label) }}</a>
+                  </div>
+                  <div class="rank-track"><div class="rank-bar" [style.width]="barWidth(s.count / statusMax)"></div><span class="rank-value">{{ s.count }}</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>

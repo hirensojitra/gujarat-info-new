@@ -1,0 +1,160 @@
+.insights-page {
+  background: linear-gradient(135deg, #f0f4fd 0%, #ffffff 100%);
+}
+
+// Chart colours by role (the validated first categorical slot; light surface).
+.viz-root {
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e6e6e6;
+  --series-1: #257de0;
+  color: var(--text-primary);
+  transition: opacity 0.2s;
+
+  &.is-loading {
+    opacity: 0.6;
+  }
+}
+
+.poster-filter {
+  min-width: 14rem;
+}
+
+// Headline numbers
+.tile {
+  display: block;
+  height: 100%;
+  background: var(--surface-1);
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 1rem 1.25rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.tile-link:hover,
+.tile-link:focus-visible {
+  box-shadow: 0 0 0 2px var(--series-1);
+}
+
+.tile-label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.tile-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-note {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+// Column chart
+.chart-box {
+  position: relative;
+}
+
+.grid line {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.axis text {
+  font-size: 11px;
+  fill: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.marks path {
+  fill: var(--series-1);
+  transition: opacity 0.15s;
+
+  &.dim {
+    opacity: 0.35;
+  }
+}
+
+.hits rect {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+
+  &:focus-visible {
+    stroke: var(--series-1);
+    stroke-width: 2;
+  }
+}
+
+.chart-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--surface-1);
+  color: var(--text-primary);
+  border: 1px solid var(--grid);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+
+  &.below {
+    transform: translate(-50%, 0);
+  }
+}
+
+.swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--series-1);
+  margin-right: 0.35rem;
+}
+
+.empty-note {
+  position: absolute;
+  inset: 40% 0 auto 0;
+  text-align: center;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.table-view {
+  max-height: 22rem;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+// Ranked bars: one hue, thin, rounded data end, number at the end in text ink.
+.rank-row {
+  margin-bottom: 0.65rem;
+}
+
+.rank-track {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.rank-bar {
+  flex: 0 0 auto;
+  height: 10px;
+  background: var(--series-1);
+  border-radius: 0 4px 4px 0;
+}
+
+.rank-value {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}

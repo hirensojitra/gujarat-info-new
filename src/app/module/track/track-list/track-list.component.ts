@@ -16,7 +16,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 export interface TrackedPoster {
   img_id: string;
+  title: string | null;
   total_downloads: number;
+  unique_contacts: number;
   latest_download: string | null;
 }
 
@@ -63,6 +65,9 @@ export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
+    // Search matches the poster's name as well as its id.
+    this.dataSource.filterPredicate = (p, term) =>
+      p.img_id.toLowerCase().includes(term) || (p.title || '').toLowerCase().includes(term);
     this.searchSubscription = this.searchSubject.pipe(
       debounceTime(300),
       distinctUntilChanged()
@@ -76,7 +81,9 @@ export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-
+    // The poster column shows the name, so sort by it.
+    this.dataSource.sortingDataAccessor = (p: any, column: string) =>
+      column === 'img_id' ? (p.title || p.img_id).toLowerCase() : p[column];
     this.restoreStateFromQueryParams();
 
     // Save paging and sort changes to Query Params safely

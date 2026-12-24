@@ -1,0 +1,37 @@
+<main class="stop-contact container py-5">
+  <div class="card border-0 shadow-sm rounded-4 mx-auto">
+    <div class="card-body p-4 p-md-5">
+      <h1 class="h3 fw-bold mb-3">Stop contact / સંપર્ક બંધ કરો</h1>
+
+      <ng-container *ngIf="!done; else sent">
+        <p>Filled in a form on a PostNew poster and don't want to be contacted about it? Enter your mobile number below.
+          We will not contact it about posters again.</p>
+        <p lang="gu">PostNew પોસ્ટર પર ફોર્મ ભર્યું હતું અને હવે સંપર્ક નથી જોઈતો? નીચે તમારો મોબાઇલ નંબર લખો. અમે પોસ્ટર અંગે ફરી સંપર્ક નહીં કરીએ.</p>
+
+        <form (ngSubmit)="submit()" novalidate class="mt-4">
+          <label for="sc-mobile" class="form-label fw-semibold">Mobile number / મોબાઇલ નંબર</label>
+          <input id="sc-mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"
+                 class="form-control form-control-lg" [class.is-invalid]="error" [(ngModel)]="mobile"
+                 placeholder="98765 43210" [attr.aria-describedby]="error ? 'sc-error' : null" required>
+          <div *ngIf="error" id="sc-error" class="invalid-feedback d-block" role="alert">{{ error }}</div>
+          <button type="submit" class="btn btn-primary btn-lg mt-3 w-100" [disabled]="sending" data-test="stop-submit">
+            <span *ngIf="sending" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            Stop contact / સંપર્ક બંધ કરો
+          </button>
+        </form>
+
+        <p class="small text-muted mt-4 mb-0">
+          To have your details deleted as well, email us with your number (see the
+          <a routerLink="/privacy-policy" fragment="poster-forms">privacy policy</a>).
+          If you fill in a poster form again and tick the consent box, we may contact you again.
+          / તમારી વિગતો કાઢી નાખવા, તમારા નંબર સાથે અમને ઇમેઇલ કરો. ફરી ફોર્મ ભરીને સંમતિ આપશો તો ફરી સંપર્ક થઈ શકે.
+        </p>
+      </ng-container>
+
+      <ng-template #sent>
+        <div class="alert alert-success mb-3" role="status" data-test="stop-done">{{ done }}</div>
+        <a routerLink="/" class="btn btn-outline-primary">Back to PostNew</a>
+      </ng-template>
+    </div>
+  </div>
+</main>

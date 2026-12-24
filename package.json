@@ -42,8 +42,6 @@
     "graphql": "^16.10.0",
     "graphql-tag": "^2.12.6",
     "install": "^0.13.0",
-    "jspdf": "^4.2.1",
-    "jspdf-autotable": "^5.0.7",
     "jwt-decode": "^4.0.0",
     "lodash": "^4.17.21",
     "makerjs": "^0.18.1",

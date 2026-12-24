@@ -1,0 +1,20 @@
+.contact-page {
+  background: linear-gradient(135deg, #f0f4fd 0%, #ffffff 100%);
+}
+
+.note-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.btn-close-sm {
+  width: 0.5rem;
+  height: 0.5rem;
+  background-size: 0.5rem;
+}
+
+.timeline-item:last-child {
+  border-bottom: 0 !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}

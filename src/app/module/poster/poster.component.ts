@@ -1341,6 +1341,8 @@ export class PosterComponent implements OnInit {
           Validators.pattern(/^\+?[0-9]{10,15}$/),
         ])
       );
+      // The visitor must agree before their details are saved (see the notice on the form).
+      this.formData.addControl('consent', new FormControl(false, [Validators.requiredTrue]));
     }
   }
   textFormat(text: string): string[] {
@@ -1477,8 +1479,10 @@ export class PosterComponent implements OnInit {
       // Record the submission for tracking. The poster must still be made if
       // this fails, so it runs alongside drawing and its errors are only logged.
       // Only for posters with tracking switched on (the server checks this too).
-      if (this.imgParam && this.postDetails?.track) {
-        this.trackService.saveData(formDataValues, this.imgParam).subscribe({
+      const consent = formDataValues['consent'] === true;
+      delete formDataValues['consent'];
+      if (this.imgParam && this.postDetails?.track && consent) {
+        this.trackService.saveData(formDataValues, this.imgParam, consent).subscribe({
           error: (err) => console.warn('Tracking was not saved:', err?.message || err),
         });
       }

@@ -1,0 +1,255 @@
+<div class="contact-page min-vh-100 py-4">
+  <div class="container px-3">
+
+    <a routerLink="/track/contacts" class="btn btn-link text-decoration-none text-muted ps-0 fw-semibold mb-2">
+      <mat-icon inline="true" class="me-1">arrow_back</mat-icon> Contacts
+    </a>
+
+    <div *ngIf="loading && !contact" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading contact</span></div>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger d-flex justify-content-between align-items-center gap-3">
+      <span>{{ errorMessage }}</span>
+      <a routerLink="/track/contacts" class="btn btn-outline-danger btn-sm">Back to contacts</a>
+    </div>
+
+    <ng-container *ngIf="contact && edit && !errorMessage">
+
+      <!-- Header -->
+      <div class="card border-0 shadow-sm rounded-4 mb-3">
+        <div class="card-body p-4">
+          <div class="d-flex flex-wrap justify-content-between gap-3">
+            <div>
+              <h1 class="h3 fw-bold mb-1" data-test="name">{{ contact.name || 'No name' }}</h1>
+              <div class="d-flex flex-wrap align-items-center gap-2 text-muted">
+                <span class="fs-5 text-dark text-nowrap" data-test="mobile">{{ formatMobile(contact.mobile) }}</span>
+                <button type="button" class="btn btn-link btn-sm p-0" (click)="copyNumber()" aria-label="Copy number">
+                  <mat-icon inline="true">content_copy</mat-icon>
+                </button>
+                <span *ngIf="contact.village">· {{ contact.village }}</span>
+              </div>
+              <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+                <span class="badge rounded-pill border fw-semibold" [ngClass]="statusClass(contact.status)">{{ statusLabel(contact.status) }}</span>
+                <span *ngIf="contact.opted_out" class="badge text-bg-dark">Opted out</span>
+                <span *ngIf="contact.follow_up_at" class="badge rounded-pill border"
+                      [ngClass]="isDue(contact.follow_up_at) ? 'bg-danger-subtle text-danger-emphasis border-danger-subtle' : 'bg-light text-dark'">
+                  <mat-icon inline="true">event</mat-icon> Follow up {{ contact.follow_up_at | date: 'dd MMM yyyy' }}
+                </span>
+                <span class="small text-muted">
+                  {{ contact.submissions }} form{{ contact.submissions === 1 ? '' : 's' }} on {{ contact.posters }} poster{{ contact.posters === 1 ? '' : 's' }}
+                  · first {{ contact.first_seen | date: 'dd MMM yyyy' }} · last {{ contact.last_seen | date: 'dd MMM yyyy' }}
+                </span>
+              </div>
+              <div class="small mt-2" [class.text-muted]="contact.consent_at" [class.text-warning-emphasis]="!contact.consent_at">
+                <mat-icon inline="true">{{ contact.consent_at ? 'verified_user' : 'help_outline' }}</mat-icon>
+                {{ contact.consent_at ? ('Agreed to be contacted on ' + (contact.consent_at | date: 'dd MMM yyyy')) : 'Consent not recorded (filled in before the consent box was added)' }}
+              </div>
+              <div *ngIf="contact.opted_out" class="alert alert-dark py-2 px-3 mt-2 mb-0 small d-flex align-items-center gap-2" role="status" data-test="opted-out">
+                <mat-icon inline="true">block</mat-icon>
+                <span>
+                  <strong>Do not contact.</strong>
+                  {{ contact.opt_out_source === 'visitor' ? 'They asked on the Stop contact page' : 'Marked by an admin' }}<ng-container *ngIf="contact.opted_out_at"> on {{ contact.opted_out_at | date: 'dd MMM yyyy' }}</ng-container>.
+                  Call and WhatsApp are hidden.
+                </span>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-start" *ngIf="!contact.opted_out">
+              <a class="btn btn-outline-primary rounded-pill px-3" [href]="telHref" data-test="call">
+                <mat-icon inline="true" class="me-1">call</mat-icon> Call
+              </a>
+              <a class="btn btn-success rounded-pill px-3" [href]="whatsappHref" target="_blank" rel="noopener" data-test="whatsapp">
+                <mat-icon inline="true" class="me-1">chat</mat-icon> WhatsApp
+              </a>
+            </div>
+          </div>
+
+          <!-- After a call: one click to record how it went -->
+          <div class="border-top mt-3 pt-3 d-flex flex-wrap align-items-center gap-2">
+            <span class="small text-muted me-1">Mark as</span>
+            <button *ngFor="let s of statuses" type="button" class="btn btn-sm rounded-pill border"
+                    [ngClass]="contact.status === s.code ? statusClass(s.code) + ' fw-semibold' : 'btn-light'"
+                    [disabled]="saving || contact.status === s.code" (click)="quickStatus(s.code)">
+              {{ s.label }}
+            </button>
+          </div>
+
+          <!-- WhatsApp message -->
+          <div class="border-top mt-3 pt-3" *ngIf="!contact.opted_out">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="small text-muted">WhatsApp message</span>
+              <button type="button" class="btn btn-link btn-sm" (click)="editingTemplate = !editingTemplate">
+                {{ editingTemplate ? 'Close' : 'Edit message' }}
+              </button>
+            </div>
+            <p *ngIf="!editingTemplate" class="mb-0 small bg-light rounded-3 p-2" data-test="wa-preview">{{ whatsappMessage }}</p>
+            <div *ngIf="editingTemplate">
+              <textarea class="form-control" rows="3" [(ngModel)]="template" maxlength="1000" aria-label="WhatsApp message"></textarea>
+              <div class="form-text">{{ '{name}' }}, {{ '{village}' }} and {{ '{poster}' }} are filled in for each person. Saved in this browser only.</div>
+              <div class="d-flex gap-2 mt-2">
+                <button type="button" class="btn btn-primary btn-sm" (click)="saveTemplate()">Save message</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetTemplate()">Use the default</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <!-- Details -->
+        <div class="col-12 col-lg-5">
+          <div class="card border-0 shadow-sm rounded-4 mb-3">
+            <div class="card-body p-4">
+              <h2 class="h6 fw-bold mb-3">Details</h2>
+              <form (ngSubmit)="save()">
+                <div class="mb-3">
+                  <label class="form-label small text-muted" for="d-name">Name</label>
+                  <input id="d-name" name="name" class="form-control" [(ngModel)]="edit.name" maxlength="200">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small text-muted" for="d-village">Village</label>
+                  <input id="d-village" name="village" class="form-control" [(ngModel)]="edit.village" maxlength="200">
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-6">
+                    <label class="form-label small text-muted" for="d-status">Status</label>
+                    <select id="d-status" name="status" class="form-select" [(ngModel)]="edit.status">
+                      <option *ngFor="let s of statuses" [value]="s.code">{{ s.label }}</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small text-muted" for="d-assigned">Assigned to</label>
+                    <select id="d-assigned" name="assigned" class="form-select" [(ngModel)]="edit.assigned_to">
+                      <option value="">Nobody</option>
+                      <option *ngFor="let a of assignees" [value]="a.id">{{ a.name }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small text-muted" for="d-follow">Follow up on</label>
+                  <input id="d-follow" name="follow" type="date" class="form-control" [(ngModel)]="edit.follow_up">
+                  <div class="d-flex flex-wrap gap-1 mt-2">
+                    <button type="button" class="btn btn-light btn-sm border" (click)="setFollowUp(1)">Tomorrow</button>
+                    <button type="button" class="btn btn-light btn-sm border" (click)="setFollowUp(3)">In 3 days</button>
+                    <button type="button" class="btn btn-light btn-sm border" (click)="setFollowUp(7)">In a week</button>
+                    <button type="button" class="btn btn-light btn-sm border" (click)="setFollowUp(null)" [disabled]="!edit.follow_up">Clear</button>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small text-muted" for="d-tag">Tags</label>
+                  <div class="d-flex flex-wrap gap-1 mb-2" data-test="tags">
+                    <span *ngFor="let t of edit.tags" class="badge text-bg-light border d-inline-flex align-items-center gap-1 py-1 ps-2">
+                      {{ t }}
+                      <button type="button" class="btn-close btn-close-sm" (click)="removeTag(t)" [attr.aria-label]="'Remove tag ' + t"></button>
+                    </span>
+                    <span *ngIf="!edit.tags.length" class="small text-muted">No tags</span>
+                  </div>
+                  <div class="input-group">
+                    <input id="d-tag" name="newTag" class="form-control" [(ngModel)]="newTag" maxlength="40"
+                           placeholder="Add a tag, e.g. Volunteer" (keydown.enter)="$event.preventDefault(); addTag()">
+                    <button type="button" class="btn btn-outline-secondary" (click)="addTag()" [disabled]="!newTag.trim()">Add</button>
+                  </div>
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-primary" [disabled]="!dirty || saving" data-test="save">
+                    <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>Save
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" *ngIf="dirty" (click)="load()" [disabled]="saving">Undo changes</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card border-0 shadow-sm rounded-4 mb-3">
+            <div class="card-body p-4">
+              <h2 class="h6 fw-bold mb-1">Contact permission</h2>
+              <ng-container *ngIf="!contact.opted_out">
+                <p class="small text-muted mb-2">If they ask not to be called or messaged, mark it here. Their details stay; Call and WhatsApp are hidden.</p>
+                <button type="button" class="btn btn-outline-dark btn-sm" (click)="setOptOut(true)" [disabled]="optingOut" data-test="opt-out">
+                  <span *ngIf="optingOut" class="spinner-border spinner-border-sm me-1"></span>Do not contact
+                </button>
+              </ng-container>
+              <ng-container *ngIf="contact.opted_out">
+                <p class="small text-muted mb-2">Only undo this if they have asked to be contacted again.
+                  If they fill in a poster form and agree again, it is undone on its own.</p>
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="setOptOut(false)" [disabled]="optingOut" data-test="opt-in">
+                  <span *ngIf="optingOut" class="spinner-border spinner-border-sm me-1"></span>They agreed to be contacted again
+                </button>
+              </ng-container>
+            </div>
+          </div>
+
+          <div class="card border-danger border-opacity-25 shadow-sm rounded-4 mb-3">
+            <div class="card-body p-4">
+              <h2 class="h6 fw-bold mb-1 text-danger">Delete this person</h2>
+              <p class="small text-muted mb-2">Removes the contact, their notes and every form they filled in. Use it when someone asks to be deleted.</p>
+              <button type="button" class="btn btn-outline-danger btn-sm" (click)="deleteContact()" [disabled]="deleting" data-test="delete-contact">
+                <span *ngIf="deleting" class="spinner-border spinner-border-sm me-1"></span>Delete everywhere
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes and history -->
+        <div class="col-12 col-lg-7">
+          <div class="card border-0 shadow-sm rounded-4 mb-3">
+            <div class="card-body p-4">
+              <h2 class="h6 fw-bold mb-3">Notes</h2>
+              <form (ngSubmit)="addNote()" class="mb-3">
+                <textarea name="note" class="form-control" rows="2" [(ngModel)]="noteText" maxlength="2000"
+                          placeholder="What happened? e.g. Called, will come to the meeting on Sunday." aria-label="New note"
+                          (keydown.control.enter)="addNote()" (keydown.meta.enter)="addNote()"></textarea>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                  <span class="form-text m-0">Ctrl + Enter to add</span>
+                  <button type="submit" class="btn btn-primary btn-sm" [disabled]="!noteText.trim() || addingNote" data-test="add-note">
+                    <span *ngIf="addingNote" class="spinner-border spinner-border-sm me-1"></span>Add note
+                  </button>
+                </div>
+              </form>
+              <p *ngIf="!notes.length" class="small text-muted mb-0">No notes yet.</p>
+              <div *ngFor="let n of notes; trackBy: trackById" class="note border-start border-3 border-primary-subtle ps-3 py-1 mb-3" data-test="note">
+                <div class="d-flex justify-content-between gap-2">
+                  <span class="small text-muted">{{ n.author_name || 'Someone' }} · {{ n.created_at | date: 'dd MMM yyyy, h:mm a' }}</span>
+                  <button type="button" class="btn btn-link btn-sm text-danger p-0" (click)="deleteNote(n)" [disabled]="busyNote === n.id"
+                          aria-label="Delete note">
+                    <mat-icon inline="true">delete_outline</mat-icon>
+                  </button>
+                </div>
+                <p class="mb-0 note-body">{{ n.body }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card border-0 shadow-sm rounded-4 mb-3">
+            <div class="card-body p-4">
+              <h2 class="h6 fw-bold mb-3">Posters made ({{ submissions.length }})</h2>
+              <p *ngIf="!submissions.length" class="small text-muted mb-0">No forms left for this person.</p>
+              <div *ngFor="let s of submissions; trackBy: trackById" class="timeline-item pb-3 mb-3 border-bottom" data-test="submission">
+                <div class="d-flex justify-content-between gap-2">
+                  <div>
+                    <a [routerLink]="['/track', s.img_id]" class="fw-semibold text-decoration-none">{{ s.title || s.img_id }}</a>
+                    <span *ngIf="!s.title" class="small text-muted"> (poster deleted)</span>
+                    <div class="small text-muted">{{ s.timestamp | date: 'dd MMM yyyy, h:mm a' }}</div>
+                  </div>
+                  <div class="text-nowrap">
+                    <a *ngIf="s.title" class="btn btn-link btn-sm" [href]="'/poster/' + s.img_id" target="_blank" rel="noopener">Open poster</a>
+                    <button type="button" class="btn btn-link btn-sm text-danger" (click)="deleteSubmission(s)" [disabled]="busySubmission === s.id"
+                            aria-label="Delete this form">
+                      <mat-icon inline="true">delete_outline</mat-icon>
+                    </button>
+                  </div>
+                </div>
+                <dl class="row small mb-0 mt-2">
+                  <ng-container *ngFor="let f of fields(s)">
+                    <dt class="col-5 col-sm-4 text-muted fw-normal text-truncate" [title]="f.key">{{ f.key }}</dt>
+                    <dd class="col-7 col-sm-8 mb-1 text-break">{{ f.value || '—' }}</dd>
+                  </ng-container>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>

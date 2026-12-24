@@ -5,9 +5,7 @@ import { TrackService } from 'src/app/common/services/track.service';
 import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { RoleService } from 'src/app/common/services/role.service';
 import { Role } from 'src/app/graphql/types/role.types';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { exportExcel, formatDateTime, printTable } from '../track-export';
 import { environment } from 'src/environments/environment';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -15,6 +13,8 @@ import { MatSort } from '@angular/material/sort';
 
 /** Hidden per-row key holding the time in milliseconds, used for sorting by date. */
 const TS_KEY = '__ts';
+/** Hidden per-row key holding the contact id, for the link to the person. */
+const CONTACT_KEY = '__contact';
 
 @Component({
   selector: 'app-track-view',
@@ -24,6 +24,10 @@ const TS_KEY = '__ts';
 export class TrackViewComponent implements OnInit, AfterViewInit {
   imgParam: string | null = null;
   tableHeaders: string[] = [];
+  /** The form's columns plus the link to the person. */
+  displayedColumns: string[] = [];
+  readonly contactKey = CONTACT_KEY;
+  posterTitle: string | null = null;
   user: UserPublicInfo | null = null;
   roles: Role[] = [];
   userRole: string | null = null;
@@ -56,6 +60,13 @@ export class TrackViewComponent implements OnInit, AfterViewInit {
     });
 
     this.loadData();
+    // The poster's name for the heading.
+    if (this.imgParam) {
+      this.trackService.getSubmissions(this.imgParam, { limit: 1 }).subscribe({
+        next: (page) => (this.posterTitle = page.items[0]?.title || null),
+        error: () => {},
+      });
+    }
   }
 
   loadData(): void {
@@ -75,17 +86,18 @@ export class TrackViewComponent implements OnInit, AfterViewInit {
           }
           const ts = this.parseTimestamp(d.timestamp);
           // "timestamp" goes last in the spread so a form field with that name can't hide the date
-          return { ...(valueData || {}), timestamp: ts ? this.formatDate(ts) : '', [TS_KEY]: ts ? ts.getTime() : 0 };
+          return { ...(valueData || {}), timestamp: ts ? this.formatDate(ts) : '', [TS_KEY]: ts ? ts.getTime() : 0, [CONTACT_KEY]: d.contact_id || null };
         }).sort((a: any, b: any) => b[TS_KEY] - a[TS_KEY]);
 
         // Every field that appears in any row: forms can change over time.
         const headers: string[] = ['timestamp'];
         for (const row of rows) {
           for (const key of Object.keys(row)) {
-            if (key !== TS_KEY && !headers.includes(key)) headers.push(key);
+            if (key !== TS_KEY && key !== CONTACT_KEY && !headers.includes(key)) headers.push(key);
           }
         }
         this.tableHeaders = headers;
+        this.displayedColumns = [...headers, CONTACT_KEY];
         this.dataSource.data = rows;
         this.loading = false;
       },
@@ -130,6 +142,7 @@ export class TrackViewComponent implements OnInit, AfterViewInit {
   ngAfterViewInit(): void {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
+    this.dataSource.filterPredicate = (row) => this.matches(row);
     // Sort the date column by the real time, not by its dd/mm/yyyy text.
     this.dataSource.sortingDataAccessor = (row: any, column: string) =>
       column === 'timestamp' ? row[TS_KEY] : (row[column] ?? '').toString().toLowerCase();
@@ -140,33 +153,65 @@ export class TrackViewComponent implements OnInit, AfterViewInit {
   }
 
   exportExcel(): void {
-    if (!this.imgParam || this.dataSource.data.length === 0) return;
-    
-    const worksheet = XLSX.utils.json_to_sheet(this.exportRows(), { header: this.tableHeaders.map((h) => this.label(h)) });
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'TrackData');
-    
-    XLSX.writeFile(workbook, `${this.imgParam}.xlsx`);
+    if (!this.imgParam || this.dataSource.filteredData.length === 0) return;
+    const labels = this.tableHeaders.map((h) => this.label(h));
+    // Named by the poster id: some browsers refuse Gujarati letters in file names.
+    const rows = this.exportRows();
+    exportExcel(`poster-${this.imgParam}-${new Date().toISOString().slice(0, 10)}`, labels, rows);
+    this.logExport('excel', rows.length);
   }
 
+  /** Print, or "Save as PDF" from the print window: the browser shows Gujarati correctly. */
   exportPdf(): void {
-    if (!this.imgParam || this.dataSource.data.length === 0) return;
-
-    const doc = new jsPDF('landscape');
-    doc.setFontSize(16);
-    doc.text(`Track Data - ${this.imgParam}`, 14, 15);
-    
+    if (!this.imgParam || this.dataSource.filteredData.length === 0) return;
     const labels = this.tableHeaders.map((h) => this.label(h));
-    const body = this.exportRows().map((row) => labels.map((l) => String(row[l])));
+    const rows = this.exportRows();
+    const filters = [this.search && `Search: ${this.search}`, (this.from || this.to) && `Filled in: ${this.from || '…'} to ${this.to || '…'}`].filter(Boolean);
+    this.logExport('print', rows.length);
+    printTable(
+      this.posterTitle || this.imgParam,
+      `${rows.length} form${rows.length === 1 ? '' : 's'}${filters.length ? ' · ' + filters.join(' · ') : ''} · printed ${formatDateTime(new Date().toISOString())}`,
+      labels,
+      rows
+    );
+  }
 
-    autoTable(doc, {
-      head: [labels],
-      body: body,
-      startY: 20,
-      styles: { fontSize: 8 }
-    });
-    
-    doc.save(`${this.imgParam}.pdf`);
+  /** Every export goes in the activity log; a failure to log never blocks the file. */
+  private logExport(kind: 'excel' | 'print', rows: number): void {
+    if (this.imgParam) this.trackService.logExport(this.imgParam, kind, rows).subscribe({ error: () => {} });
+  }
+
+  // ---- Search and dates (on this page; the exports use the same rows) ----
+
+  search = '';
+  from = '';
+  to = '';
+
+  applyFilter(): void {
+    // Any non-empty string makes the table call the filter below.
+    this.dataSource.filter = JSON.stringify([this.search.trim().toLowerCase(), this.from, this.to]);
+    this.paginator?.firstPage();
+  }
+
+  clearFilter(): void {
+    this.search = '';
+    this.from = '';
+    this.to = '';
+    this.applyFilter();
+  }
+
+  get filtered(): boolean {
+    return !!(this.search.trim() || this.from || this.to);
+  }
+
+  private matches(row: any): boolean {
+    const term = this.search.trim().toLowerCase();
+    if (term && !this.tableHeaders.some((h) => String(row[h] ?? '').toLowerCase().includes(term))) return false;
+    const ts = row[TS_KEY];
+    // The date inputs are days in this browser's time.
+    if (this.from && ts < new Date(this.from + 'T00:00:00').getTime()) return false;
+    if (this.to && ts >= new Date(this.to + 'T00:00:00').getTime() + 86400e3) return false;
+    return true;
   }
 
   onThumbError(event: Event, id: string): void {

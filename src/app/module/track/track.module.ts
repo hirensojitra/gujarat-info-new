@@ -18,13 +18,21 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TrackRoutingModule } from './track-routing.module';
 import { TrackViewComponent } from './track-view/track-view.component';
 import { TrackListComponent } from './track-list/track-list.component';
+import { ContactListComponent } from './contact-list/contact-list.component';
+import { ContactDetailComponent } from './contact-detail/contact-detail.component';
+import { InsightsComponent } from './insights/insights.component';
+import { PrivacyComponent } from './privacy/privacy.component';
 
 
 
 @NgModule({
   declarations: [
     TrackViewComponent,
-    TrackListComponent
+    TrackListComponent,
+    ContactListComponent,
+    ContactDetailComponent,
+    InsightsComponent,
+    PrivacyComponent
   ],
   imports: [
     CommonModule,

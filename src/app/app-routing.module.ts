@@ -105,6 +105,11 @@ const routes: Routes = [
         ],
       },
       {
+        path: 'stop-contact',
+        loadChildren: () =>
+          import('./module/stop-contact/stop-contact.module').then((m) => m.StopContactModule),
+      },
+      {
         path: 'privacy-policy',
         children: [
           {

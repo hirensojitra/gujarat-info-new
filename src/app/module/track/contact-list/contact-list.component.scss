@@ -1,0 +1,67 @@
+.contacts-page {
+  background: linear-gradient(135deg, #f0f4fd 0%, #ffffff 100%);
+}
+
+.big-icon {
+  font-size: 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.loading-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.6);
+  z-index: 2;
+}
+
+.row-selected {
+  background: #eef4ff;
+}
+
+.bulk-bar {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 5;
+  background: #fff;
+}
+
+th.mat-mdc-header-cell {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #6c757d;
+  font-weight: 700;
+}
+
+// Phones: the extra filters fold away, and the table keeps the columns that matter most.
+@media (max-width: 991.98px) {
+  .more-filters {
+    display: none;
+    &.open {
+      display: block;
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .mat-column-tags,
+  .mat-column-assigned,
+  .mat-column-village,
+  .mat-column-last_seen {
+    display: none;
+  }
+}
+
+// Narrow phones: Call and WhatsApp must stay on screen; the name already opens the person.
+@media (max-width: 575.98px) {
+  .mat-column-follow_up_at,
+  .open-link {
+    display: none;
+  }
+  .mat-mdc-cell,
+  .mat-mdc-header-cell {
+    padding-left: 0.4rem !important;
+    padding-right: 0.4rem !important;
+  }
+}

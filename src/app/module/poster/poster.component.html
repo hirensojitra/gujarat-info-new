@@ -151,12 +151,34 @@
                                     </select>
                                 </ng-container>
                             </div>
-                            <div *ngIf="postDetails?.track"
-                                class="form-group col-12 col-md-6 offset-0 offset-md-3 position-relative" @fadeIn>
-                                <label class="form-label" for="mobile">Mobile Number</label>
+                            <ng-container *ngIf="postDetails?.track && formData.get('mobile') && formData.get('consent')">
+                            <div class="form-group col-12 col-md-6 offset-0 offset-md-3 position-relative" @fadeIn>
+                                <label class="form-label" for="mobile">Mobile Number / મોબાઇલ નંબર</label>
                                 <input type="tel" class="form-control" id="mobile" formControlName="mobile"
+                                    inputmode="tel" autocomplete="tel"
                                     placeholder="Enter your mobile number">
                             </div>
+                            <!-- Not a .form-group: the consent box shows its own message below. -->
+                            <div class="col-12 col-md-6 offset-0 offset-md-3" @fadeIn>
+                                <div class="form-check mt-2">
+                                    <input class="form-check-input" type="checkbox" id="consent" formControlName="consent"
+                                        [class.is-invalid]="formData.get('consent')?.touched && formData.get('consent')?.invalid">
+                                    <label class="form-check-label small text-body" for="consent">
+                                        I agree that PostNew may save my mobile number and the details I enter here,
+                                        and may contact me about this poster.
+                                        <span class="d-block mt-1">હું સંમત છું કે PostNew મારો મોબાઇલ નંબર અને અહીં લખેલી વિગતો સાચવી શકે
+                                            અને આ પોસ્ટર વિશે મારો સંપર્ક કરી શકે.</span>
+                                    </label>
+                                    <div class="invalid-feedback">Tick this box to make the poster. / પોસ્ટર બનાવવા માટે આ બોક્સ પર ટિક કરો.</div>
+                                    <div class="form-text">
+                                        You can ask us to delete your details at any time. /
+                                        તમે ગમે ત્યારે તમારી વિગતો કાઢી નાખવા કહી શકો છો.
+                                        <a routerLink="/privacy-policy" fragment="poster-forms" target="_blank" rel="noopener">Privacy policy</a>
+                                        · <a routerLink="/stop-contact" target="_blank" rel="noopener">Stop contact</a>
+                                    </div>
+                                </div>
+                            </div>
+                            </ng-container>
                             <div class="col-12 col-md-6 offset-0 offset-md-3" @fadeIn>
                                 <hr class="my-2">
                             </div>
