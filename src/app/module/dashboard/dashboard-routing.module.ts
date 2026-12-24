@@ -7,9 +7,9 @@ const routes: Routes = [{
   component: DashboardComponent,
   data: {
     title: 'Dashboard | PostNew',
-    description: 'Welcome to the PostNew dashboard. Access a variety of services and features designed to enhance your experience.',
-    keywords: 'PostNew, services, dashboard, user portal, features, access',
-    robots: 'index, follow',
+    description: 'Your PostNew start page.',
+    // Signed-in page: keep it out of search results.
+    robots: 'noindex, nofollow',
   }
 }];
 

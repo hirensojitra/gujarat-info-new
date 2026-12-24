@@ -7,15 +7,9 @@ import { AuthenticationService } from '../../services/authentication.service';
 import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { RoleService } from '../../services/role.service';
 import { filter, map, switchMap } from 'rxjs/operators';
+import { ADMIN_MENU, MenuItem, filterMenuByRole } from './admin-menu';
 
-export interface MenuItem {
-  label: string;
-  icon?: string;
-  link?: string;
-  title?: string;
-  subItems?: MenuItem[];
-  role?: string[];
-}
+export type { MenuItem } from './admin-menu';
 
 @Component({
   selector: 'admin-header',
@@ -40,163 +34,7 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
 
   private subscriptions = new Subscription();
 
-  originalMenu: MenuItem[] = [
-    {
-      label: 'Master Data',
-      icon: 'fa-database',
-      link: '/view',
-      role: ['OWNER', 'ADMINISTRATOR'],
-      subItems: [
-        {
-          label: 'Districts',
-          link: '/view/district',
-        },
-        {
-          label: 'Taluka',
-          link: '/view/taluka',
-        },
-        {
-          label: 'Village',
-          link: '/view/village',
-        },
-        {
-          label: 'Cities',
-          link: '/view/city',
-        },
-        {
-          label: 'All Users',
-          link: '/view/users',
-          role: ['OWNER'],
-        },
-      ],
-    },
-    {
-      label: 'Elections',
-      icon: 'fa-users',
-      link: '/election',
-      role: ['ADMINISTRATOR', 'OWNER'],
-      subItems: [
-        {
-          label: 'Political Parties',
-          link: '/election/parties',
-        },
-        {
-          label: 'Organizations',
-          link: '/election/organizations',
-        },
-        {
-          label: 'Candidates',
-          link: '/election/candidates',
-        },
-        {
-          label: '🗳️ Poster Hub',
-          link: '/election/poster-hub',
-        },
-        {
-          label: '🎨 Template Editor',
-          link: '/election/template-editor',
-        },
-      ],
-    },
-    {
-      label: 'Dashboard',
-      icon: 'fa-tachometer',
-      link: '/dashboard',
-    },
-
-    {
-      label: 'Tracking',
-      icon: 'fa-line-chart',
-      link: '/track',
-      role: ['OWNER', 'ADMINISTRATOR'],
-    },
-    {
-      label: 'SVG',
-      icon: 'fa-users',
-      link: '/img-upload',
-      role: ['OWNER'],
-    }, 
-    {
-      label: 'Images',
-      icon: 'fa-image',
-      link: '/img',
-      role: ['ADMINISTRATOR', 'OWNER'],
-    },
-    {
-      label: 'User Images',
-      icon: 'fa-image',
-      link: '/user-img',
-      role: ['OWNER'],
-    },
-    {
-      label: 'Canvas Generator',
-      icon: 'fa-image',
-      link: '/images',
-      subItems: [
-        {
-          label: 'Image List',
-          link: '/images/list',
-        },
-        // {
-        //   label: 'Image Editor',
-        //   link: '/images/generate',
-        //   role: ['ADMINISTRATOR', 'OWNER'],
-        // },
-        {
-          label: 'Post Generate',
-          link: '/images/post-generate',
-          role: ['OWNER', 'ADMINISTRATOR'],
-        },
-        {
-          label: 'Image Deleted',
-          link: '/images/deleted',
-          role: ['ADMINISTRATOR', 'OWNER'],
-        },
-      ],
-    },
-    {
-      label: 'Post Management',
-      icon: 'fa-file',
-      link: '/post-management',
-      role: ['ADMINISTRATOR', 'OWNER'],
-      subItems: [
-        {
-          label: 'Post Category',
-          link: '/post-management/post-category',
-          role: ['ADMINISTRATOR', 'OWNER'],
-          icon: 'fa-folder',
-        },
-        {
-          label: 'Post Subcategory',
-          link: '/post-management/post-subcategory',
-          role: ['ADMINISTRATOR', 'OWNER'],
-          icon: 'fa-folder-open',
-        },
-      ],
-    },
-    {
-      label: 'Frame Management',
-      icon: 'fa-square',
-      link: '/frame-management',
-      role: ['ADMINISTRATOR', 'OWNER'],
-    },
-    {
-      label: 'Image Manager',
-      icon: 'fa-picture-o',
-      link: '/settings/image-manager',
-      role: ['ADMINISTRATOR', 'VIEWER', 'OWNER'],
-    },
-    {
-      label: 'My Account',
-      icon: 'fa-user-circle-o',
-      link: '/settings',
-      role: ['ADMINISTRATOR', 'VIEWER', 'OWNER'],
-      subItems: [
-        { label: 'My profile', link: 'settings/profile' },
-        { label: 'Login & security', link: 'settings/security' },
-      ],
-    },
-  ];
+  originalMenu: MenuItem[] = ADMIN_MENU;
   filteredMenu$: Observable<MenuItem[]>;
 
   constructor(
@@ -289,36 +127,6 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
   }
 
   private filterMenuItemsByRole(userRoles: string[]): MenuItem[] {
-    return this.originalMenu
-      .map((menuItem) => this.filterMenuItem(menuItem, userRoles))
-      .filter((item) => item !== null) as MenuItem[];
-  }
-
-  private filterMenuItem(
-    menuItem: MenuItem,
-    userRoles: string[]
-  ): MenuItem | null {
-    const hasAccessToMenuItem = this.hasAccess(menuItem.role, userRoles);
-    if (hasAccessToMenuItem) {
-      const filteredSubItems = menuItem.subItems
-        ? (menuItem.subItems
-            .map((subItem) => this.filterMenuItem(subItem, userRoles))
-            .filter((item) => item !== null) as MenuItem[])
-        : [];
-      if (hasAccessToMenuItem || filteredSubItems.length > 0) {
-        return {
-          ...menuItem,
-          subItems: filteredSubItems.length > 0 ? filteredSubItems : undefined,
-        };
-      }
-    }
-    return null;
-  }
-
-  private hasAccess(requiredRoles?: string[], userRoles?: string[]): boolean {
-    if (!requiredRoles || requiredRoles.length === 0) {
-      return true;
-    }
-    return requiredRoles.some((role) => userRoles.includes(role));
+    return filterMenuByRole(this.originalMenu, userRoles);
   }
 }
