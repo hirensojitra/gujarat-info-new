@@ -2,7 +2,10 @@ import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
 import {
   AfterViewInit,
   Component,
+  DestroyRef,
   ElementRef,
+  inject,
+  OnDestroy,
   Inject,
   makeStateKey,
   OnInit,
@@ -18,6 +21,7 @@ import {
 } from '../../common/interfaces/image-element';
 import { PostDetailService } from '../../common/services/post-detail.service';
 import {
+  AbstractControl,
   FormBuilder,
   FormControl,
   FormGroup,
@@ -31,7 +35,6 @@ import { PlatformService } from '../../common/services/platform.service';
 import { HttpClient } from '@angular/common/http';
 import { ToastService } from '../../common/services/toast.service';
 import { LoaderService } from '../../common/services/loader';
-import { FontService } from '../../common/services/fonts.service';
 import { BaseUrlService } from '../../common/services/baseuri.service';
 import { SEOService } from 'src/app/common/services/seo.service';
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
@@ -42,21 +45,19 @@ import {
   BehaviorSubject,
   catchError,
   firstValueFrom,
+  filter,
   of,
+  Subscription,
   switchMap,
+  take,
   tap,
 } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TrackService } from 'src/app/common/services/track.service';
-import {
-  trigger,
-  style,
-  animate,
-  transition,
-  query,
-  stagger,
-  animateChild,
-  group,
-} from '@angular/animations';
+import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
+import { PosterCropDialogComponent } from './parts/poster-crop-dialog.component';
+import { PosterContactDialogComponent } from './parts/poster-contact-dialog.component';
+import { PosterExportService } from './parts/poster-export.service';
 import { ColorService } from 'src/app/common/services/color.service';
 import { ElectionService } from '../../common/services/election.service';
 import { ElectionPostDetailRestService } from 'src/app/common/services/election-post-detail-rest.service';
@@ -65,16 +66,12 @@ import {
   sanitizeSvgTextAttributes,
 } from 'src/app/common/helpers/svg-text-attributes.helper';
 declare const bootstrap: any;
-declare var FB: any;
 interface MatchObject {
   components: string;
 }
 interface Subtable {
   substitutions: { [key: string]: boolean };
   match: MatchObject[];
-}
-interface FontStyles {
-  [fontFamily: string]: Set<string>;
 }
 
 interface data {
@@ -92,28 +89,13 @@ interface data {
   selector: 'app-poster',
   templateUrl: './poster.component.html',
   styleUrls: ['./poster.component.scss'],
-  animations: [
-    // Trigger to fade in each block one after another
-    trigger('fadeInList', [
-      transition('* => *', [
-        // query all children with @fadeIn
-        query('@fadeIn', stagger(200, animateChild()), { optional: true }),
-      ]),
-    ]),
-
-    // Simple fade + slide up for single elements
-    trigger('fadeIn', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'translateY(10px)' }),
-        animate(
-          '200ms ease-out',
-          style({ opacity: 1, transform: 'translateY(0)' })
-        ),
-      ]),
-    ]),
-  ],
 })
-export class PosterComponent implements OnInit {
+export class PosterComponent implements OnInit, OnDestroy {
+  private readonly destroyRef = inject(DestroyRef);
+  /** The form's own subscriptions; replaced each time the form is rebuilt. */
+  private formSubs = new Subscription();
+  /** The poster before the visitor typed anything (JSON). */
+  private pristine: string | null = null;
   isNotFound = false;
   isUnpublished = false;
   postDetailsDefault: PostDetails | undefined;
@@ -140,42 +122,33 @@ export class PosterComponent implements OnInit {
   selectedIndex: number | null = null;
   selectedID: string | null = null;
 
-  inputTextForm: FormGroup;
   formData: FormGroup;
-  inputImageForm: FormGroup;
 
   downloaded: boolean = false;
   canDownload: boolean = false;
 
-  textModal: any;
-  textModalTitle: string | undefined = '';
 
-  myInfo: any;
   encodedText = encodeURIComponent(
     "Hello, Hiren!\nI'm interested to create Poster Generate Link"
   );
-  cropperModal: any;
-  imageCropper: any;
   selectedImage: string = '';
   baseUrl: string;
-  finalImage: any;
-  pageLink: string = '';
   imgUrl = environment.MasterApi + '/thumb-images/';
   @ViewChild('imageDraw') imageDraw!: ElementRef<SVGElement | HTMLElement>;
-  @ViewChild('textInput') textInput!: ElementRef;
-  @ViewChild('imageInput') imageInput!: ElementRef;
 
   imgModalTitle: string = '';
-  cropper!: Cropper;
-  cropperModalTitle: string | undefined = '';
-  facebookAccessToken: string | null = null;
   isInAppBrowser: boolean = false;
   POST_DETAILS_KEY = makeStateKey<PostDetails>('postDetails');
   isBrowser: boolean;
   thumbnailUrl: string | null = null;
   public showThumbnail = false;
   colors: string[] = [];
-  private facebookSDKLoaded = new BehaviorSubject<boolean>(false);
+  /** True once Generate was pressed, so every missing field shows its message. */
+  submitted = false;
+  /** What was typed before the poster was made, for "Edit details". */
+  private lastValues: { [key: string]: any } | null = null;
+  @ViewChild(PosterCropDialogComponent) private cropDialog!: PosterCropDialogComponent;
+  @ViewChild(PosterContactDialogComponent) contactDialog?: PosterContactDialogComponent;
   constructor(
     private route: ActivatedRoute,
     private titleService: Title,
@@ -191,7 +164,6 @@ export class PosterComponent implements OnInit {
     private http: HttpClient,
     private toastService: ToastService,
     private loaderService: LoaderService,
-    private fontService: FontService,
     private elementRef: ElementRef,
     private baseUrlService: BaseUrlService,
     private seoService: SEOService,
@@ -200,17 +172,17 @@ export class PosterComponent implements OnInit {
     private trackService: TrackService,
     private colorService: ColorService,
     private electionService: ElectionService,
-    private electionPostService: ElectionPostDetailRestService
+    private electionPostService: ElectionPostDetailRestService,
+    private confirmDialog: ConfirmDialogService,
+    private posterExport: PosterExportService
   ) {
-    this.inputTextForm = this.fb.group({
-      text: ['', Validators.required],
-    });
-    this.inputImageForm = this.fb.group({
-      image: [''],
-    });
     this.formData = this.fb.group({});
     this.baseUrl = this.baseUrlService.getBaseUrl();
     this.isBrowser = isPlatformBrowser(this.platformId);
+  }
+
+  ngOnDestroy(): void {
+    this.formSubs.unsubscribe();
   }
 
   async ngOnInit(): Promise<void> {
@@ -353,15 +325,11 @@ export class PosterComponent implements OnInit {
             console.error('Error fetching post:', err);
             this.postStatus = 'Error loading image';
             return of(null);
-          })
+          }),
+          takeUntilDestroyed(this.destroyRef)
         )
         .subscribe();
 
-      this.myInfo = new bootstrap.Modal(document.getElementById('myInfo')!, {
-        focus: false,
-        keyboard: false,
-        static: false,
-      });
     }
   }
 
@@ -453,7 +421,6 @@ export class PosterComponent implements OnInit {
     if (!post) return;
     try {
       this.postDetails = post;
-      const p = JSON.parse(JSON.stringify(post));
       this.isDeleted = post.deleted;
       if (!post.deleted) {
         this.postStatus = 'loading';
@@ -556,38 +523,6 @@ export class PosterComponent implements OnInit {
       console.error('Error in getPostById:', error);
       this.postStatus = 'Error loading post';
     }
-    this.textModal = new bootstrap.Modal(
-      document.getElementById('textModal')!,
-      { focus: false, keyboard: false, static: false }
-    );
-    this.textModal._element.addEventListener('hide.bs.modal', () => {
-      this.inputTextForm.reset();
-    });
-    this.textModal._element.addEventListener('show.bs.modal', () => {});
-    this.textModal._element.addEventListener('shown.bs.modal', () => {
-      this.textInput.nativeElement.focus();
-    });
-
-    this.cropperModal = new bootstrap.Modal(
-      document.getElementById('cropperModal')!,
-      { focus: false, keyboard: false, static: false }
-    );
-    this.cropperModal._element.addEventListener('hide.bs.modal', () => {
-      if (this.cropper) {
-        this.cropper.destroy();
-      }
-    });
-    this.cropperModal._element.addEventListener('show.bs.modal', () => {});
-    this.imageCropper = new bootstrap.Modal(
-      document.getElementById('imageCropper')!,
-      { focus: false, keyboard: false, static: false }
-    );
-    this.imageCropper._element.addEventListener('hide.bs.modal', () => {
-      if (this.cropper) {
-        this.cropper.destroy();
-      }
-    });
-    this.imageCropper._element.addEventListener('show.bs.modal', () => {});
   }
   async getImageDataUrl(imageUrl: string): Promise<string> {
     if (!imageUrl) return '';
@@ -616,6 +551,9 @@ export class PosterComponent implements OnInit {
     }
   }
   async initialize(): Promise<void> {
+    // The working copy and postDetailsDefault are one object, and typing changes it, so keep
+    // the poster as it is before anything is typed: Start again goes back to this.
+    if (this.postDetails) this.pristine = JSON.stringify(this.postDetails);
     try {
       await Promise.all([this.drawSVG(), this.buildForm()]);
     } catch (error) {
@@ -623,6 +561,8 @@ export class PosterComponent implements OnInit {
     }
   }
   async drawSVG() {
+    // Keep each field's id across redraws: the form's controls are named after them.
+    const previous = this.dataset;
     this.dataset = [];
     if (this.postDetails) {
       const backgroundurl = this.postDetails.backgroundurl;
@@ -669,7 +609,7 @@ export class PosterComponent implements OnInit {
       const textJobs: Promise<void>[] = [];
       this.postDetails?.data.forEach(async (item, i) => {
         const uniqueId = item.editable
-          ? this.dataset[s]?.id || Math.random().toString(36).substr(2, 9)
+          ? previous[s]?.id || Math.random().toString(36).substr(2, 9)
           : Math.random().toString(36).substr(2, 9);
         switch (true) {
           case !!item.text:
@@ -971,7 +911,6 @@ export class PosterComponent implements OnInit {
               // await this.loadFont(`assets/fonts/${fontLink}.ttf`)
               if (item.editable) {
                 s++;
-              } else {
               }
             }
             break;
@@ -1164,14 +1103,12 @@ export class PosterComponent implements OnInit {
                 }
                 if (item.editable) {
                   s++;
-                } else {
                 }
                 return element as any;
               }
             }
             break;
           default:
-            console.log('Element data not found');
             break;
         }
       });
@@ -1230,9 +1167,12 @@ export class PosterComponent implements OnInit {
     if (entry.bg) syncTextBackground(entry.bg, entry.t, entry.s);
   }
   async buildForm() {
-    Object.keys(this.formData.controls).forEach((key) => {
-      this.formData.get(key) && this.formData.removeControl(key);
-    });
+    // A new group in one step: removing and adding controls one by one left the
+    // template pointing at controls that were gone (the _rawValidators errors),
+    // and every rebuild left the old subscriptions running.
+    this.formSubs.unsubscribe();
+    this.formSubs = new Subscription();
+    const g = this.fb.group({});
     const selectData: {
       [key: string]: {
         title: string;
@@ -1249,11 +1189,11 @@ export class PosterComponent implements OnInit {
             (_, i) => i === index
           )[0]?.text;
           if (textData) {
-            this.formData.addControl(
+            g.addControl(
               field.id,
               this.fb.control('', Validators.required)
             );
-            this.formData.get(field.id)?.valueChanges.subscribe((v) => {
+            this.watch(g.get(field.id), (v) => {
               textData.text = v;
               field.value = v;
             });
@@ -1263,11 +1203,11 @@ export class PosterComponent implements OnInit {
             (_, i) => i === index
           )[0]?.text;
           if (textData) {
-            const c = this.formData.addControl(
+            g.addControl(
               field.id,
               this.fb.control(field.value, Validators.required)
             );
-            this.formData.get(field.id)?.valueChanges.subscribe((v) => {
+            this.watch(g.get(field.id), (v) => {
               let displayText = v;
               if (field.controlName && this.apiData[field.controlName]) {
                 const matched = this.apiData[field.controlName].find((item: any) => String(item.id) === String(v));
@@ -1281,7 +1221,7 @@ export class PosterComponent implements OnInit {
             if (field.dependency && field.controlName && field.api) {
               selectData[field.controlName] = {
                 title: field.title,
-                control: this.formData.get(field.id) as FormControl,
+                control: g.get(field.id) as FormControl,
                 api: field.api,
                 dependency: field.dependency,
               };
@@ -1292,15 +1232,15 @@ export class PosterComponent implements OnInit {
             (_, i) => i === index
           )[0]?.image;
           if (textData) {
-            this.formData.addControl(
+            g.addControl(
               field.id,
               this.fb.control('')
             );
-            this.formData.addControl(
+            g.addControl(
               field.id + '-file',
               this.fb.control('', Validators.required)
             );
-            this.formData.get(field.id)?.valueChanges.subscribe((v) => {
+            this.watch(g.get(field.id), (v) => {
               if (v) {
                 textData.imageUrl = v;
                 field.value = v;
@@ -1318,7 +1258,7 @@ export class PosterComponent implements OnInit {
         selectData[key].dependency in selectData && // Check if dependency exists in selectData
         selectData[selectData[key].dependency].control // Ensure control exists
       ) {
-        selectData[selectData[key].dependency].control.valueChanges.subscribe(
+        this.watch(selectData[selectData[key].dependency].control, 
           async (value) => {
             if (value) {
               const dependentApi = `${s.api}${value}`;
@@ -1326,15 +1266,11 @@ export class PosterComponent implements OnInit {
             }
           }
         );
-      } else {
-        console.warn(
-          `Dependency "${selectData[key].dependency}" for "${key}" is invalid or not found.`
-        );
       }
     }
     if (this.postDetails && this.postDetails.track) {
       // Add a mobile control to the form. You can add additional validators if needed.
-      this.formData.addControl(
+      g.addControl(
         'mobile',
         new FormControl('', [
           Validators.required,
@@ -1342,8 +1278,14 @@ export class PosterComponent implements OnInit {
         ])
       );
       // The visitor must agree before their details are saved (see the notice on the form).
-      this.formData.addControl('consent', new FormControl(false, [Validators.requiredTrue]));
+      g.addControl('consent', new FormControl(false, [Validators.requiredTrue]));
     }
+    this.formData = g;
+  }
+
+  /** Follow a control's changes until the form is rebuilt or the page is left. */
+  private watch(control: AbstractControl | null, fn: (v: any) => void): void {
+    if (control) this.formSubs.add(control.valueChanges.subscribe(fn));
   }
   textFormat(text: string): string[] {
     const formattedText = text
@@ -1368,31 +1310,6 @@ export class PosterComponent implements OnInit {
     document.body.removeChild(svgText);
     return width;
   }
-  setText() {
-    this.inputTextForm.reset();
-    const i = this.selectedIndex;
-    if (i !== null) {
-      const t = this.postDetails?.data[i].text?.text;
-      const dt = this.postDetailsDefault?.data[i].text?.text;
-      let v = t == dt ? '' : t;
-      this.inputTextForm.get('text')?.setValue(v);
-      this.textInput.nativeElement.placeholder = dt;
-      this.textModalTitle = this.postDetails?.data[i].title || undefined;
-      this.textModal.show();
-    }
-  }
-  setImage() {
-    this.inputImageForm.reset();
-    const i = this.selectedIndex;
-    if (i !== null) {
-      const t = this.postDetails?.data[i].image?.imageUrl;
-      const dt = this.postDetailsDefault?.data[i].image?.imageUrl;
-      let v = t == dt ? dt : t;
-      this.inputImageForm.get('image')?.setValue(v);
-      this.cropperModalTitle = this.postDetails?.data[i].title || undefined;
-      this.cropperModal.show();
-    }
-  }
   private async loadData(key: string, api: string) {
     if (!this.apiData[key]) {
       await this.fetchDataFromAPI(api, key);
@@ -1412,7 +1329,6 @@ export class PosterComponent implements OnInit {
   }
   async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
     try {
-      const id = this.getIdByControlName(controlName);
       const data = await this.http.get<any[]>(currentApiUrl(apiUrl)).toPromise();
       if (controlName && data) {
         this.apiData[controlName] = data;
@@ -1425,7 +1341,13 @@ export class PosterComponent implements OnInit {
   }
   async onSubmitFormData() {
     this.commonService.markFormGroupTouched(this.formData);
+    this.submitted = true;
+    if (!this.formData.valid) {
+      this.focusFirstInvalid();
+      return;
+    }
     if (this.formData.valid) {
+      this.lastValues = this.formData.getRawValue();
       this.dataset.forEach((field) => {
         const index = parseInt(field.index, 10);
         // iOS fix: always read from the reactive form control directly,
@@ -1489,86 +1411,163 @@ export class PosterComponent implements OnInit {
 
       await this.drawSVG();
       this.canDownload = true;
+      this.submitted = false;
       this.formData.reset({}, { emitEvent: false });
+      this.scrollToActions();
     }
   }
-  onFileChange(event: any, fieldName: string, index: string): void {
-    const i = parseInt(index, 10);
-    if (event.target.files.length > 0) {
-      const file = event.target.files[0];
-      const fileType = file.type;
-      if (fileType.startsWith('image/')) {
-        if (
-          fileType === 'image/jpeg' ||
-          fileType === 'image/png' ||
-          fileType === 'image/gif' ||
-          fileType === 'image/bmp' ||
-          fileType === 'image/webp' ||
-          fileType === 'image/svg+xml' ||
-          fileType === 'image/tiff'
-        ) {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const imageSrc = e.target?.result as string;
-            this.imageCropper.show();
-            // Initialize Cropper
-            const imageData = this.postDetails?.data[i].image;
-            let h = 320;
-            let w = 320;
-            let cH = 320;
-            let cW = 320;
-            if (this.postDetails?.data[i].image) {
-              const newWH = this.commonService.calculateWH(
-                imageData as ImageElement
-              );
-              w = newWH.w;
-              h = newWH.h;
-            }
-            const cropperElement = document.getElementById(
-              'imageToCropped'
-            ) as HTMLImageElement;
-            this.cropper = new Cropper(cropperElement, {
-              scalable: true,
-              viewMode: 3,
-              crop: (event) => {},
-              autoCropArea: 1, // Ensure the initial crop area covers the entire image
-              dragMode: 'move', // Allow dragging to move the image within the container
-              responsive: true, // Update crop box on resize
-              cropBoxResizable: false, // Disable resizing the crop box
-              minCropBoxWidth: cW,
-              minCropBoxHeight: cH,
-              minContainerWidth: 320,
-              minContainerHeight: 320,
-              aspectRatio: w / h,
-            });
-            this.cropper.replace(imageSrc);
-            this.selectedImage = fieldName;
-          };
-          reader.readAsDataURL(file);
-        } else {
-          this.toastService.show('Please select image type.', {
-            class: 'bg-danger',
-            title: 'Invalid Image Type',
-          });
-        }
-      } else {
-        this.toastService.show('Please select valid file format.', {
-          class: 'bg-danger',
-          title: 'Invalid File Format',
-        });
-      }
-    }
-  }
-  resetForm() {
+
+  /** Back to the form with everything that was typed and chosen still there. */
+  editDetails(): void {
     this.canDownload = false;
-    // Deep-restore postDetails from the original template snapshot so that
-    // text/image mutations from a previous generation don't bleed into the next.
-    if (this.postDetailsDefault) {
-      this.postDetails = JSON.parse(JSON.stringify(this.postDetailsDefault));
+    this.downloaded = false;
+    if (this.lastValues) this.formData.patchValue(this.lastValues);
+    setTimeout(() => this.scrollToForm(), 0);
+  }
+
+  /** Clears the form and the poster, after asking. */
+  async startAgain(): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: 'Start again?',
+      message: 'Everything you typed and the photos you added will be cleared. / તમે લખેલું બધું અને ઉમેરેલા ફોટા કાઢી નાખવામાં આવશે.',
+      confirmText: 'Clear everything',
+      danger: true,
+    });
+    if (!ok) return;
+    await this.resetForm();
+    setTimeout(() => this.scrollToForm(), 0);
+  }
+
+  /** On phones the form is below the poster: take the visitor there. */
+  scrollToForm(): void {
+    if (!this.isBrowser) return;
+    const card = document.getElementById('poster-form-card');
+    card?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const first = card?.querySelector<HTMLElement>('input:not([type=hidden]):not([type=file]), select, .pp-photo-btn');
+    first?.focus({ preventScroll: true });
+  }
+
+  private scrollToActions(): void {
+    if (!this.isBrowser) return;
+    setTimeout(() => {
+      const ready = document.getElementById('poster-ready');
+      ready?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      ready?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    }, 0);
+  }
+
+  private focusFirstInvalid(): void {
+    if (!this.isBrowser) return;
+    setTimeout(() => {
+      const el = document.querySelector<HTMLElement>('#poster-form-card [aria-invalid="true"]');
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus({ preventScroll: true });
+    }, 0);
+  }
+
+  /** A field's message shows once it was left empty, or Generate was pressed. */
+  showError(name: string): boolean {
+    const c = this.formData.get(name);
+    return !!c && c.invalid && (c.touched || this.submitted);
+  }
+
+  /** Gujarati text gets lang="gu", so screen readers and fonts treat it as Gujarati. */
+  langOf(text: string | null | undefined): string | null {
+    return text && /[\u0A80-\u0AFF]/.test(text) ? 'gu' : null;
+  }
+
+  /** The cropped photo chosen for a field, shown as a small preview. */
+  photoOf(id: string): string | null {
+    const v = this.formData.get(id)?.value;
+    return typeof v === 'string' && v.startsWith('data:') ? v : null;
+  }
+
+  openPhotoPicker(id: string): void {
+    document.getElementById('pf-' + id + '-file')?.click();
+  }
+
+  /** Bootstrap dialogs: remember what had focus when one opens, and go back to it when it closes. */
+
+  /** Back to the poster as it was before anything was typed: drawn again, with an empty form. */
+  async resetForm(): Promise<void> {
+    this.canDownload = false;
+    this.downloaded = false;
+    this.lastValues = null;
+    this.submitted = false;
+    if (this.pristine) {
+      this.postDetails = JSON.parse(this.pristine);
     }
-    this.formData.reset({}, { emitEvent: false });
-    // Rebuild form bindings to point at the freshly restored postDetails objects.
-    this.buildForm();
+    // The same path as on opening: drawing and the form start together, and the drawing's
+    // own reset at the end empties the dropdowns (they start out holding the sample text).
+    await this.initialize();
+  }
+  /** A photo was picked for a field: crop it to the photo's shape on the poster. */
+  onFileChange(event: Event, fieldName: string, index: string): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp', 'image/svg+xml', 'image/tiff'];
+    if (!allowed.includes(file.type)) {
+      input.value = '';
+      this.toastService.show(
+        file.type.startsWith('image/') ? 'Please choose a JPG, PNG or WebP photo.' : 'Please choose a photo.',
+        { class: 'bg-danger', title: 'This file can’t be used' }
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const image = this.postDetails?.data[parseInt(index, 10)]?.image;
+      const { w, h } = image ? this.commonService.calculateWH(image as ImageElement) : { w: 800, h: 800 };
+      this.selectedImage = fieldName;
+      const photo = await this.cropDialog.open(reader.result as string, w, h);
+      if (photo) {
+        this.formData.get(fieldName)?.setValue(photo);
+        const fileControl = this.formData.get(fieldName + '-file');
+        fileControl?.setValue('chosen');
+        fileControl?.markAsTouched();
+      }
+      // Clear the picker either way, so the same file can be picked again.
+      input.value = '';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /** Save the poster as a PNG, and count the download. */
+  async capturePhoto(): Promise<void> {
+    this.loaderService.show(0);
+    let png: string;
+    try {
+      png = await this.posterExport.toPng(this.imageDraw.nativeElement);
+    } catch (error) {
+      this.loaderService.hide();
+      console.error('Could not make the poster image', error);
+      this.toastService.show('The poster could not be saved. Please try again. / પોસ્ટર સાચવી શકાયું નહીં, ફરી પ્રયાસ કરો.', { class: 'bg-danger text-light' });
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = png;
+    link.download = `IMG-${new Date().toISOString().replace(/:/g, '-')}.png`;
+    link.target = '_blank';
+    document.body.appendChild(link); // Firefox needs it in the page
+    link.click();
+    link.remove();
+    this.downloaded = true;
+    this.loaderService.hide();
+    this.toastService.show('Poster downloaded / પોસ્ટર ડાઉનલોડ થયું', { class: 'bg-success text-light', delay: 3000 });
+    this.PS.updateDownloadCounter(this.imgParam).subscribe({
+      next: (post) => {
+        if (!post) return;
+        if (this.postDetails) this.postDetails.download_counter = post.download_counter;
+        if (this.postDetailsDefault) this.postDetailsDefault.download_counter = post.download_counter;
+        this.postStatus = 'Total Download: ' + post.download_counter;
+      },
+      error: (error) => {
+        this.postStatus = undefined;
+        console.error('Could not count the download:', error);
+      },
+    });
   }
   async checkDownload(t: string): Promise<boolean> {
     const baseUrl = `${this.baseUrl}poster/${this.postDetails?.id}`;
@@ -1597,556 +1596,7 @@ export class PosterComponent implements OnInit {
     }
     return true;
   }
-  async capturePhoto(share?: boolean) {
-    this.loaderService.show(0);
-    const svgElement = this.imageDraw.nativeElement;
-    const viewBoxAttr = svgElement.getAttribute('viewBox') || '';
-    const viewBoxValues = viewBoxAttr.split(' ').map(Number);
-    const viewBoxWidth = viewBoxValues[2];
-    const viewBoxHeight = viewBoxValues[3];
 
-    // Create a new canvas element
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-
-    // Set canvas dimensions to match the viewBox dimensions
-    canvas.width = viewBoxWidth;
-    canvas.height = viewBoxHeight;
-    const image = new Image();
-
-    // Create a new XMLSerializer object to serialize the SVG element
-    const serializer = new XMLSerializer();
-
-    let svgObjectUrl = '';
-    try {
-      const fontFamilies = this.getFontStylesFromSVG(svgElement);
-      await this.loadFonts(fontFamilies);
-      const svgString = serializer.serializeToString(svgElement);
-      // iOS fix: btoa() on large SVG strings can fail due to memory limits.
-      // Use Blob + createObjectURL instead. Revoke after load to free memory.
-      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-      svgObjectUrl = URL.createObjectURL(svgBlob);
-      image.src = svgObjectUrl;
-    } catch (error) {
-      // Without this the loader would stay on and block the page.
-      this.loaderService.hide();
-      console.error('Could not prepare the poster image (capturePhoto)', error);
-      return;
-    }
-    image.onload = async () => {
-      URL.revokeObjectURL(svgObjectUrl); // free memory after load
-      context?.drawImage(image, 0, 0);
-      const dataURL = canvas.toDataURL('image/png');
-      const timestamp = new Date().toISOString().replace(/:/g, '-');
-      const fileName = `IMG-${timestamp}.png`;
-      const link = document.createElement('a');
-      link.href = dataURL;
-      this.finalImage = dataURL;
-      link.download = fileName;
-      this.downloaded = true;
-      link.target = '_blank'; // Try to open in new tab
-      document.body.appendChild(link); // Required for Firefox
-      link.click();
-      await this.PS.updateDownloadCounter(this.imgParam).subscribe(
-        (post) => {
-          if (post) {
-            const p = JSON.parse(JSON.stringify(post));
-            if (this.postDetails) this.postDetails.download_counter = post.download_counter;
-            if (this.postDetailsDefault) this.postDetailsDefault.download_counter = post.download_counter;
-            this.postStatus = 'Total Download: ' + post.download_counter;
-            this.resetForm();
-          } else {
-          }
-          document.body.removeChild(link);
-        },
-        (error) => {
-          document.body.removeChild(link);
-          this.postStatus = undefined;
-          console.error('Error fetching post:', error);
-        }
-      );
-      this.loaderService.hide();
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(svgObjectUrl);
-      this.loaderService.hide();
-      console.error('Failed to load SVG image for capture');
-    };
-  }
-  async facebookPhoto() {
-    if (!this.facebookAccessToken) {
-      this.loginWithFacebook();
-      return;
-    }
-    this.loaderService.show(0);
-    const svgElement = this.imageDraw.nativeElement;
-    const viewBoxAttr = svgElement.getAttribute('viewBox') || '';
-    const viewBoxValues = viewBoxAttr.split(' ').map(Number);
-    const viewBoxWidth = viewBoxValues[2];
-    const viewBoxHeight = viewBoxValues[3];
-
-    // Create a new canvas element
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-
-    // Set canvas dimensions to match the viewBox dimensions
-    canvas.width = viewBoxWidth;
-    canvas.height = viewBoxHeight;
-    const image = new Image();
-
-    // Create a new XMLSerializer object to serialize the SVG element
-    const serializer = new XMLSerializer();
-
-    try {
-      const fontFamilies = this.getFontStylesFromSVG(svgElement);
-      await this.loadFonts(fontFamilies);
-      const svgString = serializer.serializeToString(svgElement);
-      image.src =
-        'data:image/svg+xml;base64,' +
-        btoa(unescape(encodeURIComponent(svgString)));
-    } catch (error) {
-      // Without this the loader would stay on and block the page.
-      this.loaderService.hide();
-      console.error('Could not prepare the poster image (facebookPhoto)', error);
-      return;
-    }
-    image.onerror = () => {
-      this.loaderService.hide();
-      console.error('Failed to load SVG image (facebookPhoto)');
-    };
-    image.onload = async () => {
-      context?.drawImage(image, 0, 0);
-      const dataURL = canvas.toDataURL('image/png');
-      const timestamp = new Date().toISOString().replace(/:/g, '-');
-      const fileName = `IMG-${timestamp}.png`;
-      const link = document.createElement('a');
-      link.href = dataURL;
-      this.finalImage = dataURL;
-      link.download = fileName;
-      const textElements = svgElement.querySelectorAll('text');
-      context &&
-        textElements.forEach((text) => {
-          const fontFamily = text.getAttribute('font-family') || 'Arial'; // Default to Arial if font-family is not specified
-          const fontSize = parseFloat(text.getAttribute('font-size') || '16'); // Default font size to 16 if not specified
-          context.font = `${fontSize}px ${fontFamily}`;
-        });
-      this.downloaded = true;
-      // Convert image data URL to Blob
-      const blob = this.dataURLtoBlob(this.finalImage);
-      // Create a FormData object for the POST request
-      const formData = new FormData();
-      formData.append('access_token', this.facebookAccessToken);
-      formData.append('message', this.postDetails.info);
-      formData.append('source', blob, 'image.png');
-
-      await this.http
-        .post(`https://graph.facebook.com/v14.0/me/photos`, formData)
-        .subscribe(
-          async (response) => {
-            await this.PS.updateDownloadCounter(this.imgParam).subscribe(
-              (post) => {
-                if (post) {
-                  const p = JSON.parse(JSON.stringify(post));
-                  if (this.postDetails) this.postDetails.download_counter = post.download_counter;
-                  if (this.postDetailsDefault) this.postDetailsDefault.download_counter = post.download_counter;
-                  this.postStatus = 'Total Download: ' + post.download_counter;
-                  this.resetForm();
-                  this.facebookAccessToken = null;
-                } else {
-                }
-              },
-              (error) => {
-                this.postStatus = undefined;
-                console.error('Error fetching post:', error);
-              }
-            );
-            console.log('Successfully posted to Facebook:', response);
-            this.postStatus = 'Image posted successfully to Facebook!';
-          },
-          (error) => {
-            console.error('Error posting to Facebook:', error);
-            this.postStatus = 'Failed to post image to Facebook.';
-          }
-        );
-      this.loaderService.hide();
-    };
-  }
-  loginWithFacebook(): void {
-    this.facebookSDKLoaded.subscribe((loaded) => {
-      if (loaded) {
-        FB.login(
-          (response: any) => {
-            if (response.authResponse) {
-              this.facebookAccessToken = response.authResponse.accessToken;
-              console.log('Facebook Access Token:', this.facebookAccessToken);
-              // Now you can use this.facebookAccessToken in your facebookPhoto() method.
-            } else {
-              console.error('User cancelled login or did not fully authorize.');
-            }
-          },
-          { scope: 'public_profile,email' }
-        ); // Adjust scopes as needed
-      }
-    });
-  }
-  private dataURLtoBlob(dataURL: string): Blob {
-    const [header, base64Data] = dataURL.split(',');
-    const mime = header.match(/:(.*?);/)![1];
-    const binary = atob(base64Data);
-    const array = [];
-    for (let i = 0; i < binary.length; i++) {
-      array.push(binary.charCodeAt(i));
-    }
-    return new Blob([new Uint8Array(array)], { type: mime });
-  }
-  getFontStylesFromSVG(svgElement: SVGElement | HTMLElement): FontStyles {
-    const textElements = svgElement.querySelectorAll('text');
-    const fontStyles: FontStyles = {}; // Initialize as an empty object
-    textElements.forEach((text) => {
-      const fontFamily = text.getAttribute('font-family');
-      const fontWeight = text.getAttribute('font-weight') || 'normal'; // Default to 'normal' if font-weight is not specified
-      if (fontFamily) {
-        // Extract font family name from the attribute value
-        const fontFamilyName = fontFamily
-          .split(',')[0]
-          .replace(/['"]/g, '')
-          .trim(); // Remove single or double quotes and extra spaces
-        if (!fontStyles[fontFamilyName]) {
-          fontStyles[fontFamilyName] = new Set<string>();
-        }
-        fontStyles[fontFamilyName].add(fontWeight);
-      }
-    });
-    return fontStyles;
-  }
-  async loadFonts(fontStyles: FontStyles) {
-    const svg = this.imageDraw.nativeElement;
-    let svgDefs =
-      (svg.querySelector('defs') as SVGDefsElement) ||
-      svg.appendChild(
-        document.createElementNS('http://www.w3.org/2000/svg', 'defs')
-      );
-
-    let styleElement = svgDefs.querySelector('style') as any | null;
-    if (!styleElement) {
-      styleElement = document.createElementNS(
-        'http://www.w3.org/2000/svg',
-        'style'
-      );
-      svgDefs.appendChild(styleElement);
-    }
-
-    const addedRules = new Set<string>();
-
-    for (const [fontFamily, fontWeights] of Object.entries(fontStyles)) {
-      for (const fontWeight of fontWeights) {
-        const fontPath = this.fontService.getFontPath(fontFamily, fontWeight);
-        const fontData = await this.loadFontAsBase64(
-          `assets/fonts/${fontPath}.ttf`
-        );
-        const fontFaceRule = `@font-face {
-          font-family: '${fontFamily}';
-          font-style: normal;
-          font-weight: ${fontWeight};
-          font-stretch: 100%;
-          font-display: swap;
-          src: url(data:font/truetype;base64,${fontData}) format('truetype');
-        }`;
-
-        if (!addedRules.has(fontFaceRule)) {
-          styleElement.textContent += fontFaceRule;
-          addedRules.add(fontFaceRule);
-        }
-      }
-    }
-  }
-  async loadFontAsBase64(fontUrl: string): Promise<string> {
-    const response = await fetch(fontUrl);
-    const fontData = await response.arrayBuffer();
-    return btoa(
-      new Uint8Array(fontData).reduce(
-        (data, byte) => data + String.fromCharCode(byte),
-        ''
-      )
-    );
-  }
-  async shareOnFacebook(): Promise<void> {
-    this.loaderService.show(0);
-    const svgElement = this.imageDraw.nativeElement;
-    const viewBoxAttr = svgElement.getAttribute('viewBox') || '';
-    const viewBoxValues = viewBoxAttr.split(' ').map(Number);
-    const viewBoxWidth = viewBoxValues[2];
-    const viewBoxHeight = viewBoxValues[3];
-
-    // Create a canvas element matching the SVG viewBox dimensions
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    canvas.width = viewBoxWidth;
-    canvas.height = viewBoxHeight;
-    const image = new Image();
-
-    // Serialize the SVG into a string and load it as an image
-    const serializer = new XMLSerializer();
-    try {
-      const fontFamilies = this.getFontStylesFromSVG(svgElement);
-      await this.loadFonts(fontFamilies);
-      const svgString = serializer.serializeToString(svgElement);
-      image.src =
-        'data:image/svg+xml;base64,' +
-        btoa(unescape(encodeURIComponent(svgString)));
-
-    } catch (error) {
-      // Without this the loader would stay on and block the page.
-      this.loaderService.hide();
-      console.error('Could not prepare the poster image (shareOnFacebook)', error);
-      return;
-    }
-    image.onerror = () => {
-      this.loaderService.hide();
-      console.error('Failed to load SVG image (shareOnFacebook)');
-    };
-    image.onload = async () => {
-      // Draw the SVG image onto the canvas and get the data URL of the PNG image
-      context?.drawImage(image, 0, 0);
-      const dataURL = canvas.toDataURL('image/png');
-      this.finalImage = dataURL;
-
-      // Optionally update your download counter
-      this.PS.updateDownloadCounter(this.imgParam).subscribe(
-        (post) => {
-          if (post) {
-            this.postStatus = 'Total Download: ' + post.download_counter;
-            this.resetForm();
-          }
-        },
-        (error) => {
-          this.postStatus = undefined;
-          console.error('Error fetching post:', error);
-        }
-      );
-
-      this.loaderService.hide();
-
-      // Call FB.ui and include the image (finalImage) along with other text content
-      (window as any).FB.ui(
-        {
-          method: 'feed',
-          link: this.pageLink, // The URL your shared post will link to
-          picture: this.finalImage, // The generated image from your SVG (ensure it's accessible)
-          name: 'Check out my Poster', // Title for the shared post
-          caption: 'My Poster Creation', // A short caption
-          description:
-            'I created this poster with awesome features. Take a look!',
-        },
-        (response: any) => {
-          if (response && !response.error_message) {
-            console.log('Posted successfully.');
-          } else {
-            console.error('Error while posting:', response.error_message);
-          }
-        }
-      );
-    };
-  }
-
-  async onTextSubmit() {
-    if (this.selectedIndex !== null && this.postDetails?.data) {
-      this.postDetails.data = this.postDetails.data.map((item, index) => {
-        if (index === this.selectedIndex && item.text) {
-          let v = this.inputTextForm.get('text')?.value;
-          if (this.selectedID) {
-            const elementToChange = this.elementRef.nativeElement.querySelector(
-              `[data-id="${this.selectedID}"]`
-            );
-            if (elementToChange) {
-              const filteredItems = this.dataset.filter(
-                (item) => item.id === this.selectedID
-              );
-              if (filteredItems[0]) {
-                filteredItems[0].value = v || item.text.text;
-              }
-            }
-          }
-          return { ...item, text: { ...item.text, text: v } };
-        }
-        return item;
-      });
-    }
-    await this.drawSVG();
-    this.textModal.hide();
-  }
-  handleImageInputChange(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    const file = inputElement.files?.[0];
-    if (file) {
-      const fileType = file.type;
-      if (fileType.startsWith('image/')) {
-        // The file is an image
-        if (
-          fileType === 'image/jpeg' ||
-          fileType === 'image/png' ||
-          fileType === 'image/gif' ||
-          fileType === 'image/bmp' ||
-          fileType === 'image/webp' ||
-          fileType === 'image/svg+xml' ||
-          fileType === 'image/tiff'
-        ) {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const imageSrc = e.target?.result as string;
-            // Open Bootstrap modal dialog with Cropper
-            const selectedItem = this.dataset.find(
-              (item) => item.id === this.selectedImage
-            );
-            let w = 320;
-            let h = 320;
-            let cW = 320;
-            let cH = 320;
-            if (selectedItem) {
-              const index = parseInt(selectedItem.index, 10);
-              if (this.postDetails?.data[index].image) {
-                const newWH = this.commonService.calculateWH(
-                  this.postDetails?.data[index].image as ImageElement
-                );
-                w = newWH.w;
-                h = newWH.h;
-              }
-            }
-            this.cropperModal.show();
-            // Initialize Cropper
-            const cropperElement = document.getElementById(
-              'cropper'
-            ) as HTMLImageElement;
-            this.cropper = new Cropper(cropperElement, {
-              scalable: true,
-              viewMode: 3, // Ensure the crop box is always within the container
-              crop: (event) => {},
-              autoCropArea: 1, // Ensure the initial crop area covers the entire image
-              dragMode: 'move', // Allow dragging to move the image within the container
-              responsive: true, // Update crop box on resize
-              cropBoxResizable: false, // Disable resizing the crop box
-              minCropBoxWidth: cW,
-              minCropBoxHeight: cH,
-              minContainerWidth: 320,
-              minContainerHeight: 320,
-              aspectRatio: w / h,
-            });
-            this.cropper.replace(imageSrc);
-          };
-          reader.readAsDataURL(file);
-        } else {
-          this.toastService.show('Please select image type.', {
-            class: 'bg-danger',
-            title: 'Invalid Image Type',
-          });
-        }
-      } else {
-        this.toastService.show('Please select valid file format.', {
-          class: 'bg-danger',
-          title: 'Invalid File Format',
-        });
-      }
-    }
-
-    if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
-    } else {
-    }
-  }
-  async onImageSubmit() {
-    this.handleCropEvent();
-    if (this.selectedIndex !== null && this.postDetails?.data) {
-      this.postDetails.data = this.postDetails.data.map((item, index) => {
-        if (index === this.selectedIndex && item.image) {
-          let v = this.inputImageForm.get('image')?.value;
-          if (this.selectedID) {
-            const elementToChange = this.elementRef.nativeElement.querySelector(
-              `[data-id="${this.selectedID}"]`
-            );
-            if (elementToChange) {
-              const filteredItems = this.dataset.filter(
-                (item) => item.id === this.selectedID
-              );
-              if (filteredItems[0]) {
-                filteredItems[0].value = v || item.image.imageUrl;
-              }
-            }
-          }
-          return { ...item, image: { ...item.image, imageUrl: v } };
-        }
-        return item;
-      });
-    }
-    await this.drawSVG();
-    this.cropperModal.hide();
-  }
-  handleCropEvent(): void {
-    if (this.cropper) {
-      const selectedItem = this.dataset.find(
-        (item) => item.id === this.selectedImage
-      );
-      let w = 800;
-      let h = 800;
-      if (selectedItem) {
-        const index = parseInt(selectedItem.index, 10);
-        if (this.postDetails?.data[index].image) {
-          const newWH = this.commonService.calculateWH(
-            this.postDetails?.data[index].image as ImageElement
-          );
-          w = newWH.w;
-          h = newWH.h;
-        }
-      }
-      const croppedCanvas = this.cropper.getCroppedCanvas();
-      const resizedCanvas = document.createElement('canvas');
-      const resizedContext = resizedCanvas.getContext('2d')!;
-      resizedCanvas.width = w;
-      resizedCanvas.height = h;
-      resizedContext.drawImage(croppedCanvas, 0, 0, w, h);
-      const resizedImageData = resizedCanvas.toDataURL('image/png'); // Adjust format as needed
-      this.inputImageForm.get('image')?.setValue(resizedImageData);
-    }
-  }
-  openImageCropperDialog(): void {
-    const inputElement = this.imageInput.nativeElement;
-    if (inputElement) {
-      inputElement.click(); // Trigger click on the hidden file input
-      inputElement.value = null;
-    }
-    this.cropperModal.hide();
-  }
-  handleSelectedEvent(): void {
-    if (this.cropper) {
-      const selectedItem = this.dataset.find(
-        (item) => item.id === this.selectedImage
-      );
-      let w = 800;
-      let h = 800;
-      if (selectedItem) {
-        const index = parseInt(selectedItem.index, 10);
-        if (this.postDetails?.data[index].image) {
-          const newWH = this.commonService.calculateWH(
-            this.postDetails?.data[index].image as ImageElement
-          );
-          w = newWH.w;
-          h = newWH.h;
-        }
-      }
-      const croppedCanvas = this.cropper.getCroppedCanvas();
-      const resizedCanvas = document.createElement('canvas');
-      const resizedContext = resizedCanvas.getContext('2d')!;
-      resizedCanvas.width = w;
-      resizedCanvas.height = h;
-      resizedContext.drawImage(croppedCanvas, 0, 0, w, h);
-      const resizedImageData = resizedCanvas.toDataURL('image/png');
-      if (selectedItem) {
-        const index = parseInt(selectedItem.index, 10); // Parse index to integer
-        if (!isNaN(index) && this.postDetails?.data) {
-          this.formData.get(this.selectedImage)?.setValue(resizedImageData);
-          this.imageCropper.hide();
-        }
-      }
-    }
-  }
   getIdByControlName(controlName: string): string | null {
     const item = this.dataset.find(
       (field: any) => field.controlName === controlName
@@ -2205,13 +1655,6 @@ export class PosterComponent implements OnInit {
     }
   }
 
-  async getColors(image: string, count: number) {
-    try {
-      return await this.colorService.getColors(image, count);
-    } catch {
-      return [];
-    }
-  }
   // poster.component.ts
   async onThumbLoad(ev: Event) {
     await this.onImgLoad(
@@ -2234,7 +1677,4 @@ export class PosterComponent implements OnInit {
     this.colors = ['#000000', '#FFFFFF', '#FFFFFF'];
   }
 
-  trackByFn(index: number, item: any): string {
-    return item.id; // Assuming 'id' is a unique identifier for each item in the dataset
-  }
 }

@@ -1,0 +1,172 @@
+// Poster page. Bootstrap does most of the work; this sets the poster's size, touch sizes and the footer.
+
+.poster-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.pp-brand {
+  padding: 0.5rem 1rem;
+}
+
+.pp-logo {
+  display: block;
+  width: auto;
+  height: 32px;
+
+  @media (min-width: 768px) {
+    height: 40px;
+  }
+}
+
+.pp-message-img {
+  max-width: 100%;
+  height: auto;
+}
+
+// The poster column: its background takes a colour from the poster (see onImgLoad).
+.poster-container {
+  @media (min-width: 768px) {
+    min-height: calc(100vh - 56px);
+  }
+}
+
+.pp-heading .pp-info {
+  // Two lines at most above the poster on phones; the full text is in the page's description.
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pp-count {
+  opacity: 0.85;
+}
+
+// The poster fills the width on phones, and the height of the column on larger screens.
+.pp-stage {
+  --pp-pad: 0.75rem;
+  // --pp-ratio (height / width) comes from the poster; portrait A4-ish when unknown.
+  height: min(80vh, calc((100vw - 2 * var(--pp-pad)) * var(--pp-ratio, 1.42) + 2 * var(--pp-pad)));
+  min-height: 300px;
+
+  @media (min-width: 768px) {
+    --pp-pad: 1.5rem;
+    height: auto;
+    flex-grow: 1;
+  }
+}
+
+.poster-wrapper {
+  padding: var(--pp-pad);
+}
+
+.pp-poster {
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
+}
+
+// Thumb-sized controls (44px is the usual minimum for a finger).
+.pp-btn,
+.pp-photo-btn,
+.pp-jump {
+  min-height: 44px;
+}
+
+.pp-link {
+  min-height: 44px;
+  padding-inline: 1rem;
+}
+
+.pp-main {
+  min-height: 56px;
+  font-weight: 600;
+
+  .small {
+    font-weight: 400;
+    opacity: 0.9;
+  }
+}
+
+.pp-jump {
+  border-radius: 2rem;
+  padding-inline: 1.5rem;
+}
+
+.pp-card {
+  max-width: 36rem;
+  width: 100%;
+  align-self: center;
+}
+
+.pp-form,
+.pp-ready {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+.pp-field + .pp-field {
+  margin-top: 1rem;
+}
+
+.pp-check {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+}
+
+.form-check:has(.pp-check) {
+  padding-left: 2rem;
+
+  .pp-check {
+    margin-left: -2rem;
+  }
+}
+
+.pp-photo-thumb {
+  object-fit: cover;
+  border: 1px solid var(--bs-border-color);
+}
+
+.pp-photo.is-invalid .pp-photo-btn {
+  border-color: var(--bs-form-invalid-border-color);
+  color: var(--bs-form-invalid-color);
+}
+
+.pp-footer {
+  color: var(--bs-secondary-color);
+  background: var(--bs-tertiary-bg);
+
+  a {
+    display: inline-block;
+    padding: 0.5rem 0.25rem;
+    font-weight: 600;
+  }
+}
+
+// Fade and rise in as each part appears (this replaced @angular/animations).
+.pp-fade {
+  animation: pp-fade 200ms ease-out both;
+}
+
+.pp-form > .pp-field {
+  animation-delay: calc(min(var(--i, 0), 8) * 50ms);
+}
+
+@keyframes pp-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-fade {
+    animation: none;
+  }
+}

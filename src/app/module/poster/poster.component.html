@@ -1,330 +1,295 @@
-<div class="h-100-vh d-flex flex-column">
-    <ng-container *ngIf="isNotFound">
-        <div class="flex-grow-1 overflow-auto align-items-center d-flex flex-column justify-content-center" @fadeIn>
-            <h2 class="mt-3">Sorry, we couldn’t find that poster.</h2>
-            <img class="max-w-100 max-h-100 rounded-4" src="./assets/images/svg/no-post.svg" />
-            <button class="btn btn-danger m-3" [routerLink]="'/latest'">
-                <i class="fa fa-home me-3"></i>Home
-            </button>
+<div class="poster-page d-flex flex-column">
+    @if (isNotFound) {
+
+        <div class="pp-fade pp-message flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-3">
+            <h1 class="h4 mt-3">Sorry, we couldn’t find that poster.</h1>
+            <img class="pp-message-img rounded-4" src="./assets/images/svg/no-post.svg" alt="" width="320" height="240" />
+            <a class="btn btn-primary btn-lg m-3" routerLink="/latest">
+                <i class="fa fa-home me-2" aria-hidden="true"></i>See the latest posters
+            </a>
         </div>
-    </ng-container>
+    
+}
     <!-- Unpublished -->
-    <ng-container *ngIf="!isNotFound && isUnpublished">
-        <div class="flex-grow-1 overflow-auto align-items-center d-flex flex-column justify-content-center" @fadeIn>
-            <h2 class="mt-3">This poster isn’t live yet.</h2>
-            <img class="max-w-100 max-h-100 rounded-4 mb-4" src="./assets/images/svg/no-post.svg" />
-            <p>Check back later, or head to the home page.</p>
-            <button class="btn btn-danger m-3" [routerLink]="'/latest'">
-                <i class="fa fa-home me-3"></i>Home
-            </button>
+    @if (!isNotFound && isUnpublished) {
+
+        <div class="pp-fade pp-message flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-3">
+            <h1 class="h4 mt-3">This poster isn’t live yet.</h1>
+            <img class="pp-message-img rounded-4 mb-3" src="./assets/images/svg/no-post.svg" alt="" width="320" height="240" />
+            <p>Check back later, or see the latest posters.</p>
+            <a class="btn btn-primary btn-lg m-3" routerLink="/latest">
+                <i class="fa fa-home me-2" aria-hidden="true"></i>See the latest posters
+            </a>
         </div>
-    </ng-container>
-    <div class="d-flex align-items-center justify-content-center shadow-sm bg-dark position-sticky top-0 z-2"
-        *ngIf="postDetails?.info_show">
-        <a [routerLink]="'/latest'" class="max-w-100 my-3"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in"
-                class="w-100" remSize [maxWPX]="200"></a>
-    </div>
-    <div class="flex-grow-1 d-flex flex-column justify-content-center align-items-center">
-        <div class="flex-grow-1 overflow-auto align-items-center d-flex flex-column justify-content-center"
-            *ngIf="!postDetailsDefault && dataProccessed" @fadeIn>
-            <img class="max-w-100 max-h-100 rounded-4" src="./assets/images/svg/no-post.svg" />
-            <button class="btn btn-danger m-3" [routerLink]="'/latest'">
-                <i class="fa fa-home me-3"></i>Home
-            </button>
+    
+}
+
+    @if (postDetails?.info_show) {
+<header class="pp-brand bg-dark d-flex align-items-center justify-content-center">
+        <a routerLink="/latest" class="d-block" aria-label="PostNew home">
+            <img src="assets/images/svg/logo-large.svg" alt="PostNew.in" width="200" height="40" class="pp-logo">
+        </a>
+    </header>
+}
+
+    <main class="flex-grow-1 d-flex flex-column">
+        @if (!postDetailsDefault && dataProccessed) {
+<div class="pp-fade pp-message flex-grow-1 d-flex flex-column align-items-center justify-content-center p-3">
+            <img class="pp-message-img rounded-4" src="./assets/images/svg/no-post.svg" alt="" width="320" height="240" />
+            <a class="btn btn-primary btn-lg m-3" routerLink="/latest">
+                <i class="fa fa-home me-2" aria-hidden="true"></i>See the latest posters
+            </a>
         </div>
-        <div *ngIf="isInAppBrowser" class="container mt-4">
-            <div *ngIf="postDetailsDefault" class="px-3">
-                <h1 class="text-center my-4 fw-b h5" *ngIf="postDetailsDefault.title">{{postDetailsDefault.title}}</h1>
-                <h2 class="text-center mb-4 lh-base h6" *ngIf="postDetailsDefault.info">{{postDetailsDefault.info}}</h2>
-                <h5 class="text-center mb-4">Downloads <b>{{postDetailsDefault.download_counter}}</b></h5>
+}
+
+        <!-- Inside Facebook, Instagram or WhatsApp: making the poster needs a real browser -->
+        @if (isInAppBrowser) {
+<div class="container py-4">
+            <div class="alert alert-warning text-center" role="alert">
+                <strong>Open this page in your browser to make the poster.</strong>
+                <span class="d-block" lang="gu">પોસ્ટર બનાવવા આ પેજ તમારા બ્રાઉઝરમાં ખોલો.</span>
             </div>
-            <img [src]="imgUrl+postDetailsDefault.id" [alt]="postDetailsDefault.title" *ngIf="postDetailsDefault"
-                class="w-100">
-            <button (click)="openInBrowser()" class="btn btn-success btn-lg mt-3 mx-auto d-block">
-                <i class="fa fa-download me-2"></i> DOWNLOAD POSTER
-            </button>
-            <div class="alert alert-warning alert-dismissible fade show text-center" role="alert">
-                <strong><i class="bi bi-exclamation-triangle"></i> You're using an in-app browser!</strong> For the best experience, please open this page in your default browser.
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            @if (postDetailsDefault) {
+<div class="text-center px-3">
+                @if (postDetailsDefault.title) {
+<h1 class="h5 fw-bold my-3" [attr.lang]="langOf(postDetailsDefault.title)">{{postDetailsDefault.title}}</h1>
+}
+                @if (postDetailsDefault.info) {
+<p class="mb-3" [attr.lang]="langOf(postDetailsDefault.info)">{{postDetailsDefault.info}}</p>
+}
             </div>
+}
+            @if (postDetailsDefault) {
+<img [src]="imgUrl+postDetailsDefault.id" [alt]="postDetailsDefault.title"
+                class="w-100 rounded-4" [attr.width]="postDetailsDefault.w || null" [attr.height]="postDetailsDefault.h || null">
+}
+            <button type="button" (click)="openInBrowser()" class="btn btn-success btn-lg mt-3 mx-auto d-block">
+                <i class="fa fa-external-link me-2" aria-hidden="true"></i>Open in browser
+            </button>
         </div>
-        <div class="flex-grow-1 container-fluid" *ngIf="!isInAppBrowser&&postDetails">
+}
+
+        @if (!isInAppBrowser && postDetails) {
+<div class="flex-grow-1 container-fluid">
             <div class="row h-100">
-                <div
-                    class="col-lg-6 col-md-7 p-0 position-relative d-flex flex-column justify-content-center poster-container">
-                    <div class="px-3 bg-light bg-opacity-10 d-block d-md-none text-center">
-                        <h1 class="mt-4 fw-b h5" *ngIf="postDetails.title" @fadeIn>
-                            {{postDetails.title}}
-                        </h1>
-                        <p class="mb-4 lh-base" *ngIf="postDetails.info" @fadeIn>
-                            {{postDetails.info}}
+                <!-- The poster -->
+                <section class="col-lg-6 col-md-7 p-0 position-relative d-flex flex-column justify-content-center poster-container"
+                    aria-label="Poster preview">
+                    <div class="pp-heading d-md-none text-center px-3 pt-3">
+                        @if (postDetails.title) {
+<h1 class="h5 fw-bold mb-1" [attr.lang]="langOf(postDetails.title)">{{postDetails.title}}</h1>
+}
+                        @if (postDetails.info) {
+<p class="pp-info small mb-1" [attr.lang]="langOf(postDetails.info)">{{postDetails.info}}</p>
+}
+                        @if (postDetails.download_counter) {
+<p class="pp-count small mb-0">
+                            <i class="fa fa-download me-1" aria-hidden="true"></i>{{postDetails.download_counter | number}} downloads
                         </p>
-                        <h5 class="mb-4" *ngIf="postDetails.info" @fadeIn>Downloads
-                            <b>{{postDetails.download_counter}}</b>
-                        </h5>
+}
                     </div>
-                    <div class="d-flex flex-column flex-grow-1 w-100 position-relative">
-                        <div class="position-relative d-flex flex-column flex-grow-1 min-h-300-px">
-                            <div class="position-absolute w-100 h-100 d-flex align-items-center justify-content-center p-3 poster-wrapper"
-                                [ngClass]="{'empty bg-light bg-opacity-25':!colors.length}" @fadeIn>
-                                <div class="m-3 h-100 w-100 d-flex align-items-center justify-content-center"
-                                    *ngIf="showThumbnail" @fadeIn [ngClass]="{'d-none':!colors.length}">
-                                    <img *ngIf="thumbnailUrl" #thumb [src]="thumbnailUrl"
-                                        [alt]="postDetailsDefault?.title"
-                                        class="max-w-100 max-h-100 shadow rounded-4 img-fluid opacity-75"
-                                        (load)="onThumbLoad($event)" (error)="onThumbError($event)">
-                                </div>
-                                <svg #imageDraw class="max-w-100 max-h-100 m-3 shadow rounded-4"
-                                    [ngClass]="{'d-none':showThumbnail}" @fadeIn></svg>
-                                <img src="assets/images/svg/loader.svg" alt="loader" *ngIf="!colors.length" @fadeIn
-                                    remSize [wPX]="70">
-                                <p *ngIf="!colors.length" class="text-center text-muted mt-2">Generating Poster...</p>
+                    <div class="pp-stage position-relative d-flex flex-column flex-grow-1" [style.--pp-ratio]="postDetails.w && postDetails.h ? postDetails.h / postDetails.w : null">
+                        <div class="pp-fade position-absolute w-100 h-100 d-flex flex-column align-items-center justify-content-center poster-wrapper"
+                            [ngClass]="{'empty bg-light bg-opacity-25':!colors.length}">
+                            @if (showThumbnail) {
+<div class="pp-fade h-100 w-100 d-flex align-items-center justify-content-center" [ngClass]="{'d-none':!colors.length}">
+                                @if (thumbnailUrl) {
+<img #thumb [src]="thumbnailUrl" [alt]="postDetailsDefault?.title"
+                                    [attr.width]="postDetails.w || null" [attr.height]="postDetails.h || null"
+                                    class="pp-poster shadow rounded-4 opacity-75"
+                                    (load)="onThumbLoad($event)" (error)="onThumbError($event)">
+}
                             </div>
+}
+                            <svg #imageDraw class="pp-fade pp-poster shadow rounded-4" role="img"
+                                [attr.aria-label]="(canDownload ? 'Your poster: ' : 'Poster preview: ') + (postDetails.title || '')"
+                                [ngClass]="{'d-none':showThumbnail}"></svg>
+                            @if (!colors.length) {
+
+                                <img class="pp-fade" src="assets/images/svg/loader.svg" alt="" width="70" height="70">
+                                <p class="text-center text-muted mt-2" role="status">Getting the poster ready…</p>
+                            
+}
                         </div>
-                        <ng-container *ngIf="canDownload">
-                            <h4 class="text-center text-success mt-3" @fadeIn>Your Poster is Ready!</h4>
-                            <div class="d-flex flex-column gap-2 p-3 bg-light bg-opacity-10" @fadeIn>
-                                <button class="btn btn-lg btn-primary text-white" (click)="checkDownload('download')"><i
-                                        class="fa fa-download me-2"></i>Download
-                                </button>
-                                <!-- <button class="btn btn-primary me-1 w-100" (click)="shareOnFacebook()"><i
-                                        class="fa fa-facebook me-2"></i>Facebook
-                                </button> -->
-                                <button class="btn btn-lg btn-danger text-nowrap" (click)="resetForm()"><i
-                                        class="fa fa-refresh me-2"></i>Reset</button>
-                                <button class="btn btn-success btn-md text-nowrap" (click)="checkDownload('whatsapp')"
-                                    type="button">
-                                    <i class="fa fa-whatsapp me-2"></i><span class="d-none-sm">WhatsApp</span>
-                                </button>
-                                <button class="btn btn-primary btn-md text-nowrap" (click)="facebookPhoto()"
-                                    type="button" *ngIf="facebookAccessToken">
-                                    <i class="fa fa-facebook me-2"></i>Facebook
-                                </button>
-                            </div>
-                        </ng-container>
                     </div>
-                </div>
-                <div class="col-lg-6 col-md-5 d-flex flex-column justify-content-center"
-                    *ngIf="!isInAppBrowser&&colors.length">
-                    <div *ngIf="postDetails"
-                            class="p-3 m-4 border border-light rounded-4 shadow-sm bg-white d-flex flex-column gap-3 align-items-center justify-content-center flex-grow-1"
-                            [ngClass]="{'d-md-block':canDownload}" @fadeIn>
-                        <h1 class="d-none d-md-block text-center fw-b h5" *ngIf="postDetails.title" @fadeIn>
-                            {{postDetails.title}}</h1>
-                        <h2 class="d-none d-md-block text-center lh-base h6" *ngIf="postDetails.info" @fadeIn>
-                            {{postDetails.info}}</h2>
-                        <h5 class="d-none d-md-block text-center" *ngIf="postDetails.title" @fadeIn>Downloads
-                            <b>{{postDetails.download_counter}}</b>
-                        </h5>
-                        <form [formGroup]="formData" (ngSubmit)="onSubmitFormData()"
-                            *ngIf="!canDownload && dataset.length" class="row g-3" [@fadeInList]>
-                            <div *ngFor="let field of dataset;let i=index; trackBy: trackByFn"
-                                class="form-group col-12 col-md-6 offset-0 offset-md-3 position-relative" @fadeIn>
-                                <ng-container *ngIf="field.type === 'text'">
-                                    <label class="form-label" for="{{field.id}}">{{field.title}}</label>
-                                    <input class="form-control" type="text" id="{{field.id}}" name="{{field.id}}"
-                                        formControlName="{{field.id}}" [placeholder]="field.title">
-                                </ng-container>
-                                <ng-container *ngIf="field.type === 'date'">
-                                    <label class="form-label" for="{{field.id}}">{{field.title}}</label>
-                                    <input class="form-control" type="date" id="{{field.id}}" name="{{field.id}}"
-                                        formControlName="{{field.id}}">
-                                </ng-container>
-                                <ng-container *ngIf="field.type === 'image'">
-                                    <label class="form-label d-flex align-items-center gap-2">
-                                        {{field.title}}
+                    @if (colors.length && !canDownload) {
+<div class="d-md-none text-center pb-3 px-3">
+                        <button type="button" class="btn btn-light pp-jump" (click)="scrollToForm()">
+                            Fill in your details <i class="fa fa-arrow-down ms-1" aria-hidden="true"></i>
+                            <span class="d-block small" lang="gu">તમારી વિગતો ભરો</span>
+                        </button>
+                    </div>
+}
+                </section>
+
+                <!-- The form, then the ready panel -->
+                @if (colors.length) {
+<section class="col-lg-6 col-md-5 d-flex flex-column justify-content-center"
+                    aria-label="Your details">
+                    @if (postDetails) {
+<div id="poster-form-card" class="pp-fade pp-card p-3 p-md-4 my-3 mx-md-4 border border-light rounded-4 shadow-sm bg-white">
+                        <div class="d-none d-md-block text-center mb-3">
+                            @if (postDetails.title) {
+<h1 class="h5 fw-bold mb-1" [attr.lang]="langOf(postDetails.title)">{{postDetails.title}}</h1>
+}
+                            @if (postDetails.info) {
+<p class="pp-info small text-muted mb-1" [attr.lang]="langOf(postDetails.info)">{{postDetails.info}}</p>
+}
+                            @if (postDetails.download_counter) {
+<p class="small text-muted mb-0">
+                                <i class="fa fa-download me-1" aria-hidden="true"></i>{{postDetails.download_counter | number}} downloads
+                            </p>
+}
+                        </div>
+
+                        @if (!canDownload && dataset.length) {
+<form [formGroup]="formData" (ngSubmit)="onSubmitFormData()"
+                            class="pp-form" novalidate>
+                            @for (field of dataset; track field.id; let i = $index) {
+<div class="pp-fade pp-field" [style.--i]="i">
+                                @if (field.type === 'text' || field.type === 'date') {
+
+                                    <label class="form-label fw-semibold" [for]="'pf-' + field.id" [attr.lang]="langOf(field.title)">
+                                        {{field.title}}<span class="text-danger" aria-hidden="true"> *</span>
                                     </label>
-                                    <input type="hidden" class="form-control" id="{{field.id}}" name="{{field.id}}"
-                                        formControlName="{{field.id}}">
-                                    <input type="file" class="form-control" id="{{field.id}}-file"
-                                        name="{{field.id}}-file" formControlName="{{field.id}}-file"
-                                        (change)="onFileChange($event, field.id, field.index)" accept="image/*">
-                                </ng-container>
-                                <ng-container *ngIf="field.type === 'select' && field.controlName">
-                                    <label for="text" class="form-label">{{field.title}}</label>
-                                    <select id="type" class="form-select" formControlName="{{field.id}}">
-                                        <option value="null" disabled selected>-- Select {{field.title}} --</option>
-                                        <option *ngFor="let option of apiData[field.controlName]"
-                                                [value]="option.id">
+                                    <input class="form-control form-control-lg" [type]="field.type" [id]="'pf-' + field.id"
+                                        [formControlName]="field.id" required
+                                        [class.is-invalid]="showError(field.id)" [attr.aria-invalid]="showError(field.id)"
+                                        [attr.aria-describedby]="showError(field.id) ? 'pf-' + field.id + '-error' : null">
+                                    @if (showError(field.id)) {
+<div class="invalid-feedback" [id]="'pf-' + field.id + '-error'">
+                                        Please fill this in. / <span lang="gu">આ ભરો.</span>
+                                    </div>
+}
+                                
+}
+
+                                @if (field.type === 'select' && field.controlName) {
+
+                                    <label class="form-label fw-semibold" [for]="'pf-' + field.id" [attr.lang]="langOf(field.title)">
+                                        {{field.title}}<span class="text-danger" aria-hidden="true"> *</span>
+                                    </label>
+                                    <select class="form-select form-select-lg" [id]="'pf-' + field.id" [formControlName]="field.id" required
+                                        [class.is-invalid]="showError(field.id)" [attr.aria-invalid]="showError(field.id)"
+                                        [attr.aria-describedby]="showError(field.id) ? 'pf-' + field.id + '-error' : null">
+                                        <option value="null" disabled selected>Choose / પસંદ કરો</option>
+                                        @for (option of apiData[field.controlName]; track option.id) {
+<option [value]="option.id">
                                             {{ field.lang=='gu' ? option.gu_name : option.name }}
                                         </option>
+}
                                     </select>
-                                </ng-container>
+                                    @if (showError(field.id)) {
+<div class="invalid-feedback" [id]="'pf-' + field.id + '-error'">
+                                        Please choose one. / <span lang="gu">એક પસંદ કરો.</span>
+                                    </div>
+}
+                                
+}
+
+                                @if (field.type === 'image') {
+
+                                    <span class="form-label fw-semibold d-block" [id]="'pf-' + field.id + '-label'" [attr.lang]="langOf(field.title)">
+                                        {{field.title}}<span class="text-danger" aria-hidden="true"> *</span>
+                                    </span>
+                                    <input type="hidden" [formControlName]="field.id">
+                                    <input type="file" class="visually-hidden" [id]="'pf-' + field.id + '-file'" accept="image/*" tabindex="-1"
+                                        [attr.aria-labelledby]="'pf-' + field.id + '-label'"
+                                        (change)="onFileChange($event, field.id, field.index)">
+                                    <div class="pp-photo d-flex align-items-center gap-3" [class.is-invalid]="showError(field.id + '-file')">
+                                        @if (photoOf(field.id); as photo) {
+<img [src]="photo" alt="The photo you chose" class="pp-photo-thumb rounded-3" width="64" height="64">
+}
+                                        <button type="button" class="btn btn-outline-primary pp-photo-btn"
+                                            [attr.aria-describedby]="showError(field.id + '-file') ? 'pf-' + field.id + '-error' : null"
+                                            [attr.aria-invalid]="showError(field.id + '-file')"
+                                            (click)="openPhotoPicker(field.id)">
+                                            <i class="fa fa-camera me-2" aria-hidden="true"></i>{{ photoOf(field.id) ? 'Change photo' : 'Choose photo' }}
+                                            <span class="visually-hidden"> for {{field.title}}</span>
+                                        </button>
+                                    </div>
+                                    @if (showError(field.id + '-file')) {
+<div class="invalid-feedback d-block" [id]="'pf-' + field.id + '-error'">
+                                        Please add a photo. / <span lang="gu">ફોટો ઉમેરો.</span>
+                                    </div>
+}
+                                
+}
                             </div>
-                            <ng-container *ngIf="postDetails?.track && formData.get('mobile') && formData.get('consent')">
-                            <div class="form-group col-12 col-md-6 offset-0 offset-md-3 position-relative" @fadeIn>
-                                <label class="form-label" for="mobile">Mobile Number / મોબાઇલ નંબર</label>
-                                <input type="tel" class="form-control" id="mobile" formControlName="mobile"
-                                    inputmode="tel" autocomplete="tel"
-                                    placeholder="Enter your mobile number">
-                            </div>
-                            <!-- Not a .form-group: the consent box shows its own message below. -->
-                            <div class="col-12 col-md-6 offset-0 offset-md-3" @fadeIn>
-                                <div class="form-check mt-2">
-                                    <input class="form-check-input" type="checkbox" id="consent" formControlName="consent"
-                                        [class.is-invalid]="formData.get('consent')?.touched && formData.get('consent')?.invalid">
-                                    <label class="form-check-label small text-body" for="consent">
-                                        I agree that PostNew may save my mobile number and the details I enter here,
-                                        and may contact me about this poster.
-                                        <span class="d-block mt-1">હું સંમત છું કે PostNew મારો મોબાઇલ નંબર અને અહીં લખેલી વિગતો સાચવી શકે
-                                            અને આ પોસ્ટર વિશે મારો સંપર્ક કરી શકે.</span>
-                                    </label>
-                                    <div class="invalid-feedback">Tick this box to make the poster. / પોસ્ટર બનાવવા માટે આ બોક્સ પર ટિક કરો.</div>
-                                    <div class="form-text">
-                                        You can ask us to delete your details at any time. /
-                                        તમે ગમે ત્યારે તમારી વિગતો કાઢી નાખવા કહી શકો છો.
-                                        <a routerLink="/privacy-policy" fragment="poster-forms" target="_blank" rel="noopener">Privacy policy</a>
-                                        · <a routerLink="/stop-contact" target="_blank" rel="noopener">Stop contact</a>
+}
+
+                            @if (postDetails?.track && formData.get('mobile') && formData.get('consent')) {
+
+                                <div class="pp-fade pp-field">
+                                    <label class="form-label fw-semibold" for="pf-mobile">Mobile number / <span lang="gu">મોબાઇલ નંબર</span><span class="text-danger" aria-hidden="true"> *</span></label>
+                                    <input type="tel" class="form-control form-control-lg" id="pf-mobile" formControlName="mobile"
+                                        inputmode="tel" autocomplete="tel" placeholder="98765 43210" required
+                                        [class.is-invalid]="showError('mobile')" [attr.aria-invalid]="showError('mobile')"
+                                        [attr.aria-describedby]="showError('mobile') ? 'pf-mobile-error' : null">
+                                    @if (showError('mobile')) {
+<div class="invalid-feedback" id="pf-mobile-error">
+                                        Enter a valid mobile number. / <span lang="gu">માન્ય મોબાઇલ નંબર લખો.</span>
+                                    </div>
+}
+                                </div>
+                                <div class="pp-fade pp-field">
+                                    <div class="form-check">
+                                        <input class="form-check-input pp-check" type="checkbox" id="consent" formControlName="consent"
+                                            [class.is-invalid]="showError('consent')" [attr.aria-invalid]="showError('consent')"
+                                            [attr.aria-describedby]="'consent-more' + (showError('consent') ? ' consent-error' : '')">
+                                        <label class="form-check-label small text-body" for="consent">
+                                            I agree that PostNew may save my mobile number and the details I enter here,
+                                            and may contact me about this poster.
+                                            <span class="d-block mt-1" lang="gu">હું સંમત છું કે PostNew મારો મોબાઇલ નંબર અને અહીં લખેલી વિગતો સાચવી શકે
+                                                અને આ પોસ્ટર વિશે મારો સંપર્ક કરી શકે.</span>
+                                        </label>
+                                        <div class="invalid-feedback" id="consent-error">Tick this box to make the poster. / <span lang="gu">પોસ્ટર બનાવવા માટે આ બોક્સ પર ટિક કરો.</span></div>
+                                        <div class="form-text" id="consent-more">
+                                            You can ask us to delete your details at any time. /
+                                            <span lang="gu">તમે ગમે ત્યારે તમારી વિગતો કાઢી નાખવા કહી શકો છો.</span>
+                                            <a routerLink="/privacy-policy" fragment="poster-forms" target="_blank" rel="noopener">Privacy policy</a>
+                                            · <a routerLink="/stop-contact" target="_blank" rel="noopener">Stop contact</a>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            </ng-container>
-                            <div class="col-12 col-md-6 offset-0 offset-md-3" @fadeIn>
-                                <hr class="my-2">
-                            </div>
-                            <div class="col-12 col-md-6 offset-0 offset-md-3 d-flex flex-column gap-3" @fadeIn>
-                                <!-- <button type="submit" class="btn btn-success w-100" [disabled]="!formData.valid"><i class="fa fa-gear me-2"></i> Generate Image</button> -->
-                                <button type="submit" class="btn btn-primary btn-lg text-nowrap"><i
-                                        class="fa fa-edit me-2"></i>Generate Poster</button>
-                                <button class="btn btn-danger btn-lg text-nowrap" (click)="resetForm()" type="button"><i
-                                        class="fa fa-refresh me-2"></i>Reset</button>
-                            </div>
-                            <div class="col-12 col-md-6 offset-0 offset-md-3" @fadeIn>
-                                <hr class="my-2">
-                            </div>
-                            <div class="col-12 col-md-6 offset-0 offset-md-3 d-flex justify-content-center pb-3"
-                                @fadeIn>
-                                <button class="btn btn-success btn-md text-nowrap me-1"
-                                    (click)="checkDownload('whatsapp')" type="button">
-                                    <i class="fa fa-whatsapp me-2"></i><span class="d-none-sm">WhatsApp</span>
+                            
+}
+
+                            <div class="pp-fade pp-field pt-2">
+                                <button type="submit" class="btn btn-primary btn-lg w-100 pp-main">
+                                    <i class="fa fa-magic me-2" aria-hidden="true"></i>Make my poster
+                                    <span class="d-block small" lang="gu">મારું પોસ્ટર બનાવો</span>
                                 </button>
-                            </div>
-                            <div class="col-12 col-md-6 offset-0 offset-md-3 d-flex justify-content-center pb-3"
-                                @fadeIn>
-                                <div class="d-flex justify-content-center pb-3" *ngIf="postDetails?.info_show" @fadeIn>
-                                    <a class="btn btn-success btn-md mx-2"
-                                        href="https://whatsapp.com/channel/0029VaePspU1iUxd0HOsMA1d" target="_blank"><i
-                                            class="fa fa-whatsapp me-2"></i>Join
-                                        PostNew
-                                        Channel</a>
-                                    <a class="btn btn-primary btn-md mx-2" href="https://www.facebook.com/postnew"
-                                        target="_blank"><i class="fa fa-facebook me-2"></i>Join
-                                        PostNew
-                                    </a>
+                                <div class="text-center mt-2">
+                                    <button type="button" class="btn btn-link btn-sm text-muted pp-link" (click)="startAgain()">Clear the form</button>
                                 </div>
                             </div>
                         </form>
+}
+
+                        <!-- Made: download and share -->
+                        @if (canDownload) {
+<app-poster-ready class="pp-fade"
+                            [downloaded]="downloaded" [showFollow]="!!postDetails?.info_show"
+                            (download)="checkDownload('download')" (whatsapp)="checkDownload('whatsapp')"
+                            (edit)="editDetails()" (startAgain)="startAgain()"></app-poster-ready>
+}
                     </div>
-                    <ng-container *ngIf="!postStatus" @fadeIn>
-                        <h5 class="text-center my-2 text-danger"><b>No poster found for this link.</b></h5>
-                    </ng-container>
-                </div>
+}
+                </section>
+}
             </div>
         </div>
-    </div>
-    <div class="bg-dark border-top p-1 text-light position-sticky bottom-0 z-2" *ngIf="postDetails?.info_show" @fadeIn>
-        <div class="w-100 mx-auto d-flex align-items-center justify-content-center">
-            Created by <a href="https://www.facebook.com/SOJITRAHIREN" class="fw-bold btn btn-danger ms-3"
-                target="_blank" (click)="myInfo.show();false">Hiren
-                Sojitra</a>
-            <a [routerLink]="'/about-us'" class="text-danger fw-bold text-decoration-none mx-3 my-1">More
-                Info</a>
-        </div>
-    </div>
+}
+    </main>
+
+    @if (postDetails?.info_show) {
+<footer class="pp-footer small text-center py-3 px-2">
+        Made with PostNew · by
+        <a href="https://www.facebook.com/SOJITRAHIREN" target="_blank" rel="noopener" (click)="contactDialog?.show(); false">Hiren Sojitra</a>
+        · <a routerLink="/about-us">More info</a>
+    </footer>
+}
 </div>
-<div class="modal fade" id="textModal" tabindex="-1" aria-labelledby="textModalLabel" aria-hidden="true">
-    <div class="modal-dialog  modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="textModalLabel">{{textModalTitle}}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body bg-dark">
-                <form [formGroup]="inputTextForm" (ngSubmit)="onTextSubmit()">
-                    <input type="text" formControlName="text" class="form-control form-control-lg fw-bold" #textInput>
-                    <div class="d-flex mt-4">
-                        <button class="btn btn-primary mx-auto" [disabled]="inputTextForm.invalid" type="submit"><i
-                                class="fa fa-save"></i> Save</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-<div class="modal fade" id="cropperModal" tabindex="-1" aria-labelledby="cropperModalLabel" aria-hidden="true">
-    <div class="modal-dialog  modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="cropperModalLabel">{{cropperModalTitle}}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <img id="cropper" alt="Crop" class="w-100" [src]="inputImageForm.get('image')?.value">
-                <input #imageInput type="file" (change)="handleImageInputChange($event)" style="display: none">
-                <form [formGroup]="inputImageForm" (ngSubmit)="onImageSubmit()">
-                    <input type="hidden" formControlName="image">
-                    <div class="d-flex mt-4">
-                        <button class="btn btn-success mx-auto" (click)="openImageCropperDialog()" type="button"><i
-                                class="fa fa-refresh"></i> Change Photo</button>
-                        <button class="btn btn-primary mx-auto" [disabled]="inputImageForm.invalid"><i
-                                class="fa fa-save"></i> Save</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-<div class="modal fade" id="imageCropper" tabindex="-1" aria-labelledby="imageCropperLabel" aria-hidden="true">
-    <div class="modal-dialog  modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="imageCropperLabel">Crop Photo</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <p class="text-muted mb-3">Drag the image to move it within the crop area. Use the corners to resize the crop area.</p>
-                <img id="imageToCropped" alt="Crop" class="w-100" [src]="">
-            </div>
-            <div class="modal-footer">
-                <div class="d-flex mt-4">
-                    <button class="btn btn-danger ms-3"
-                        (click)="imageCropper.hide();formData.get(selectedImage+'-file')?.reset()"><i
-                            class="fa fa-close"></i> Cancel</button>
-                    <button class="btn btn-success ms-3" (click)="handleSelectedEvent()" type="button"><i
-                            class="fa fa-save"></i> Save</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<div class="modal fade" id="myInfo" tabindex="-1" aria-labelledby="myInfoLabel" aria-hidden="true">
-    <div class="modal-dialog  modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="myInfoLabel">Contact Information</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <h5>Hiren Sojitra</h5>
-                <div class="mb-3">
-                    <label for="email" class="form-label">Email:</label>
-                    <a href="mailto:hirensojitra007@gmail.com"
-                        class="form-control text-decoration-none fw-bold">hirensojitra007&#64;gmail.com</a>
-                </div>
-                <div class="mb-3">
-                    <label for="mobile" class="form-label">Mobile:</label>
-                    <a href="tel:+919429558759" class="form-control text-decoration-none fw-bold">+919429558759</a>
-                </div>
-                <div class="mb-3">
-                    <label for="social" class="form-label">Social Links:</label><br>
-                    <a href="http://www.facebook.com/SOJITRAHIREN" class="btn btn-primary m-2 text-decoration-none"
-                        target="_blank"><i class="fa fa-facebook me-2"></i>Facebook</a>
-                    <a href="http://www.instagram.com/HIREN_SOJITRA" class="btn btn-danger m-2 text-decoration-none"
-                        target="_blank"><i class="fa fa-instagram me-2"></i>Instagram</a>
-                    <a href="http://www.twitter.com/SOJITRA_HIREN" class="btn btn-dark m-2 text-decoration-none"
-                        target="_blank"><i class="fa fa-twitter me-2"></i>Twitter</a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<app-poster-crop-dialog></app-poster-crop-dialog>
+<app-poster-contact-dialog></app-poster-contact-dialog>
