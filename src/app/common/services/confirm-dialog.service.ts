@@ -10,6 +10,8 @@ export interface ConfirmOptions {
   subject?: string;
   /** Label of the confirming button. Default "Delete". */
   confirmText?: string;
+  /** Label of the cancelling button. Default "Cancel". */
+  cancelText?: string;
   /** Red button and warning icon. Default true. */
   danger?: boolean;
 }

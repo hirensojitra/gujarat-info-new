@@ -560,10 +560,13 @@ export class PosterComponent implements OnInit, OnDestroy {
       console.error('An error occurred during initialization:', error);
     }
   }
-  async drawSVG() {
+  async drawSVG(opts: { live?: boolean } = {}) {
     // Keep each field's id across redraws: the form's controls are named after them.
     const previous = this.dataset;
-    this.dataset = [];
+    // The fields found while drawing. A live redraw (while the visitor types) keeps the
+    // form's own list, so the inputs are never taken away and focus is not lost.
+    const ds: any[] = [];
+    if (!opts.live) this.dataset = ds;
     if (this.postDetails) {
       const backgroundurl = this.postDetails.backgroundurl;
       const svg = this.imageDraw.nativeElement;
@@ -887,8 +890,8 @@ export class PosterComponent implements OnInit, OnDestroy {
               if (usesTextLayout(item.text) || usesTextDecor(item.text)) {
                 textJobs.push(this.drawTextExtras(svg as SVGSVGElement, t, item.text, text || ''));
               }
-              if (this.dataset[s] == undefined && item.editable) {
-                this.dataset.push({
+              if (ds[s] == undefined && item.editable) {
+                ds.push({
                   id: uniqueId,
                   lang: lang || 'en',
                   value: text || 'Select ' + item.title + '',
@@ -1026,8 +1029,8 @@ export class PosterComponent implements OnInit, OnDestroy {
                   '0 0 ' + String(w) + ' ' + String(h)
                 );
                 this.renderer.setAttribute(element, 'data-id', uniqueId);
-                if (this.dataset[s] == undefined && item.editable) {
-                  this.dataset.push({
+                if (ds[s] == undefined && item.editable) {
+                  ds.push({
                     id: uniqueId,
                     value: imageUrl || '',
                     index: i.toString(),
@@ -1115,6 +1118,11 @@ export class PosterComponent implements OnInit, OnDestroy {
       // Wait for boxed text, so a download never catches it half drawn.
       await Promise.all(textJobs.map((j) => j.catch((e) => console.error('Text drawing failed:', e))));
     }
+    if (opts.live) {
+      // Dropdown layers can hold an id: show the name, from the lists already loaded.
+      await this.showSelectNames();
+      return;
+    }
     this.downloaded = false;
     this.canDownload = false;
     this.formData.reset({}, { emitEvent: false });
@@ -1126,22 +1134,28 @@ export class PosterComponent implements OnInit, OnDestroy {
       } else {
         await this.setupDependency(key, data);
       }
-      // data.value now holds the display name (not an ID), so set the SVG text directly.
-      // Also try to find a full match by name as a safety check.
-      if (data.value) {
-        const nameKey = data.lang == 'gu' ? 'gu_name' : 'name';
-        const matched = (this.apiData[key] || []).find(
-          (item) => item[nameKey] === data.value || String(item.id) === String(data.value)
-        );
-        this.renderer.setValue(
-          data.text,
-          matched ? matched[nameKey] : data.value
-        );
-        const boxed = this.boxedTexts[key];
-        if (boxed) {
-          await this.relayoutText(boxed, matched ? matched[nameKey] : data.value);
-        }
-      }
+    }
+    await this.showSelectNames();
+  }
+
+  private selectNames = new Map<string, string>();
+  /** Dropdown layers can hold an id or a name: draw the name, from the lists loaded so far. */
+  private async showSelectNames(): Promise<void> {
+    for (const key in this.selectData) {
+      const data = this.selectData[key];
+      if (!data.value) continue;
+      const nameKey = data.lang == 'gu' ? 'gu_name' : 'name';
+      const matched = (this.apiData[key] || []).find(
+        (item) => item[nameKey] === data.value || String(item.id) === String(data.value)
+      );
+      // A sample id can drop out of a list (a village, once another taluka is picked):
+      // keep showing the name it had.
+      const cacheKey = key + '|' + data.value;
+      if (matched) this.selectNames.set(cacheKey, matched[nameKey]);
+      const name = matched ? matched[nameKey] : this.selectNames.get(cacheKey) ?? data.value;
+      this.renderer.setValue(data.text, name);
+      const boxed = this.boxedTexts[key];
+      if (boxed) await this.relayoutText(boxed, name);
     }
   }
 
@@ -1193,9 +1207,12 @@ export class PosterComponent implements OnInit, OnDestroy {
               field.id,
               this.fb.control('', Validators.required)
             );
+            const sample = textData.text;
             this.watch(g.get(field.id), (v) => {
-              textData.text = v;
+              // An emptied field shows the poster's own sample text again.
+              textData.text = v || sample;
               field.value = v;
+              this.livePreview();
             });
           }
         } else if (field.type === 'select') {
@@ -1215,8 +1232,9 @@ export class PosterComponent implements OnInit, OnDestroy {
                   displayText = field.lang === 'gu' ? matched.gu_name : matched.name;
                 }
               }
-              textData.text = displayText;
+              if (displayText) textData.text = displayText;
               field.value = v;
+              this.livePreview();
             });
             if (field.dependency && field.controlName && field.api) {
               selectData[field.controlName] = {
@@ -1244,6 +1262,7 @@ export class PosterComponent implements OnInit, OnDestroy {
               if (v) {
                 textData.imageUrl = v;
                 field.value = v;
+                this.livePreview();
               }
             });
           }
@@ -1281,6 +1300,29 @@ export class PosterComponent implements OnInit, OnDestroy {
       g.addControl('consent', new FormControl(false, [Validators.requiredTrue]));
     }
     this.formData = g;
+  }
+
+  /** The poster follows the form: redraw shortly after the visitor stops typing. */
+  private liveTimer: ReturnType<typeof setTimeout> | null = null;
+  private drawing: Promise<void> | null = null;
+  private redrawAgain = false;
+  livePreview(): void {
+    if (!this.isBrowser || this.canDownload) return;
+    if (this.liveTimer) clearTimeout(this.liveTimer);
+    this.liveTimer = setTimeout(() => this.redrawLive(), 300);
+  }
+  private async redrawLive(): Promise<void> {
+    this.liveTimer = null;
+    if (this.drawing) { this.redrawAgain = true; return; }
+    this.drawing = this.drawSVG({ live: true }).catch((e) => console.error('Live preview failed:', e));
+    await this.drawing;
+    this.drawing = null;
+    if (this.redrawAgain) { this.redrawAgain = false; this.redrawLive(); }
+  }
+  private stopLivePreview(): void {
+    if (this.liveTimer) clearTimeout(this.liveTimer);
+    this.liveTimer = null;
+    this.redrawAgain = false;
   }
 
   /** Follow a control's changes until the form is rebuilt or the page is left. */
@@ -1347,6 +1389,8 @@ export class PosterComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.formData.valid) {
+      this.stopLivePreview();
+      if (this.drawing) await this.drawing;
       this.lastValues = this.formData.getRawValue();
       this.dataset.forEach((field) => {
         const index = parseInt(field.index, 10);
@@ -1428,9 +1472,10 @@ export class PosterComponent implements OnInit, OnDestroy {
   /** Clears the form and the poster, after asking. */
   async startAgain(): Promise<void> {
     const ok = await this.confirmDialog.ask({
-      title: 'Start again?',
-      message: 'Everything you typed and the photos you added will be cleared. / તમે લખેલું બધું અને ઉમેરેલા ફોટા કાઢી નાખવામાં આવશે.',
-      confirmText: 'Clear everything',
+      title: 'ફરીથી શરૂ કરવું છે?',
+      message: 'તમે લખેલી બધી વિગતો અને ઉમેરેલા ફોટા કાઢી નાખવામાં આવશે.',
+      confirmText: 'બધું કાઢી નાખો',
+      cancelText: 'રહેવા દો',
       danger: true,
     });
     if (!ok) return;
@@ -1466,6 +1511,74 @@ export class PosterComponent implements OnInit, OnDestroy {
     }, 0);
   }
 
+  /** On phones, a small copy of the poster stays at the top while the form is in use. */
+  typing = false;
+  onFormFocusIn(ev: FocusEvent): void {
+    const wasTyping = this.typing;
+    this.typing = true;
+    if (!this.isBrowser || !window.matchMedia('(max-width: 991.98px)').matches) return;
+    // The small poster covers the top third: bring the field in use to the middle.
+    const field = (ev.target as HTMLElement).closest('.pp-field') as HTMLElement | null;
+    setTimeout(() => field?.scrollIntoView({ block: 'center', behavior: wasTyping ? 'smooth' : 'auto' }), wasTyping ? 0 : 280);
+  }
+  onFormFocusOut(ev: FocusEvent): void {
+    const form = ev.currentTarget as HTMLElement;
+    const next = ev.relatedTarget as Node | null;
+    if (!next || !form.contains(next)) this.typing = false;
+  }
+
+  private photoElement(index: string) {
+    return this.postDetails?.data[parseInt(index, 10)]?.image as ImageElement | undefined;
+  }
+
+  /** Round photo frames (circle, ellipse) get a round picker. */
+  isRoundPhoto(index: string): boolean {
+    const shape = this.photoElement(index)?.shape || '';
+    return shape === 'circle' || shape === 'ellipse';
+  }
+
+  /** The picker has the same shape as the photo's frame on the poster (width / height). */
+  photoRatio(index: string): string {
+    const image = this.photoElement(index);
+    if (!image) return '1';
+    const { w, h } = this.commonService.calculateWH(image);
+    return w && h ? `${w} / ${h}` : '1';
+  }
+
+  /** Send the poster image itself (not a link) through the phone's share sheet. */
+  async sendOnWhatsApp(): Promise<void> {
+    this.loaderService.show(0);
+    let png: string;
+    try {
+      png = await this.posterExport.toPng(this.imageDraw.nativeElement);
+    } catch (error) {
+      this.loaderService.hide();
+      console.error('Could not make the poster image', error);
+      this.toastService.show('પોસ્ટર તૈયાર ન થયું. ફરી પ્રયાસ કરો.', { class: 'bg-danger text-light' });
+      return;
+    }
+    this.loaderService.hide();
+    const blob = await (await fetch(png)).blob();
+    const file = new File([blob], `PostNew-${this.postDetails?.id || 'poster'}.png`, { type: 'image/png' });
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (!nav.share || !nav.canShare?.({ files: [file] })) {
+      // No share sheet with files here (most computers): save it instead.
+      await this.capturePhoto();
+      return;
+    }
+    try {
+      await nav.share({ files: [file], text: `${this.postDetails?.title?.trim() || ''}\n${this.baseUrl}poster/${this.postDetails?.id}` });
+    } catch (e: any) {
+      if (e?.name !== 'AbortError') {
+        console.error('Share failed', e);
+        await this.capturePhoto();
+      }
+      return; // closing the share sheet is not a download
+    }
+    this.downloaded = true;
+    this.countDownload();
+  }
+
   /** A field's message shows once it was left empty, or Generate was pressed. */
   showError(name: string): boolean {
     const c = this.formData.get(name);
@@ -1491,6 +1604,8 @@ export class PosterComponent implements OnInit, OnDestroy {
 
   /** Back to the poster as it was before anything was typed: drawn again, with an empty form. */
   async resetForm(): Promise<void> {
+    this.stopLivePreview();
+    if (this.drawing) await this.drawing;
     this.canDownload = false;
     this.downloaded = false;
     this.lastValues = null;
@@ -1511,8 +1626,8 @@ export class PosterComponent implements OnInit, OnDestroy {
     if (!allowed.includes(file.type)) {
       input.value = '';
       this.toastService.show(
-        file.type.startsWith('image/') ? 'Please choose a JPG, PNG or WebP photo.' : 'Please choose a photo.',
-        { class: 'bg-danger', title: 'This file can’t be used' }
+        file.type.startsWith('image/') ? 'JPG, PNG કે WebP ફોટો પસંદ કરો.' : 'ફોટો પસંદ કરો.',
+        { class: 'bg-danger', title: 'આ ફાઇલ ચાલશે નહીં' }
       );
       return;
     }
@@ -1543,7 +1658,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     } catch (error) {
       this.loaderService.hide();
       console.error('Could not make the poster image', error);
-      this.toastService.show('The poster could not be saved. Please try again. / પોસ્ટર સાચવી શકાયું નહીં, ફરી પ્રયાસ કરો.', { class: 'bg-danger text-light' });
+      this.toastService.show('પોસ્ટર સચવાયું નહીં. ફરી પ્રયાસ કરો.', { class: 'bg-danger text-light' });
       return;
     }
     const link = document.createElement('a');
@@ -1555,7 +1670,11 @@ export class PosterComponent implements OnInit, OnDestroy {
     link.remove();
     this.downloaded = true;
     this.loaderService.hide();
-    this.toastService.show('Poster downloaded / પોસ્ટર ડાઉનલોડ થયું', { class: 'bg-success text-light', delay: 3000 });
+    this.toastService.show('પોસ્ટર ડાઉનલોડ થયું', { class: 'bg-success text-light', delay: 3000 });
+    this.countDownload();
+  }
+
+  private countDownload(): void {
     this.PS.updateDownloadCounter(this.imgParam).subscribe({
       next: (post) => {
         if (!post) return;
@@ -1618,49 +1737,41 @@ export class PosterComponent implements OnInit, OnDestroy {
   }
   // poster.component.ts
 
-  async onImgLoad(imageUrl: string, ev: Event): Promise<void> {
+  /** The page's background: a dark colour from the poster, dark enough for white text. */
+  fieldColor = '#24356f';
+
+  async onImgLoad(imageUrl: string): Promise<void> {
     if (!this.isBrowser) return;
-
-    const imgEl = ev.target as HTMLElement;
-    const container = imgEl.closest('.poster-container') as HTMLElement;
-    if (!container) return;
-
     try {
       const cols = await this.colorService.getColors(imageUrl, 10);
       if (!cols?.length) return;
       this.colors = cols.slice(2, 9);
-
-      const palette = this.colors;
-      const withLuminance = palette.map((hex) => {
-        const rgb = this.hexToRGB(hex);
-        const luminance = this.getLuminance(rgb);
-        return { hex, luminance };
-      });
-
-      withLuminance.sort((a, b) => a.luminance - b.luminance);
-
-      const darkest = withLuminance[1].hex;
-      const lightest = withLuminance[withLuminance.length - 1].hex;
-      container.style.backgroundColor = darkest || '';
-      container.style.color = lightest;
-      container
-        .querySelectorAll('img')
-        .forEach(
-          (img: any) => (
-            (img.style.boxShadow = `0 0.5rem 1rem ${lightest}`), 'important'
-          )
-        );
+      const byLight = this.colors
+        .map((hex) => ({ hex, l: this.getLuminance(this.hexToRGB(hex)) }))
+        .sort((x, y) => x.l - y.l);
+      // The second darkest, as before (the darkest is often near black).
+      const pick = (byLight[1] || byLight[0])?.hex;
+      if (pick) this.fieldColor = this.darkenForWhiteText(pick);
     } catch (err) {
       console.error('Color extraction failed', err);
     }
   }
 
+  /** Mix a colour toward black until white text on it reaches 4.5:1 (WCAG AA). */
+  private darkenForWhiteText(hex: string): string {
+    let { r, g, b } = this.hexToRGB(hex);
+    for (let i = 0; i < 20 && 1.05 / (this.getLuminance({ r, g, b }) + 0.05) < 4.5; i++) {
+      r = Math.round(r * 0.9); g = Math.round(g * 0.9); b = Math.round(b * 0.9);
+    }
+    // Greyish colours turn muddy when darkened: use PostNew's dark blue instead.
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    if (spread < 18) return '#24356f';
+    return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
   // poster.component.ts
   async onThumbLoad(ev: Event) {
-    await this.onImgLoad(
-      this.imgUrl + this.postDetailsDefault.id + '?quality=100',
-      ev
-    );
+    await this.onImgLoad(this.imgUrl + this.postDetailsDefault.id + '?quality=100');
     await this.initialize();
     this.showThumbnail = false;
   }

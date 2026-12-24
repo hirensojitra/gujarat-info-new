@@ -24,7 +24,7 @@ import { ConfirmDialogService } from '../../services/confirm-dialog.service';
           <p id="cdMessage" class="mb-0 small text-muted" *ngIf="req.message">{{ req.message }}</p>
         </div>
         <div class="cd-foot">
-          <button #cancelBtn type="button" class="btn btn-outline-secondary" (click)="dialog.answer(false)">Cancel</button>
+          <button #cancelBtn type="button" class="btn btn-outline-secondary" (click)="dialog.answer(false)">{{ req.cancelText || 'Cancel' }}</button>
           <button #confirmBtn type="button" class="btn" [class.btn-danger]="req.danger" [class.btn-primary]="!req.danger"
             (click)="dialog.answer(true)">{{ req.confirmText }}</button>
         </div>

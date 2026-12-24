@@ -1,172 +1,398 @@
-// Poster page. Bootstrap does most of the work; this sets the poster's size, touch sizes and the footer.
+// Poster page. The page takes a dark colour from the poster (--pp-field, set by the component
+// and darkened until white text passes 4.5:1). The form sits on white paper over it.
+@use './parts/poster-buttons.scss';
+
+$ink: #1e2333;
+$ink-soft: #4a5068;
+$line: #c5cad8;
+$blue: #3963ee;
+$paper: #fff;
+$wide: 992px;
+$phone-max: 991.98px;
 
 .poster-page {
+  --pp-field: #24356f;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+  background: var(--pp-field);
+  color: #fff;
+  font-family: 'Hind Vadodara', sans-serif;
+  transition: background-color 400ms ease;
 }
 
+// A slim white strip, so the logo's own colours read as they should.
 .pp-brand {
-  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding-inline: max(1rem, calc((100% - 1200px) / 2 + 2rem));
+  background: $paper;
+
+  a {
+    display: block;
+  }
 }
 
 .pp-logo {
   display: block;
   width: auto;
-  height: 32px;
+  height: 28px;
 
-  @media (min-width: 768px) {
-    height: 40px;
+  @media (min-width: $wide) {
+    height: 32px;
   }
+}
+
+main {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+// ---- Layout: one column on phones (title, poster, form); poster beside the form on wide screens.
+.pp-layout {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+
+  @media (min-width: $wide) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 0.85fr);
+    grid-template-areas:
+      'poster title'
+      'poster sheet';
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: 2rem;
+  }
+}
+
+.pp-title {
+  padding: 1rem 1rem 0.875rem;
+  text-align: center;
+
+  @media (min-width: $wide) {
+    grid-area: title;
+    padding: 0 0 1.25rem;
+    text-align: left;
+  }
+
+  h1 {
+    margin: 0 0 0.375rem;
+    font-family: 'Baloo Bhai 2', 'Hind Vadodara', sans-serif;
+    font-size: clamp(1.375rem, 1rem + 2vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+}
+
+.pp-info {
+  max-width: 60ch;
+  margin: 0 auto 0.25rem;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 1rem;
+  line-height: 1.45;
+
+  @media (max-width: $phone-max) {
+    // Two lines above the poster on phones; the rest is in the page description.
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @media (min-width: $wide) {
+    margin-inline: 0;
+  }
+}
+
+.pp-count {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9rem;
+}
+
+// ---- The poster
+.pp-poster-col {
+  padding-inline: 0.75rem;
+
+  @media (min-width: $wide) {
+    grid-area: poster;
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    padding: 0;
+  }
+}
+
+.pp-frame {
+  --pp-maxh: 78vh;
+  position: relative;
+  aspect-ratio: var(--pp-w) / var(--pp-h);
+  width: min(100%, calc(var(--pp-maxh) * var(--pp-w) / var(--pp-h)));
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  // The poster is the one object with depth on the page: it reads as a printed sheet.
+  box-shadow: 0 1.5rem 2.5rem -1.25rem rgba(0, 0, 0, 0.6);
+  background: rgba(255, 255, 255, 0.08);
+  transition: width 250ms ease;
+
+  @media (min-width: $wide) {
+    --pp-maxh: calc(100vh - 52px - 3rem);
+  }
+}
+
+.pp-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pp-thumb {
+  object-fit: contain;
+  opacity: 0.8;
+}
+
+.pp-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+// While the form is in use on a phone, a smaller poster stays at the top, so each change shows.
+@media (max-width: $phone-max) {
+  .pp-typing .pp-poster-col {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding-block: 0.5rem;
+    background: var(--pp-field);
+  }
+
+  .pp-typing .pp-frame {
+    --pp-maxh: 34vh;
+  }
+
+}
+
+// The one moment of motion: the finished poster settles into place.
+.pp-made .pp-frame {
+  animation: pp-settle 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes pp-settle {
+  from {
+    transform: scale(0.965);
+    filter: brightness(1.25);
+  }
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-made .pp-frame {
+    animation: none;
+  }
+
+  .pp-frame,
+  .poster-page {
+    transition: none;
+  }
+}
+
+// ---- The paper: the form, then the ready step
+.pp-sheet {
+  flex-grow: 1;
+  margin-top: 1.25rem;
+  padding: 1.5rem 1.25rem 2rem;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: $paper;
+  color: $ink;
+
+  @media (min-width: 576px) and (max-width: $phone-max) {
+    padding-inline: max(1.25rem, calc((100% - 34rem) / 2));
+  }
+
+  @media (min-width: $wide) {
+    grid-area: sheet;
+    align-self: start;
+    margin: 0;
+    padding: 2rem;
+    border-radius: 1rem;
+  }
+}
+
+.pp-hint {
+  margin: 0 0 1.25rem;
+  color: $ink-soft;
+  font-size: 1rem;
+}
+
+.pp-field + .pp-field {
+  margin-top: 1.25rem;
+}
+
+.pp-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: $ink;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.pp-input {
+  min-height: 52px;
+  border: 1.5px solid $line;
+  border-radius: 0.75rem;
+  color: $ink;
+  font-size: 1.125rem;
+
+  &:focus {
+    border-color: $blue;
+    box-shadow: 0 0 0 0.25rem rgba(57, 99, 238, 0.25);
+  }
+}
+
+// The photo picker has the shape of the photo's frame on the poster.
+.pp-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 9rem;
+  max-width: 100%;
+  aspect-ratio: var(--slot-ratio, 1);
+  padding: 0;
+  overflow: hidden;
+  border: 2px dashed #8f98b3;
+  border-radius: 0.75rem;
+  background: #f1f3f9;
+  color: $blue;
+  font-size: 2rem;
+
+  &:hover {
+    border-color: $blue;
+  }
+
+  &:focus-visible {
+    outline: 3px solid $blue;
+    outline-offset: 3px;
+  }
+
+  &.pp-slot-round {
+    border-radius: 50%;
+  }
+
+  &:has(.pp-slot-img) {
+    border-style: solid;
+    border-color: $line;
+  }
+
+  &.is-invalid {
+    border-color: var(--bs-form-invalid-border-color);
+    color: var(--bs-form-invalid-color);
+  }
+}
+
+.pp-slot-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pp-slot-action {
+  display: block;
+  margin-top: 0.375rem;
+  color: $blue;
+  font-weight: 600;
+}
+
+.pp-consent {
+  padding-left: 2rem;
+  font-size: 0.95rem;
+
+  .form-check-input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.15rem;
+    margin-left: -2rem;
+  }
+
+  .pp-en {
+    margin-top: 0.25rem;
+    color: $ink-soft;
+    opacity: 1;
+  }
+}
+
+.pp-small {
+  margin: 0.5rem 0 0;
+  color: $ink-soft;
+  font-size: 0.875rem;
+}
+
+.pp-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+
+  a {
+    display: inline-block;
+    padding-block: 0.5rem;
+    font-weight: 600;
+  }
+}
+
+// ---- Footer: continues the paper on phones; sits on the poster colour on wide screens.
+.pp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.25rem;
+  padding: 0.5rem 1rem 1.5rem;
+  background: $paper;
+  color: $ink-soft;
+  font-size: 0.9rem;
+
+  a {
+    display: inline-block;
+    padding-block: 0.5rem;
+    font-weight: 600;
+  }
+
+  span {
+    padding-block: 0.5rem;
+  }
+
+  @media (min-width: $wide) {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.8);
+
+    a {
+      color: #fff;
+    }
+  }
+}
+
+// ---- Not found, unpublished, in-app browser
+.pp-message {
+  color: #fff;
 }
 
 .pp-message-img {
   max-width: 100%;
   height: auto;
-}
-
-// The poster column: its background takes a colour from the poster (see onImgLoad).
-.poster-container {
-  @media (min-width: 768px) {
-    min-height: calc(100vh - 56px);
-  }
-}
-
-.pp-heading .pp-info {
-  // Two lines at most above the poster on phones; the full text is in the page's description.
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.pp-count {
-  opacity: 0.85;
-}
-
-// The poster fills the width on phones, and the height of the column on larger screens.
-.pp-stage {
-  --pp-pad: 0.75rem;
-  // --pp-ratio (height / width) comes from the poster; portrait A4-ish when unknown.
-  height: min(80vh, calc((100vw - 2 * var(--pp-pad)) * var(--pp-ratio, 1.42) + 2 * var(--pp-pad)));
-  min-height: 300px;
-
-  @media (min-width: 768px) {
-    --pp-pad: 1.5rem;
-    height: auto;
-    flex-grow: 1;
-  }
-}
-
-.poster-wrapper {
-  padding: var(--pp-pad);
-}
-
-.pp-poster {
-  max-width: 100%;
-  max-height: 100%;
-  height: auto;
-}
-
-// Thumb-sized controls (44px is the usual minimum for a finger).
-.pp-btn,
-.pp-photo-btn,
-.pp-jump {
-  min-height: 44px;
-}
-
-.pp-link {
-  min-height: 44px;
-  padding-inline: 1rem;
-}
-
-.pp-main {
-  min-height: 56px;
-  font-weight: 600;
-
-  .small {
-    font-weight: 400;
-    opacity: 0.9;
-  }
-}
-
-.pp-jump {
-  border-radius: 2rem;
-  padding-inline: 1.5rem;
-}
-
-.pp-card {
-  max-width: 36rem;
-  width: 100%;
-  align-self: center;
-}
-
-.pp-form,
-.pp-ready {
-  max-width: 30rem;
-  margin-inline: auto;
-}
-
-.pp-field + .pp-field {
-  margin-top: 1rem;
-}
-
-.pp-check {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: 0.15rem;
-}
-
-.form-check:has(.pp-check) {
-  padding-left: 2rem;
-
-  .pp-check {
-    margin-left: -2rem;
-  }
-}
-
-.pp-photo-thumb {
-  object-fit: cover;
-  border: 1px solid var(--bs-border-color);
-}
-
-.pp-photo.is-invalid .pp-photo-btn {
-  border-color: var(--bs-form-invalid-border-color);
-  color: var(--bs-form-invalid-color);
-}
-
-.pp-footer {
-  color: var(--bs-secondary-color);
-  background: var(--bs-tertiary-bg);
-
-  a {
-    display: inline-block;
-    padding: 0.5rem 0.25rem;
-    font-weight: 600;
-  }
-}
-
-// Fade and rise in as each part appears (this replaced @angular/animations).
-.pp-fade {
-  animation: pp-fade 200ms ease-out both;
-}
-
-.pp-form > .pp-field {
-  animation-delay: calc(min(var(--i, 0), 8) * 50ms);
-}
-
-@keyframes pp-fade {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pp-fade {
-    animation: none;
-  }
 }

@@ -1,0 +1,90 @@
+// Poster page buttons, shared by the page and its ready step.
+// PostNew blue for the one main action; WhatsApp green only for sending on WhatsApp.
+$pp-blue: #3963ee;
+$pp-blue-dark: #2d4fd6;
+$pp-green: #13773a;
+$pp-ink: #1e2333;
+$pp-line: #c5cad8;
+
+%pp-btn {
+  display: block;
+  border-radius: 0.75rem;
+  font-family: 'Baloo Bhai 2', 'Hind Vadodara', sans-serif;
+  line-height: 1.2;
+  text-align: center;
+
+  &:focus-visible {
+    outline: 3px solid $pp-ink;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+}
+
+.pp-btn-main,
+.pp-btn-send {
+  @extend %pp-btn;
+  min-height: 56px;
+  padding: 0.6rem 1rem;
+  border: 0;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.pp-btn-main {
+  background: $pp-blue;
+
+  &:hover,
+  &:active {
+    background: $pp-blue-dark;
+    color: #fff;
+  }
+}
+
+.pp-btn-send {
+  background: $pp-green;
+
+  &:hover,
+  &:active {
+    background: #0f6230;
+    color: #fff;
+  }
+}
+
+.pp-btn-line {
+  @extend %pp-btn;
+  min-height: 48px;
+  border: 1.5px solid $pp-line;
+  background: #fff;
+  color: $pp-ink;
+  font-size: 1.1rem;
+  font-weight: 600;
+
+  &:hover,
+  &:active {
+    border-color: $pp-ink;
+    color: $pp-ink;
+  }
+}
+
+.pp-btn-quiet {
+  @extend %pp-btn;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  border: 0;
+  background: none;
+  color: #4a5068;
+  font-family: inherit;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+// The short English line under a Gujarati label.
+.pp-en {
+  display: block;
+  font-family: 'Hind Vadodara', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.85;
+}

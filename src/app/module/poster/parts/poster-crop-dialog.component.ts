@@ -13,29 +13,28 @@ declare const Cropper: any;
   selector: 'app-poster-crop-dialog',
   standalone: true,
   template: `
-    <div #dlg class="modal fade" id="imageCropper" tabindex="-1" aria-labelledby="imageCropperLabel" aria-hidden="true">
+    <div #dlg lang="gu" class="modal fade" id="imageCropper" tabindex="-1" aria-labelledby="imageCropperLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
-            <h2 class="modal-title h5" id="imageCropperLabel">Crop photo</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h2 class="modal-title h5" id="imageCropperLabel">ફોટો ગોઠવો</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="બંધ કરો"></button>
           </div>
           <div class="modal-body">
-            <p class="text-muted mb-3">Drag the photo to choose which part shows on the poster. /
-              <span lang="gu">ફોટો ખસેડીને પોસ્ટરમાં દેખાતો ભાગ પસંદ કરો.</span></p>
-            <img #img id="imageToCropped" alt="The photo to crop" class="w-100">
+            <p class="text-muted mb-3">ફોટો ખસેડીને પોસ્ટરમાં દેખાતો ભાગ પસંદ કરો.</p>
+            <img #img id="imageToCropped" alt="ગોઠવવાનો ફોટો" class="w-100">
           </div>
           <div class="modal-footer">
-            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button>
+            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">રદ કરો</button>
             <button class="btn btn-success" type="button" (click)="use()">
-              <i class="fa fa-check me-1" aria-hidden="true"></i> Use this photo
+              <i class="fa fa-check me-1" aria-hidden="true"></i> આ ફોટો વાપરો
             </button>
           </div>
         </div>
       </div>
     </div>
   `,
-  styles: [`.modal-footer .btn { min-height: 44px; }`],
+  styles: [`.modal-footer .btn { min-height: 44px; border-radius: 0.75rem; } .btn-success { background: #13773a; border-color: #13773a; }`],
 })
 export class PosterCropDialogComponent implements AfterViewInit, OnDestroy {
   @ViewChild('dlg') private dlg!: ElementRef<HTMLElement>;
