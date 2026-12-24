@@ -10,6 +10,7 @@ const routes: Routes = [
       title: 'PostNew વિશે',
       description: 'તહેવાર, અભિનંદન, જન્મદિવસ, શ્રદ્ધાંજલી અને કાર્યક્રમનાં ગુજરાતી પોસ્ટર તમારા નામ અને ફોટા સાથે બનાવો.',
       robots: 'index, follow',
+      canonical: 'https://www.postnew.in/about-us',
     }
   }
 ];
