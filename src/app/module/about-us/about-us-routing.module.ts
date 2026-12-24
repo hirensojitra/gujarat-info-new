@@ -7,8 +7,9 @@ const routes: Routes = [
     path: '',
     component: AboutUsComponent,
     data: {
-      title: 'PostNew વિશે',
-      description: 'તહેવાર, અભિનંદન, જન્મદિવસ, શ્રદ્ધાંજલી અને કાર્યક્રમનાં ગુજરાતી પોસ્ટર તમારા નામ અને ફોટા સાથે બનાવો.',
+      title: 'PostNew વિશે: તમારા નામ અને ફોટા સાથે ગુજરાતી પોસ્ટર',
+      description: 'PostNew પર પોસ્ટર પસંદ કરો, ફોટો અને નામ ઉમેરો અને ડાઉનલોડ કરો. પાર્ટી, સંસ્થા અને વ્યવસાય પોતાના કાર્યક્રમનું પોસ્ટર પણ મુકાવી શકે છે.',
+      image: 'https://www.postnew.in/assets/images/jpg/share-about-1.jpg',
       robots: 'index, follow',
       canonical: 'https://www.postnew.in/about-us',
     }

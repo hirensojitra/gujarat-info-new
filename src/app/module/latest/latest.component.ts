@@ -18,6 +18,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
 import { Observable, Subject, Subscription, catchError, debounceTime, forkJoin, map, of, timeout } from 'rxjs';
 
+import { categoryLabel } from 'src/app/common/helpers/poster-category.helper';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { MinimalPost } from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
@@ -29,18 +30,6 @@ const TALLEST = 1.4;
 /** Where the list is kept for when the visitor comes back to it. */
 const KEEP_KEY = 'latest-posters';
 const KEEP_FOR_MS = 30 * 60 * 1000;
-
-/** Filter buttons in Gujarati, by category name. A category not listed here shows its own name. */
-const CATEGORY_LABELS: Record<string, string> = {
-  festival: 'તહેવાર',
-  events: 'કાર્યક્રમ',
-  campaign: 'પ્રચાર',
-  congratulations: 'અભિનંદન',
-  birthday: 'જન્મદિવસ',
-  shradhanjali: 'શ્રદ્ધાંજલી',
-  business: 'વ્યવસાય',
-  advertisements: 'જાહેરાત',
-};
 
 /** Old links may carry these. They no longer apply, so new addresses drop them. */
 const OLD_PARAMS: Params = { page: null, limit: null, order: null };
@@ -229,7 +218,7 @@ export class LatestComponent implements OnInit, OnDestroy {
   /** The filter buttons, or none if they can't be loaded: the page works without them. */
   private loadCategories(): Observable<Category[]> {
     return this.posts.getPosterCategories().pipe(
-      map((list) => list.map((c) => ({ id: c.id, label: CATEGORY_LABELS[c.name.trim().toLowerCase()] ?? c.name.trim() }))),
+      map((list) => list.map((c) => ({ id: c.id, label: categoryLabel(c.name) }))),
       catchError(() => of([]))
     );
   }

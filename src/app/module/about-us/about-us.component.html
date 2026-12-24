@@ -31,6 +31,28 @@
             </ol>
         </section>
 
+        @if (shown(); as data) {
+            <section class="ab-popular" aria-labelledby="popular">
+                <h2 id="popular">પ્રસંગ પ્રમાણે સૌથી વધુ ડાઉનલોડ થયેલાં પોસ્ટર</h2>
+                <ul class="ab-posters">
+                    @for (poster of data.posters; track poster.id) {
+                        <li>
+                            <a [routerLink]="['/poster', poster.id]" [attr.aria-label]="poster.title">
+                                <img [src]="preview + poster.id + '?w=480'" alt="" loading="lazy" decoding="async"
+                                    [attr.width]="poster.w" [attr.height]="poster.h">
+                                <span><b>{{ poster.occasion }}</b> {{ poster.downloads }} ડાઉનલોડ</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+                <nav class="ab-chips" aria-label="પ્રસંગ પ્રમાણે પોસ્ટર">
+                    @for (c of data.categories; track c.id) {
+                        <a routerLink="/latest" [queryParams]="{ category: c.id }">{{ c.label }}</a>
+                    }
+                </nav>
+            </section>
+        }
+
         <div class="ab-order">
             <section aria-labelledby="order">
                 <h2 id="order">તમારા કાર્યક્રમ માટે પોસ્ટર જોઈએ છે?</h2>

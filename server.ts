@@ -71,11 +71,11 @@ export function app(): express.Express {
     }
   });
 
-  // The poster list. The build also makes a fixed copy of this page, with the
-  // posters of that day; giving the engine the document's text instead of its
+  // The poster list and the About page. The build also makes a fixed copy of
+  // these pages, with the posters of that day; giving the engine the document's text instead of its
   // path makes it skip that copy and ask the API.
   const document = readFileSync(indexHtml, 'utf8');
-  const renderList = (url: string) =>
+  const renderLive = (url: string) =>
     commonEngine.render({
       bootstrap: AppServerModule,
       document,
@@ -83,7 +83,7 @@ export function app(): express.Express {
       publicPath: browserDistFolder,
       providers: [{ provide: APP_BASE_HREF, useValue: '' }],
     });
-  const listPage = keepPages(renderList, (html) => html.includes('latest-first-page'));
+  const keptPage = keepPages(renderLive, (html) => /latest-first-page|about-posters/.test(html));
   server.get(['/', '/latest'], (req, res, next) => {
     const { search, category, sortBy } = req.query;
     const wanted = new URLSearchParams();
@@ -93,7 +93,10 @@ export function app(): express.Express {
     if (searched) wanted.set('search', searched);
     const url = wanted.size ? `/latest?${wanted}` : '/latest';
     // Searches are all different, so only the other lists are kept.
-    (searched ? renderList(url) : listPage(url)).then((html) => res.send(html)).catch(next);
+    (searched ? renderLive(url) : keptPage(url)).then((html) => res.send(html)).catch(next);
+  });
+  server.get('/about-us', (req, res, next) => {
+    keptPage('/about-us').then((html) => res.send(html)).catch(next);
   });
 
   // All regular routes use the Angular engine
@@ -147,7 +150,7 @@ function keepPages(render: (url: string) => Promise<string>, complete: (html: st
     const kept = pages.get(url);
     const age = kept ? Date.now() - kept.at : Infinity;
     if (!kept || age > USABLE_MS) return make(url);
-    if (age > FRESH_MS) make(url).catch((err) => console.error('Poster list:', err));
+    if (age > FRESH_MS) make(url).catch((err) => console.error(`Page ${url}:`, err));
     return kept.html;
   };
 }
