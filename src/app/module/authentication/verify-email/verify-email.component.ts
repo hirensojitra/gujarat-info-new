@@ -8,7 +8,6 @@ import {
 import { ToastService } from 'src/app/common/services/toast.service';
 import { RegisterService } from 'src/app/common/services/register.service';
 import { CookieService } from 'ngx-cookie-service';
-import { LoginService } from 'src/app/common/services/login.service';
 import { AuthCookieService } from 'src/app/common/services/auth-cookie.service';
 import { Apollo } from 'apollo-angular';
 import { Subscription, catchError, interval, throwError } from 'rxjs';
@@ -42,7 +41,6 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     private router: Router,
     private toast: ToastService,
     private registerService: RegisterService,
-    private loginService: LoginService,
     private authCookie: AuthCookieService,
     private cookieService: CookieService,
     private authService: AuthenticationService
@@ -52,7 +50,6 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     this.subscriptions.add(
       this.authService.user$.subscribe((u) => {
         this.user = u;
-        console.log('user', this.user);
       })
     );
     this.verifyForm = this.fb.group({
@@ -142,7 +139,8 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
 
   onResend(): void {
     if (this.resendCooldown > 0) return;
-    const email = this.user.email;
+    // Right after sign-up there is no signed-in user yet: use the address just registered.
+    const email = this.user?.email || this.registerService.getEmail();
     if (!email) {
       this.toast.show('Session expired. Please login again.', {
         class: 'bg-danger',
@@ -189,31 +187,6 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     const secs = seconds % 60;
     return `${minutes}:${secs < 10 ? '0' + secs : secs}`;
   }
-  private autoLoginAfterVerification(): void {
-    const email = this.registerService.getEmail();
-    const pass = this.registerService.getPassKey();
-    if (!email || !pass) {
-      this.toast.show('Session expired. Please login again.', {
-        class: 'bg-danger',
-      });
-      this._navigateToLogin(this.router.url);
-      return;
-    }
-    this.loginService.login({ login_id: email, pass_key: pass }).subscribe({
-      next: (res) => {
-        this.authCookie.setToken(res.token);
-        this.toast.show('Logged in successfully!', { class: 'bg-success' });
-        this._navigateToHome();
-      },
-      error: () => {
-        this.toast.show('Login failed. Please try again.', {
-          class: 'bg-danger',
-        });
-        this._navigateToLogin(this.router.url);
-      },
-    });
-  }
-
   private clearSession(): void {
     this.stopTimer();
     this.cooldownSub?.unsubscribe();

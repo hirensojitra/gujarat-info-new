@@ -20,7 +20,6 @@ import { ApolloError } from '@apollo/client';
 @Injectable({ providedIn: 'root' })
 export class RegisterService {
   private email = '';
-  private passKey = '';
 
   constructor(private apollo: Apollo) {}
 
@@ -54,7 +53,6 @@ export class RegisterService {
   }
 
   verifyOtp(token: string, otp_code: string): Observable<AuthPayload> {
-    console.log('verifyOtp', token, otp_code);
     return this.apollo
       .mutate<{ verifyEmailOtp: AuthPayload }>({
         mutation: VERIFY_EMAIL_OTP,
@@ -131,18 +129,15 @@ export class RegisterService {
         catchError(this.extractError)
       );
   }
+  /** Keep only the email, for "Resend code" on the next page; never the password. */
   private setCredentials(input: RegisterInput) {
     this.email = input.email;
-    this.passKey = input.pass_key;
   }
 
   getEmail(): string {
     return this.email;
   }
 
-  getPassKey(): string {
-    return this.passKey;
-  }
   private extractError(err: ApolloError) {
     const gqlMsg = err.graphQLErrors?.[0]?.message;
     if (gqlMsg) {

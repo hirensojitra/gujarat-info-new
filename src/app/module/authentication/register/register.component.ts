@@ -26,8 +26,8 @@ export class RegisterComponent implements OnInit {
 
   ngOnInit(): void {
     this.registrationForm = this.fb.group({
-      email: ['hirensojitra007@gmail.com', [Validators.required, Validators.email]],
-      pass_key: ['S@jitra95', [Validators.required, passwordStrengthValidator]]
+      email: ['', [Validators.required, Validators.email]],
+      pass_key: ['', [Validators.required, passwordStrengthValidator]]
     });
   }
 
@@ -35,12 +35,11 @@ export class RegisterComponent implements OnInit {
     if (this.registrationForm.invalid) return;
     const input = this.registrationForm.value;
     this.loading = true;
-    console.log(input);
     this.registerService.register(input).subscribe({
       next: (res) => {
-        console.log(res)
         this.loading = false;
-        this.authCookie.setToken(res.token);
+        // Sign-up gives no session yet (token is empty until the email is verified).
+        if (res.token) this.authCookie.setToken(res.token);
         if (res.is_email_verified) {
           this.router.navigate(['/latest']);
         } else {
