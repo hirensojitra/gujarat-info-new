@@ -18,6 +18,7 @@ const routes: Routes = [{
       { path: 'forgot-password', loadChildren: () => import('./forgot-password/forgot-password.module').then(m => m.ForgotPasswordModule) },
       { path: 'reset-password', loadChildren: () => import('./reset-password/reset-password.module').then(m => m.ResetPasswordModule) },
       { path: 'verify-email', loadChildren: () => import('./verify-email/verify-email.module').then(m => m.VerifyEmailModule) },
+      { path: 'two-step', loadChildren: () => import('./two-step/two-step.module').then(m => m.TwoStepModule) },
     ]
   }];
 

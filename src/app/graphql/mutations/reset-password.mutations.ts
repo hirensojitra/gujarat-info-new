@@ -29,6 +29,8 @@ export const RESET_PASSWORD_BY_OTP = gql`
       new_pass_key: $new_pass_key
     ) {
       token
+      twoFactorRequired
+      twoFactorChallenge
       user {
         id
         firstname

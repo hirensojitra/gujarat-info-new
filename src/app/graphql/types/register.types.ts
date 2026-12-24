@@ -19,4 +19,8 @@ export interface GoogleAuthPayload {
   token: string;
   requiresPassword: Boolean;
   user: UserPublicInfo;
+  /** True when the authenticator-app code is needed next (no session yet). */
+  twoFactorRequired?: boolean | null;
+  /** Pass to completeTwoStepSignIn with the code; valid 5 minutes. */
+  twoFactorChallenge?: string | null;
 }

@@ -17,6 +17,37 @@ export function app(): express.Express {
   server.set('view engine', 'html');
   server.set('views', browserDistFolder);
 
+  // Security headers for every page and file.
+  // The content policy is report-only for now: the browser blocks nothing but
+  // reports what it would block to the API (/api/v1/csp-report), so the list
+  // below can be checked against real use before it is enforced.
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://connect.facebook.net",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https://api.postnew.in https://api.imgbb.com https://accounts.google.com https://graph.facebook.com https://www.facebook.com https://connect.facebook.net",
+    "frame-src https://accounts.google.com https://www.facebook.com https://web.facebook.com",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    'report-uri https://api.postnew.in/api/v1/csp-report',
+  ].join('; ');
+  server.use((req, res, next) => {
+    res.setHeader('Content-Security-Policy-Report-Only', csp);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.removeHeader('X-Powered-By');
+    next();
+  });
+  server.disable('x-powered-by');
+
   // Serve static files from /browser without appending a trailing slash
   server.get('*.*', express.static(browserDistFolder, {
     maxAge: '1y',

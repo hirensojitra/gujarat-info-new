@@ -6,6 +6,7 @@ import {
   RESEND_EMAIL_OTP,
 } from 'src/app/graphql/mutations/register.mutations';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { TwoStepService } from 'src/app/common/services/two-step.service';
 import { RegisterService } from 'src/app/common/services/register.service';
 import { CookieService } from 'ngx-cookie-service';
 import { AuthCookieService } from 'src/app/common/services/auth-cookie.service';
@@ -40,6 +41,7 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     private apollo: Apollo,
     private router: Router,
     private toast: ToastService,
+    private twoStep: TwoStepService,
     private registerService: RegisterService,
     private authCookie: AuthCookieService,
     private cookieService: CookieService,
@@ -121,8 +123,10 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
           return throwError(() => err);
         })
       )
-      .subscribe(({ token: authToken, user }) => {
+      .subscribe((res) => {
+        const { token: authToken, user } = res;
         this.loading = false;
+        if (this.twoStep.handOff(res)) return;
 
         // Save token + user into your AuthService
         this.authService.saveSession(authToken, user);

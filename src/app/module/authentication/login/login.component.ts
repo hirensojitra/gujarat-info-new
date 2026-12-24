@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
 import { LoginService } from 'src/app/common/services/login.service';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { TwoStepService } from 'src/app/common/services/two-step.service';
 import { RememberMeService } from 'src/app/common/services/remember-me.service';
 
 @Component({
@@ -24,6 +25,7 @@ export class LoginComponent implements OnInit {
     private router: Router,
     private route: ActivatedRoute,
     private toast: ToastService,
+    private twoStep: TwoStepService,
     private rememberMe: RememberMeService
   ) {}
 
@@ -48,7 +50,9 @@ export class LoginComponent implements OnInit {
     this.loginService.login(input).subscribe({
       next: (res) => {
         this.loading = false;
-        this.authService.saveSession(res.token, res.user, input.rememberMe); // Store both token and user, with rememberMe option
+        // Two-step sign-in on: the code comes next, on its own page.
+        if (this.twoStep.handOff(res, { rememberMe: input.rememberMe, returnUrl: this.returnUrl })) return;
+        this.authService.saveSession(res.token, res.user, input.rememberMe);
         this.toast.show('Login successful!', { class: 'bg-success' });
         if (res.user.email_verified) {
           this.router.navigateByUrl(this.returnUrl);

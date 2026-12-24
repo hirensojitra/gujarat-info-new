@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ResetPasswordService } from 'src/app/common/services/reset-password.service';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { TwoStepService } from 'src/app/common/services/two-step.service';
 import { AuthCookieService } from 'src/app/common/services/auth-cookie.service';
 import { CookieService } from 'ngx-cookie-service';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
@@ -31,6 +32,7 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private resetSvc: ResetPasswordService,
     private toast: ToastService,
+    private twoStep: TwoStepService,
     private authCookie: AuthCookieService,
     private cookieService: CookieService,
     private authService: AuthenticationService,
@@ -80,11 +82,16 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
     this.resetSvc.resetPasswordByOtp({ token, otp_code, new_pass_key })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ({ token: authToken, user }) => {
+        next: (res) => {
+          const { token: authToken, user } = res;
           this.loading = false;
           this.clearTimer();
           this.authCookie.removeOtpToken();
           this.cookieService.delete('otp_expires_at', '/');
+          if (this.twoStep.handOff(res)) {
+            this.toast.show('Password reset. Enter your two-step code to sign in.', { class: 'bg-success' });
+            return;
+          }
           this.authService.saveSession(authToken, user);
           this.toast.show('Password reset successful! You are now logged in.', { class: 'bg-success' });
           this.router.navigate(['/home']);

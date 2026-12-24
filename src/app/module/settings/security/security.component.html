@@ -130,6 +130,105 @@
   </section>
 
   <section class="acct-card acct-rows">
+    <h3 class="acct-h">Two-step sign-in</h3>
+    <div class="acct-item" *ngIf="twoStatus; else twoLoading">
+      <i class="fa fa-shield acct-item__icon" aria-hidden="true"></i>
+      <div class="acct-item__body">
+        <div class="acct-item__label">Authenticator app
+          <span class="acct-badge" [class.acct-badge--ok]="twoStatus.enabled">{{ twoStatus.enabled ? 'On' : 'Off' }}</span>
+        </div>
+        <div class="acct-muted" *ngIf="!twoStatus.enabled">
+          After your password, also enter a code from an app on your phone, such as Google Authenticator or Microsoft Authenticator.
+          Someone who learns your password still can't sign in.
+        </div>
+        <div class="acct-muted" *ngIf="twoStatus.enabled">
+          Signing in asks for a code from your app. {{ twoStatus.recoveryCodesLeft }} recovery code{{ twoStatus.recoveryCodesLeft === 1 ? '' : 's' }} left.
+        </div>
+        <div class="alert alert-warning py-2 mt-2 mb-0" *ngIf="twoStatus.requiredForYou && !twoStatus.enabled" role="alert">
+          Your account needs two-step sign-in to use the admin tools.
+        </div>
+        <div class="acct-muted" *ngIf="!twoStatus.available">Two-step sign-in isn't available yet. Please try again later.</div>
+
+        <!-- Setting up -->
+        <form *ngIf="twoMode === 'setup' && twoSetup" class="acct-inline-form" (ngSubmit)="submitTwoStep()" novalidate>
+          <p class="mb-2"><strong>1.</strong> In your authenticator app, add an account and scan this code.</p>
+          <img [src]="twoSetup.qrDataUrl" width="180" height="180" alt="QR code for your authenticator app" class="d-block mb-2 border rounded" />
+          <p class="acct-muted mb-2">Can't scan it? Enter this key instead: <code class="user-select-all">{{ twoSetup.secret }}</code></p>
+          <p class="mb-2"><strong>2.</strong> Enter the 6-digit code the app shows.</p>
+          <label class="form-label visually-hidden" for="two-setup-code">Code from the app</label>
+          <input id="two-setup-code" name="twoCode" class="form-control" [(ngModel)]="twoCode" inputmode="numeric"
+                 maxlength="6" autocomplete="one-time-code" placeholder="123456" />
+          <div class="acct-form-actions">
+            <button type="button" class="btn btn-light" (click)="cancelTwoStep()" [disabled]="twoBusy">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="!twoCodeReady || twoBusy">
+              {{ twoBusy ? 'Checking…' : 'Turn on' }}
+            </button>
+          </div>
+        </form>
+
+        <!-- New recovery codes / turning off -->
+        <form *ngIf="twoMode === 'codes' || twoMode === 'off'" class="acct-inline-form" (ngSubmit)="submitTwoStep()" novalidate>
+          <label class="form-label" for="two-code">
+            {{ twoMode === 'off' ? 'Enter a code from your app, or a recovery code, to turn it off' : 'Enter the current code from your app' }}
+          </label>
+          <input id="two-code" name="twoCode" class="form-control" [(ngModel)]="twoCode" autocomplete="one-time-code"
+                 [attr.inputmode]="twoMode === 'off' ? 'text' : 'numeric'" [attr.maxlength]="twoMode === 'off' ? 10 : 6" />
+          <div class="acct-form-actions">
+            <button type="button" class="btn btn-light" (click)="cancelTwoStep()" [disabled]="twoBusy">Cancel</button>
+            <button type="submit" [class]="twoMode === 'off' ? 'btn btn-danger' : 'btn btn-primary'" [disabled]="!twoCodeReady || twoBusy">
+              {{ twoBusy ? 'Checking…' : (twoMode === 'off' ? 'Turn off' : 'Make new codes') }}
+            </button>
+          </div>
+        </form>
+
+        <!-- Recovery codes, shown once -->
+        <div *ngIf="recoveryCodes" class="alert alert-info mt-2 mb-0" role="status">
+          <p class="mb-2"><strong>Save these recovery codes.</strong> If you lose your phone, each one signs you in once.
+            They won't be shown again.</p>
+          <ul class="list-unstyled font-monospace mb-2 d-grid" style="grid-template-columns: repeat(2, max-content); gap: .25rem 2rem;">
+            <li *ngFor="let c of recoveryCodes">{{ c }}</li>
+          </ul>
+          <button type="button" class="btn btn-outline-primary btn-sm me-2" (click)="copyRecoveryCodes()">Copy</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="recoveryCodes = null">I've saved them</button>
+        </div>
+      </div>
+      <ng-container *ngIf="!twoMode && !recoveryCodes && twoStatus.available">
+        <button *ngIf="!twoStatus.enabled" type="button" class="btn btn-outline-primary btn-sm" (click)="startTwoStep()" [disabled]="twoBusy">
+          Turn on
+        </button>
+        <div *ngIf="twoStatus.enabled" class="d-flex flex-column gap-1">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="openTwoMode('codes')">New recovery codes</button>
+          <button *ngIf="!twoStatus.requiredForYou" type="button" class="btn btn-outline-danger btn-sm" (click)="openTwoMode('off')">Turn off</button>
+        </div>
+      </ng-container>
+    </div>
+    <ng-template #twoLoading><div class="acct-item acct-muted">Loading…</div></ng-template>
+  </section>
+
+  <section class="acct-card acct-rows">
+    <h3 class="acct-h d-flex justify-content-between align-items-center">
+      <span>{{ signInsAll ? 'Recent sign-ins, all accounts' : 'Recent sign-ins' }}</span>
+      <button *ngIf="isOwner" type="button" class="btn btn-link btn-sm p-0" (click)="toggleAllSignIns()">
+        {{ signInsAll ? 'Only mine' : 'All accounts' }}
+      </button>
+    </h3>
+    <div *ngIf="signInsError" class="acct-item acct-muted" role="alert">{{ signInsError }}</div>
+    <div *ngIf="!signInsError && !signIns.length" class="acct-item acct-muted">No sign-ins recorded yet.</div>
+    <div class="acct-item" *ngFor="let e of signIns">
+      <i class="fa acct-item__icon" [class.fa-check-circle]="describeSignIn(e).ok" [class.fa-exclamation-triangle]="!describeSignIn(e).ok"
+         [class.text-danger]="!describeSignIn(e).ok" aria-hidden="true"></i>
+      <div class="acct-item__body">
+        <div class="acct-item__label">{{ describeSignIn(e).what }}</div>
+        <div class="acct-muted">
+          {{ e.at | date: 'd MMM y, h:mm a' }} · {{ e.device || 'Unknown device' }}<ng-container *ngIf="e.ip"> · {{ e.ip }}</ng-container>
+          <ng-container *ngIf="signInsAll"> · {{ e.email || e.login_id || 'unknown account' }}</ng-container>
+        </div>
+      </div>
+    </div>
+    <div class="acct-item acct-muted">Not you? Change your password and sign out other devices below.</div>
+  </section>
+
+  <section class="acct-card acct-rows">
     <h3 class="acct-h">Devices</h3>
     <div class="acct-item">
       <i class="fa fa-laptop acct-item__icon" aria-hidden="true"></i>

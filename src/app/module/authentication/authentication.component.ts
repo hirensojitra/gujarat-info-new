@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { TwoStepService } from 'src/app/common/services/two-step.service';
 import { RegisterService } from 'src/app/common/services/register.service';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
 import { CookieService } from 'ngx-cookie-service';
@@ -28,6 +29,7 @@ export class AuthenticationComponent {
     private registerService: RegisterService,
     private authService: AuthenticationService,
     private toast: ToastService,
+    private twoStep: TwoStepService,
     private cookie: CookieService,
     private rememberMe: RememberMeService
   ) {}
@@ -53,6 +55,7 @@ export class AuthenticationComponent {
         .subscribe((result) => {
           this.isLoading = false;
           if (!result) return;
+          if (this.twoStep.handOff(result, { rememberMe })) return;
           // The session is in the server's cookie; the answer carries the user.
           if (result.user) {
             const common = {

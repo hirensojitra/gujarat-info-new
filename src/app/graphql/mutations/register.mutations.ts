@@ -18,6 +18,8 @@ export const VERIFY_EMAIL_OTP = gql`
   mutation VerifyEmailOtp($token: String!, $otp_code: String!) {
     verifyEmailOtp(token: $token, otp_code: $otp_code) {
       token
+      twoFactorRequired
+      twoFactorChallenge
       user {
         id
         firstname
@@ -51,6 +53,8 @@ export const GOOGLE_AUTH = gql`
     googleAuth(idToken: $idToken, rememberMe: $rememberMe) {
       token
       requiresPassword
+      twoFactorRequired
+      twoFactorChallenge
       user {
         id
         firstname

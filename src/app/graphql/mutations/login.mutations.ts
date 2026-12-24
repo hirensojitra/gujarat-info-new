@@ -6,6 +6,8 @@ export const LOGIN_USER = gql`
   mutation LoginUser($input: LoginInput!) {
     login(input: $input) {
       token
+      twoFactorRequired
+      twoFactorChallenge
       user {
         id
         firstname
