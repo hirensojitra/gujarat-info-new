@@ -13,6 +13,8 @@ declare const bootstrap: any;
   styleUrls: ['./city.component.scss'],
 })
 export class CityComponent implements OnInit, AfterViewInit, OnDestroy {
+  /** True while the lists load; the page shows a loading layer instead of an empty table. */
+  loading = true;
   cityData = {
     getCityStats: {
       activeCities: 0,
@@ -156,13 +158,18 @@ export class CityComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   loadCityData() {
+    this.loading = true;
+    let pending = 2;
+    const done = () => {
+      if (--pending === 0) this.loading = false;
+    };
     this.cityService.getCities(
       this.activeCityPagination.page,
       this.activeCityPagination.limit,
       this.activeCityPagination.sortBy,
       this.activeCityPagination.sortOrder,
       this.activeCityPagination.search
-    ).subscribe(res => this.cities = res);
+    ).subscribe({ next: (res) => { this.cities = res; done(); }, error: done });
 
     this.cityService.getDeletedCities(
       this.deletedCityPagination.page,
@@ -170,7 +177,7 @@ export class CityComponent implements OnInit, AfterViewInit, OnDestroy {
       this.deletedCityPagination.sortBy,
       this.deletedCityPagination.sortOrder,
       this.deletedCityPagination.search
-    ).subscribe(res => this.deletedCities = res);
+    ).subscribe({ next: (res) => { this.deletedCities = res; done(); }, error: done });
   }
 
   initForm() {

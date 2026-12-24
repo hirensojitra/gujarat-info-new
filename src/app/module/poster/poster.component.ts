@@ -1611,14 +1611,22 @@ export class PosterComponent implements OnInit {
     // Create a new XMLSerializer object to serialize the SVG element
     const serializer = new XMLSerializer();
 
-    const fontFamilies = this.getFontStylesFromSVG(svgElement);
-    await this.loadFonts(fontFamilies);
-    const svgString = serializer.serializeToString(svgElement);
-    // iOS fix: btoa() on large SVG strings can fail due to memory limits.
-    // Use Blob + createObjectURL instead. Revoke after load to free memory.
-    const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    const svgObjectUrl = URL.createObjectURL(svgBlob);
-    image.src = svgObjectUrl;
+    let svgObjectUrl = '';
+    try {
+      const fontFamilies = this.getFontStylesFromSVG(svgElement);
+      await this.loadFonts(fontFamilies);
+      const svgString = serializer.serializeToString(svgElement);
+      // iOS fix: btoa() on large SVG strings can fail due to memory limits.
+      // Use Blob + createObjectURL instead. Revoke after load to free memory.
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      svgObjectUrl = URL.createObjectURL(svgBlob);
+      image.src = svgObjectUrl;
+    } catch (error) {
+      // Without this the loader would stay on and block the page.
+      this.loaderService.hide();
+      console.error('Could not prepare the poster image (capturePhoto)', error);
+      return;
+    }
     image.onload = async () => {
       URL.revokeObjectURL(svgObjectUrl); // free memory after load
       context?.drawImage(image, 0, 0);
@@ -1683,12 +1691,23 @@ export class PosterComponent implements OnInit {
     // Create a new XMLSerializer object to serialize the SVG element
     const serializer = new XMLSerializer();
 
-    const fontFamilies = this.getFontStylesFromSVG(svgElement);
-    await this.loadFonts(fontFamilies);
-    const svgString = serializer.serializeToString(svgElement);
-    image.src =
-      'data:image/svg+xml;base64,' +
-      btoa(unescape(encodeURIComponent(svgString)));
+    try {
+      const fontFamilies = this.getFontStylesFromSVG(svgElement);
+      await this.loadFonts(fontFamilies);
+      const svgString = serializer.serializeToString(svgElement);
+      image.src =
+        'data:image/svg+xml;base64,' +
+        btoa(unescape(encodeURIComponent(svgString)));
+    } catch (error) {
+      // Without this the loader would stay on and block the page.
+      this.loaderService.hide();
+      console.error('Could not prepare the poster image (facebookPhoto)', error);
+      return;
+    }
+    image.onerror = () => {
+      this.loaderService.hide();
+      console.error('Failed to load SVG image (facebookPhoto)');
+    };
     image.onload = async () => {
       context?.drawImage(image, 0, 0);
       const dataURL = canvas.toDataURL('image/png');
@@ -1862,13 +1881,24 @@ export class PosterComponent implements OnInit {
 
     // Serialize the SVG into a string and load it as an image
     const serializer = new XMLSerializer();
-    const fontFamilies = this.getFontStylesFromSVG(svgElement);
-    await this.loadFonts(fontFamilies);
-    const svgString = serializer.serializeToString(svgElement);
-    image.src =
-      'data:image/svg+xml;base64,' +
-      btoa(unescape(encodeURIComponent(svgString)));
+    try {
+      const fontFamilies = this.getFontStylesFromSVG(svgElement);
+      await this.loadFonts(fontFamilies);
+      const svgString = serializer.serializeToString(svgElement);
+      image.src =
+        'data:image/svg+xml;base64,' +
+        btoa(unescape(encodeURIComponent(svgString)));
 
+    } catch (error) {
+      // Without this the loader would stay on and block the page.
+      this.loaderService.hide();
+      console.error('Could not prepare the poster image (shareOnFacebook)', error);
+      return;
+    }
+    image.onerror = () => {
+      this.loaderService.hide();
+      console.error('Failed to load SVG image (shareOnFacebook)');
+    };
     image.onload = async () => {
       // Draw the SVG image onto the canvas and get the data URL of the PNG image
       context?.drawImage(image, 0, 0);

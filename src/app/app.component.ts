@@ -15,13 +15,6 @@ import {
   NavigationStart,
   Router,
 } from '@angular/router';
-import {
-  animate,
-  state,
-  style,
-  transition,
-  trigger,
-} from '@angular/animations';
 import { SessionService } from './common/services/session.service';
 import { AuthenticationService } from './common/services/authentication.service';
 import { Subject } from 'rxjs';
@@ -33,14 +26,6 @@ const SESSION_TIMEOUT_MINUTES = 15; // 15 minutes
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
-  animations: [
-    trigger('fadeInOut', [
-      state('true', style({ opacity: 1, height: '100%' })),
-      state('false', style({ opacity: 0, height: 0 })),
-      transition('false => true', animate('0ms ease-in')),
-      transition('true => false', animate('100ms ease-in-out')),
-    ]),
-  ],
 })
 export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -78,7 +63,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         const isFileManagerSubRoute = url.startsWith('/file-manager/folders/') || url.startsWith('/file-manager/details/');
 
         if (!isFileManagerSubRoute) {
-          this.loaderService.show(0);
+          this.loaderService.startNavigation();
         }
       } else if (
         event instanceof NavigationEnd ||
@@ -86,17 +71,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         // e.g. "Leave without saving?" answered with Cancel, or a guard redirect
         event instanceof NavigationCancel
       ) {
-        let url: string | undefined;
-        if (event instanceof NavigationEnd) {
-          url = event.urlAfterRedirects;
-        } else if (event instanceof NavigationError || event instanceof NavigationCancel) {
-          url = (event as any).url;
-        }
-        const isFileManagerSubRoute = url?.startsWith('/file-manager/folders/') || url?.startsWith('/file-manager/details/');
-
-        if (!isFileManagerSubRoute) {
-          this.loaderService.hide();
-        }
+        // Always end it: a page change that redirects into a file-manager page
+        // must not leave the loader on.
+        this.loaderService.endNavigation();
       }
       this.cdr.detectChanges();
     });

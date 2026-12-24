@@ -15,6 +15,8 @@ let seq = 1;
   styleUrls: ['./district.component.scss'],
 })
 export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
+  /** True while the lists load; the page shows a loading layer instead of an empty table. */
+  loading = true;
   // state properties
   districtData = {
     getDistrictStats: {
@@ -203,6 +205,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
 
   loadDistrictData() {
     console.log('loadDistrictData', seq++);
+    this.loading = true;
     this.districtService
       .getDistrictStatsAndData(
         this.activeDistrictPagination,
@@ -210,6 +213,7 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
       )
       .subscribe({
         next: (data) => {
+          this.loading = false;
           this.districtData = data.data;
           this.districts = this.districtData.getDistricts;
           this.deletedDistricts = this.districtData.getDeletedDistricts;
@@ -218,7 +222,10 @@ export class DistrictComponent implements OnInit, AfterViewInit, OnDestroy {
           this.totalDeletedDistricts =
             this.districtData.getDistrictStats.deletedDistrictLength;
         },
-        error: (error) => console.error('Error fetching district data:', error),
+        error: (error) => {
+          this.loading = false;
+          console.error('Error fetching district data:', error);
+        },
       });
   }
 

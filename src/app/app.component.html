@@ -3,6 +3,4 @@
 <div class="toast-container">
     <app-toast></app-toast>
 </div>
-<div class="loader-container" [ngClass]="{ 'show': loaderService.showLoader$ | async}">
-    <app-loader [@fadeInOut]="loaderService.showLoader$ | async">{{loaderService.getTitle()}}</app-loader>
-</div>
+<app-loader></app-loader>

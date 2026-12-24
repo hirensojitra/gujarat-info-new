@@ -13,6 +13,8 @@ let seq = 1;
   styleUrls: ['./post-category.component.scss'],
 })
 export class PostCategoryComponent implements OnInit, AfterViewInit {
+  /** True while the lists load; the page shows a loading layer instead of an empty table. */
+  loading = true;
   // state properties
   postCategoryData = {
     getPostCategoryStats: {
@@ -92,6 +94,7 @@ export class PostCategoryComponent implements OnInit, AfterViewInit {
 
   loadPostCategoryData() {
     console.log('loadPostCategoryData', seq++);
+    this.loading = true;
     this.postCategoryService
       .getPostCategoryStatsAndData(
         this.activePostCategoryPagination,
@@ -99,6 +102,7 @@ export class PostCategoryComponent implements OnInit, AfterViewInit {
       )
       .subscribe({
         next: (data) => {
+          this.loading = false;
           this.postCategoryData = data.data;
           this.postCategories = this.postCategoryData.getPostCategories;
           this.deletedPostCategories =
@@ -112,8 +116,10 @@ export class PostCategoryComponent implements OnInit, AfterViewInit {
           this.updateSelectedActivePostCategories();
           this.updateSelectedDeletedPostCategories();
         },
-        error: (error) =>
-          console.error('Error fetching postCategory data:', error),
+        error: (error) => {
+          this.loading = false;
+          console.error('Error fetching postCategory data:', error);
+        },
       });
   }
 

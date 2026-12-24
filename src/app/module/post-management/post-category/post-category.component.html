@@ -141,6 +141,10 @@
       </div>
     </div>
   </div>
+  <div *ngIf="loading" class="text-center py-3 position-absolute h-100 w-100 start-0 top-0 bg-dark bg-opacity-25" role="status">
+    <div class="spinner-border text-success" aria-hidden="true"></div>
+    <span class="visually-hidden">Loading…</span>
+  </div>
 </div>
 <div class="modal fade" id="postCategoryModal" tabindex="-1" aria-labelledby="postCategoryModalLabel">
   <div class="modal-dialog modal-dialog-scrollable p-0 my-0 modal-dialog-centered position-relative h-100">

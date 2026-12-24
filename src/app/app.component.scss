@@ -2,12 +2,3 @@
     z-index: 99999;
 }
 
-.loader-container {
-    z-index: 9999;
-    position: relative;
-    pointer-events: none;
-
-    &.show {
-        pointer-events: all;
-    }
-}

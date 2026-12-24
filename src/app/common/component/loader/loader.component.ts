@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
-import { Title } from '@angular/platform-browser';
-import { animate, state, style, transition, trigger } from '@angular/animations';
+import { animate, style, transition, trigger } from '@angular/animations';
 import { LoaderService } from '../../services/loader';
 
 @Component({
@@ -8,21 +7,12 @@ import { LoaderService } from '../../services/loader';
   templateUrl: './loader.component.html',
   styleUrls: ['./loader.component.scss'],
   animations: [
-    trigger('fadeInOut', [
-      state('true', style({ opacity: 1, height: '100%' })),
-      state('false', style({ opacity: 0, height: 0 })),
-      transition('false => true', animate('0ms ease-in')),
-      transition('true => false', animate('100ms ease-in-out'))
+    trigger('fade', [
+      transition(':enter', [style({ opacity: 0 }), animate('120ms ease-out', style({ opacity: 1 }))]),
+      transition(':leave', [animate('150ms ease-in', style({ opacity: 0 }))]),
     ]),
-  ]
+  ],
 })
 export class LoaderComponent {
-  title: string;
-  constructor(public loaderService: LoaderService, private titleService: Title) {
-    this.title = this.loaderService.getTitle();
-    this.setTitle(this.title);
-  }
-  private setTitle(newTitle: string) {
-    this.titleService.setTitle(newTitle);
-  }
+  constructor(public loaderService: LoaderService) {}
 }
