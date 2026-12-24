@@ -55,7 +55,7 @@ import { isPlatformBrowser } from '@angular/common';
     }
     .pp-ready-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem; }
     .pp-ready-links .btn { min-height: 44px; padding-inline: 0; color: #1e2333; text-decoration: underline; text-underline-offset: 3px; }
-    .pp-follow { margin: 0.5rem 0 0; padding-top: 1rem; border-top: 1px solid #e3e6ee; color: #4a5068; font-size: 0.95rem; }
+    .pp-follow { margin: 0.5rem 0 0; padding-top: 1rem; border-top: 1px solid #e3e6ee; color: #4a5068; font-size: 1rem; }
     .pp-follow a { font-weight: 600; color: #2d4fd6; }
   `],
 })

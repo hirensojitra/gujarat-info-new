@@ -74,7 +74,7 @@ $pp-line: #c5cad8;
   border: 1.5px solid $pp-line;
   background: #fff;
   color: $pp-ink;
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   font-weight: 600;
 
   &:hover,
@@ -92,7 +92,7 @@ $pp-line: #c5cad8;
   background: none;
   color: #4a5068;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -101,7 +101,7 @@ $pp-line: #c5cad8;
 .pp-en {
   display: block;
   font-family: 'Hind Vadodara', sans-serif;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 400;
   opacity: 0.85;
 }

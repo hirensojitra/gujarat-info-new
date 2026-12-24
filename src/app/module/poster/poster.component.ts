@@ -88,7 +88,7 @@ interface data {
 @Component({
   selector: 'app-poster',
   templateUrl: './poster.component.html',
-  styleUrls: ['./poster.component.scss', './parts/poster-buttons.scss', './parts/poster-spots.scss'],
+  styleUrls: ['./poster.component.scss', './parts/poster-buttons.scss', './parts/poster-spots.scss', './parts/poster-message.scss'],
 })
 export class PosterComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
@@ -98,6 +98,22 @@ export class PosterComponent implements OnInit, OnDestroy {
   private pristine: string | null = null;
   isNotFound = false;
   isUnpublished = false;
+  /** The poster couldn't be fetched (offline or a server error), which is not "not found". */
+  loadFailed = false;
+  /** The poster's own artwork didn't load: a poster made now would come out without it. */
+  artFailed = false;
+  /** ...because it is gone from the server: trying again won't help. */
+  artGone = false;
+  /** Still loading after a while: offer to try again. */
+  slow = false;
+  get problem(): 'missing' | 'unpublished' | 'failed' | null {
+    if (this.loadFailed) return 'failed';
+    if (this.isNotFound || this.isDeleted) return 'missing';
+    return this.isUnpublished ? 'unpublished' : null;
+  }
+  retry(): void {
+    window.location.reload();
+  }
   postDetailsDefault: PostDetails | undefined;
   postDetails: PostDetails | undefined;
   imgParam: string;
@@ -230,9 +246,9 @@ export class PosterComponent implements OnInit, OnDestroy {
       if (id) {
         // fetch the real post from your service
         try {
-           this.postDetailsDefault = await firstValueFrom(this.electionPostService.getPostById(id));
+           this.postDetailsDefault = await firstValueFrom(this.electionPostService.getPostById(id, true));
         } catch (e) {
-           this.postDetailsDefault = await firstValueFrom(this.PS.getPostById(id));
+           this.postDetailsDefault = await firstValueFrom(this.PS.getPostById(id, true));
         }
         if (this.postDetailsDefault) {
           normalizePostTextData(this.postDetailsDefault);
@@ -253,6 +269,8 @@ export class PosterComponent implements OnInit, OnDestroy {
     // --- 2) BROWSER: reuse TransferState + RxJS load & render pipeline ---
     if (this.isBrowser) {
       this.detectInAppBrowser();
+      const slowTimer = setTimeout(() => (this.slow = true), 12000);
+      this.destroyRef.onDestroy(() => clearTimeout(slowTimer));
       await this.seoService.initSEO();
       // hydrate from TransferState if present
       const saved = this.transferState.get(this.POST_DETAILS_KEY, null as any);
@@ -282,8 +300,8 @@ export class PosterComponent implements OnInit, OnDestroy {
                   ) {
                     return of(this.postDetailsDefault);
                   }
-                  return this.electionPostService.getPostById(id).pipe(
-                    catchError(() => this.PS.getPostById(id))
+                  return this.electionPostService.getPostById(id, true).pipe(
+                    catchError(() => this.PS.getPostById(id, true))
                   );
                 })
               );
@@ -296,8 +314,8 @@ export class PosterComponent implements OnInit, OnDestroy {
               return of(this.postDetailsDefault);
             }
             // Try election service first for election IDs, then fallback to regular posters
-            return this.electionPostService.getPostById(id).pipe(
-                catchError(() => this.PS.getPostById(id))
+            return this.electionPostService.getPostById(id, true).pipe(
+                catchError(() => this.PS.getPostById(id, true))
             );
           }),
           tap((post) => {
@@ -321,7 +339,9 @@ export class PosterComponent implements OnInit, OnDestroy {
             return of(null);
           }),
           catchError((err) => {
-            this.isNotFound = true;
+            const status = err?.status;
+            if (status === 0 || status === 429 || status >= 500 || err?.networkError) this.loadFailed = true;
+            else this.isNotFound = true;
             console.error('Error fetching post:', err);
             this.postStatus = 'Error loading image';
             return of(null);
@@ -501,6 +521,9 @@ export class PosterComponent implements OnInit, OnDestroy {
           post.backgroundurl = bg;
         } catch (err) {
           console.error('Error fetching background image URL:', err);
+          // It may still show as a plain image (a site that refuses fetch): only then go on.
+          this.artFailed = !!post.backgroundurl && !(await this.imageLoads(post.backgroundurl));
+          this.artGone = this.artFailed && [404, 410].includes((err as any)?.status);
         }
 
         for (const item of post.data) {
@@ -531,6 +554,14 @@ export class PosterComponent implements OnInit, OnDestroy {
       this.postStatus = 'Error loading post';
     }
   }
+  private imageLoads(url: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+  }
   async getImageDataUrl(imageUrl: string): Promise<string> {
     if (!imageUrl) return '';
     
@@ -543,6 +574,7 @@ export class PosterComponent implements OnInit, OnDestroy {
 
     try {
       const response = await fetch(imageUrl);
+      if (!response.ok) throw Object.assign(new Error('Image answered ' + response.status), { status: response.status });
       const blob = await response.blob();
 
       // Convert the blob to a data URL
@@ -1995,22 +2027,18 @@ export class PosterComponent implements OnInit, OnDestroy {
   // poster.component.ts
   async onThumbLoad(ev: Event) {
     await this.onImgLoad(this.imgUrl + this.postDetailsDefault.id + '?quality=100');
-    await this.initialize();
-    this.showThumbnail = false;
-    this.onPosterShown();
+    await this.showPoster();
   }
-  fallbackUrl = 'assets/images/svg/logo-large.svg';
+  /** No preview image: go straight to the poster. */
   async onThumbError(event: Event) {
-    const img = event.target as HTMLImageElement;
-    // prevent infinite loop if your fallback also fails
-    if (img.src !== this.fallbackUrl) {
-      img.src = this.fallbackUrl;
-      img.classList.remove('opacity-75'); // if you want different styling
-    }
+    await this.showPoster();
+  }
+  private async showPoster(): Promise<void> {
     await this.initialize();
     this.showThumbnail = false;
+    // The page and its form wait for the poster's colours: without any, use plain ones.
+    if (!this.colors.length) this.colors = ['#000000', '#FFFFFF', '#FFFFFF'];
     this.onPosterShown();
-    this.colors = ['#000000', '#FFFFFF', '#FFFFFF'];
   }
 
 }

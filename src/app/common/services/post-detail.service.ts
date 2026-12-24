@@ -54,8 +54,11 @@ export class PostDetailService {
     );
   }
 
-  getPostById(id: string): Observable<PostDetails> {
-    return this.http.get<PostDetails>(`${this.baseUrl}/get/${id}`);
+  /** `quiet`: no full-screen loader, for pages that show their own. */
+  getPostById(id: string, quiet = false): Observable<PostDetails> {
+    return this.http.get<PostDetails>(`${this.baseUrl}/get/${id}`, {
+      context: new HttpContext().set(SKIP_GLOBAL_LOADER, quiet),
+    });
   }
 
   updatePost(newData: PostDetails): Observable<any> {

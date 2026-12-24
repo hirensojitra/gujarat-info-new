@@ -1,7 +1,8 @@
+import { SKIP_GLOBAL_LOADER } from '../interceptor/http-loader.interceptor';
 // src/app/common/services/election-post-detail-rest.service.ts
 // REST-based service for election post details (targets /api/v1/election-post-detail)
 
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { PostDetails } from '../interfaces/image-element';
@@ -64,8 +65,11 @@ export class ElectionPostDetailRestService {
     );
   }
 
-  getPostById(id: string): Observable<PostDetails> {
-    return this.http.get<PostDetails>(`${this.baseUrl}/get/${id}`);
+  /** `quiet`: no full-screen loader, for pages that show their own. */
+  getPostById(id: string, quiet = false): Observable<PostDetails> {
+    return this.http.get<PostDetails>(`${this.baseUrl}/get/${id}`, {
+      context: new HttpContext().set(SKIP_GLOBAL_LOADER, quiet),
+    });
   }
 
   updatePost(newData: PostDetails): Observable<any> {

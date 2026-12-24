@@ -1,31 +1,5 @@
 <div class="poster-page" lang="gu" [style.--pp-field]="fieldColor">
-    @if (isNotFound) {
-
-        <div class="pp-message flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-3">
-            <h1 class="h4 mt-3">આ પોસ્ટર મળ્યું નથી.</h1>
-            <p class="pp-en" lang="en">This poster wasn’t found.</p>
-            <img class="pp-message-img rounded-4" src="./assets/images/svg/no-post.svg" alt="" width="320" height="240" />
-            <a class="btn pp-btn-main m-3" routerLink="/latest">
-                નવા પોસ્ટર જુઓ
-            </a>
-        </div>
-    
-}
-    <!-- Unpublished -->
-    @if (!isNotFound && isUnpublished) {
-
-        <div class="pp-message flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-3">
-            <h1 class="h4 mt-3">આ પોસ્ટર હજી પ્રકાશિત થયું નથી.</h1>
-            <img class="pp-message-img rounded-4 mb-3" src="./assets/images/svg/no-post.svg" alt="" width="320" height="240" />
-            <p>થોડી વાર પછી ફરી જુઓ, અથવા નવા પોસ્ટર જુઓ.</p>
-            <a class="btn pp-btn-main m-3" routerLink="/latest">
-                નવા પોસ્ટર જુઓ
-            </a>
-        </div>
-    
-}
-
-    @if (postDetails?.info_show) {
+    @if (postDetails?.info_show || problem) {
         <header class="pp-brand">
             <a routerLink="/latest" aria-label="PostNew મુખ્ય પેજ">
                 <img src="assets/images/svg/logo-large.svg" alt="PostNew.in" width="200" height="40" class="pp-logo">
@@ -34,17 +8,48 @@
     }
 
     <main class="flex-grow-1 d-flex flex-column">
-        @if (!postDetailsDefault && dataProccessed) {
-<div class="pp-message flex-grow-1 d-flex flex-column align-items-center justify-content-center p-3">
-            <img class="pp-message-img rounded-4" src="./assets/images/svg/no-post.svg" alt="" width="320" height="240" />
-            <a class="btn pp-btn-main m-3" routerLink="/latest">
-                નવા પોસ્ટર જુઓ
-            </a>
-        </div>
-}
+        <!-- The poster can't be shown: say why, and what to do next -->
+        @if (problem) {
+            <div class="pp-message" role="alert">
+                @switch (problem) {
+                    @case ('missing') {
+                        <h1>આ પોસ્ટર મળ્યું નથી</h1>
+                        <p>લિંક ખોટી હોઈ શકે, અથવા પોસ્ટર કાઢી નાખવામાં આવ્યું છે.</p>
+                        <p class="pp-en" lang="en">This poster wasn’t found.</p>
+                    }
+                    @case ('unpublished') {
+                        <h1>આ પોસ્ટર હજી પ્રકાશિત થયું નથી</h1>
+                        <p>થોડી વાર પછી ફરી જુઓ, અથવા નવા પોસ્ટર જુઓ.</p>
+                        <p class="pp-en" lang="en">This poster isn’t published yet.</p>
+                    }
+                    @case ('failed') {
+                        <h1>પોસ્ટર લોડ થયું નથી</h1>
+                        <p>તમારું ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.</p>
+                        <p class="pp-en" lang="en">The poster didn’t load. Check your internet and try again.</p>
+                        <button type="button" class="btn pp-btn-main" (click)="retry()">ફરી પ્રયત્ન કરો</button>
+                    }
+                }
+                @if (problem !== 'failed') {
+                    <a class="btn pp-btn-main" routerLink="/latest">નવા પોસ્ટર જુઓ</a>
+                }
+            </div>
+        } @else if (!postDetails && !isInAppBrowser) {
+            <div class="pp-message" role="status">
+                <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
+                <p>પોસ્ટર તૈયાર થઈ રહ્યું છે…</p>
+                <ng-container [ngTemplateOutlet]="slowNote"></ng-container>
+            </div>
+        }
+
+        <ng-template #slowNote>
+            @if (slow) {
+                <p>વાર લાગી રહી છે. તમારું ઇન્ટરનેટ તપાસો.</p>
+                <button type="button" class="btn pp-btn-line" (click)="retry()">ફરી પ્રયત્ન કરો</button>
+            }
+        </ng-template>
 
         <!-- Inside Facebook, Instagram or WhatsApp: making the poster needs a real browser -->
-        @if (isInAppBrowser) {
+        @if (isInAppBrowser && !problem) {
 <div class="container py-4">
             <div class="alert alert-warning text-center" role="alert">
                 <strong>પોસ્ટર બનાવવા આ પેજ તમારા બ્રાઉઝરમાં ખોલો.</strong>
@@ -70,8 +75,9 @@
         </div>
 }
 
-        @if (!isInAppBrowser && postDetails) {
-            <div class="pp-layout" [class.pp-typing]="typing" [class.pp-made]="canDownload">
+        @if (!isInAppBrowser && postDetails && !problem) {
+            <div class="pp-layout" [style.--pp-w]="postDetails.w || 1" [style.--pp-h]="postDetails.h || 1.42"
+                 [class.pp-typing]="typing" [class.pp-made]="canDownload">
                 <div class="pp-title">
                     @if (postDetails.title) {
                         <h1 [attr.lang]="langOf(postDetails.title)">{{postDetails.title}}</h1>
@@ -86,8 +92,7 @@
 
                 <!-- The poster: it follows the form as the visitor types -->
                 <section class="pp-poster-col" [attr.aria-label]="canDownload ? 'તમારું પોસ્ટર' : 'પોસ્ટર'">
-                    <div class="pp-frame" [style.--pp-w]="postDetails.w || 1" [style.--pp-h]="postDetails.h || 1.42"
-                        (mousedown)="onPosterPress($event)" (click)="onPosterTap($event)">
+                    <div class="pp-frame" (mousedown)="onPosterPress($event)" (click)="onPosterTap($event)">
                         @if (showThumbnail && thumbnailUrl) {
                             <img #thumb [src]="thumbnailUrl" [alt]="postDetailsDefault?.title"
                                 [attr.width]="postDetails.w || null" [attr.height]="postDetails.h || null"
@@ -100,7 +105,7 @@
                         <svg #spotLayer class="pp-spot" [class.pp-spot-intro]="introOn" aria-hidden="true" focusable="false"
                             [attr.viewBox]="'0 0 ' + (postDetails.w || 0) + ' ' + (postDetails.h || 0)"></svg>
                         <!-- Tap a spot to fill it: a shortcut to its field in the form -->
-                        @if (spots.length && !canDownload && !showThumbnail) {
+                        @if (spots.length && !canDownload && !showThumbnail && !artFailed) {
                             <div role="group" aria-label="પોસ્ટર પર બદલી શકાય તેવી જગ્યાઓ">
                                 @for (spot of spots; track spot.id) {
                                     <button type="button" class="pp-tap" [attr.data-spot]="spot.id"
@@ -117,12 +122,25 @@
                             <div class="pp-loading" role="status">
                                 <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
                                 <span>પોસ્ટર તૈયાર થઈ રહ્યું છે…</span>
+                                <ng-container [ngTemplateOutlet]="slowNote"></ng-container>
+                            </div>
+                        } @else if (artFailed) {
+                            <div class="pp-loading pp-art-failed" role="alert">
+                                @if (artGone) {
+                                    <strong>આ પોસ્ટર હાલ ઉપલબ્ધ નથી</strong>
+                                    <span>તેનું ચિત્ર મળતું નથી. બીજું પોસ્ટર પસંદ કરો.</span>
+                                    <a class="btn pp-btn-main" routerLink="/latest">નવા પોસ્ટર જુઓ</a>
+                                } @else {
+                                    <strong>પોસ્ટરનું ચિત્ર લોડ થયું નથી</strong>
+                                    <span>તમારું ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.</span>
+                                    <button type="button" class="btn pp-btn-main" (click)="retry()">ફરી પ્રયત્ન કરો</button>
+                                }
                             </div>
                         }
                     </div>
                 </section>
 
-                @if (colors.length) {
+                @if (colors.length && !artFailed) {
                     <section class="pp-sheet" id="poster-form-card" aria-label="તમારી વિગતો">
                         @if (!canDownload && dataset.length) {
                             <form [formGroup]="formData" (ngSubmit)="onSubmitFormData()" class="pp-form" novalidate
@@ -130,7 +148,8 @@
                                 (keydown.enter)="onEnter($event)">
                                 <p class="pp-hint">પોસ્ટર પર જે બદલવું હોય ત્યાં ટેપ કરો, અથવા અહીં વિગતો ભરો.</p>
                                 @for (field of dataset; track field.id; let i = $index) {
-                                    <div class="pp-field" [attr.data-field]="field.id">
+                                    <div class="pp-field" [attr.data-field]="field.id"
+                                        [class.pp-field-half]="field.type === 'select'" [class.pp-field-photo]="field.type === 'image'">
                                         @if (field.type === 'text' || field.type === 'date') {
                                             <label class="pp-label" [for]="'pf-' + field.id" [attr.lang]="langOf(field.title)">{{field.title}}</label>
                                             <input class="form-control pp-input" [type]="field.type" [id]="'pf-' + field.id"
