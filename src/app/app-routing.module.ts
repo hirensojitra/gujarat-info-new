@@ -250,19 +250,8 @@ const routes: Routes = [
           },
         ],
       },
-      {
-        path: 'img',
-        component: LayoutComponent,
-        data: { roleCode: ['ADMINISTRATOR', 'OWNER'] },
-        canActivate: [AuthGuard, RoleGuard],
-        children: [
-          {
-            path: '',
-            loadChildren: () =>
-              import('./module/img/img.module').then((m) => m.ImgModule),
-          },
-        ],
-      },
+      // The older Images page was retired: the Image Manager does the same, with sharing.
+      { path: 'img', redirectTo: '/settings/image-manager', pathMatch: 'full' },
       {
         path: 'user-img',
         canActivate: [AuthGuard],

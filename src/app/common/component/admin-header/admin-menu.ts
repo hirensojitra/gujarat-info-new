@@ -85,12 +85,6 @@ export const ADMIN_MENU: MenuItem[] = [
     role: ['OWNER'],
   }, 
   {
-    label: 'Images',
-    icon: 'fa-image',
-    link: '/img',
-    role: ['ADMINISTRATOR', 'OWNER'],
-  },
-  {
     label: 'User Images',
     icon: 'fa-image',
     link: '/user-img',

@@ -249,7 +249,7 @@ export class PosterComponent implements OnInit {
         property: 'og:image',
         content:
           data['og:image'] ||
-          'https://api.postnew.in/api/v1/img/uploads/default?quality=30',
+          'https://api.postnew.in/api/v1/img/uploads/wLmyK?quality=30',
       });
 
       // 1c) read the :img param once
@@ -394,7 +394,7 @@ export class PosterComponent implements OnInit {
     const {
       title = 'Default Title',
       info = 'Default Description',
-      backgroundurl = 'https://api.postnew.in/api/v1/img/uploads/defaultImage',
+      backgroundurl = 'https://api.postnew.in/api/v1/img/uploads/wLmyK',
       id = 'defaultID',
     } = this.postDetailsDefault || {};
     const author = 'Hiren Sojitra';

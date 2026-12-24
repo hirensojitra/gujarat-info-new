@@ -28,7 +28,6 @@ export interface DashboardCard extends DashboardLink {
 const DESCRIPTIONS: Record<string, string> = {
   '/track': 'Poster tracking analytics',
   '/img-upload': 'Mobile back cover skin editor',
-  '/img': 'Image folders',
   '/user-img': "Users' image folders",
   '/settings/image-manager': 'Your uploaded images',
 };
