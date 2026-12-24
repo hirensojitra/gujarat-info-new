@@ -1,253 +1,228 @@
-// src/app/module/latest/latest.component.ts
-
 import {
+  ChangeDetectionStrategy,
   Component,
-  OnInit,
-  AfterViewInit,
-  OnDestroy,
-  ChangeDetectorRef,
   ElementRef,
-  Inject,
+  HostListener,
+  Injector,
+  OnDestroy,
+  OnInit,
   PLATFORM_ID,
-  ViewChild,
-  Renderer2,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute, Router, Params } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { Subscription, timeout } from 'rxjs';
 
-import { AuthService } from 'src/app/common/services/auth.service';
-import { ColorService } from 'src/app/common/services/color.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
-import { PostDetails } from 'src/app/graphql/types/post-detail.types';
+import { MinimalPost } from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
-declare const Masonry: any;
-declare const bootstrap: any;
+
+/** Posters fetched at a time. */
+const PAGE_SIZE = 24;
+/** Taller posters are drawn narrower, so one of them doesn't stretch its whole row. */
+const TALLEST = 1.4;
+/** Where the list is kept for when the visitor comes back to it. */
+const KEEP_KEY = 'latest-posters';
+const KEEP_FOR_MS = 30 * 60 * 1000;
+
+interface Card {
+  id: string;
+  title: string;
+  downloads: number;
+  w: number;
+  h: number;
+  /** Width within its column, in percent. */
+  width: number;
+}
+
+interface KeptList {
+  key: string;
+  at: number;
+  y: number;
+  page: number;
+  total: number;
+  cards: Card[];
+}
 
 @Component({
   selector: 'app-latest',
   templateUrl: './latest.component.html',
   styleUrl: './latest.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LatestComponent implements OnInit, AfterViewInit, OnDestroy {
-  /** now holds only the minimal shape + image */
-  posts: Array<Partial<PostDetails>> = [];
+export class LatestComponent implements OnInit, OnDestroy {
+  private readonly posts = inject(NewPostDetailService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  currentPage = 1;
-  limit = 10;
-  search = '';
-  sortBy = 'created_at';
-  order = 'desc';
-  pagination = { totalPosts: 0, currentPage: 1, totalPages: 0 };
+  readonly cards = signal<Card[]>([]);
+  readonly total = signal(0);
+  readonly search = signal('');
+  readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
+  readonly hasMore = computed(() => this.cards().length < this.total());
+  readonly noPicture = signal<ReadonlySet<string>>(new Set());
+  readonly placeholders = Array.from({ length: 10 }, (_, i) => i);
 
-  loading = false;
-  progress = 0;
-  isBrowser: boolean;
-
-  private routeSub!: Subscription;
-  private masonryInstance: any;
-
-  @ViewChild('masonryGrid', { static: false }) masonryGridRef!: ElementRef;
-  imgUrl = environment.MasterApi + '/thumb-images/';
-  myInfo: any;
-
-  constructor(
-    private renderer: Renderer2,
-    private postService: NewPostDetailService,
-    private route: ActivatedRoute,
-    private router: Router,
-    private authService: AuthService,
-    @Inject(PLATFORM_ID) private platformId: Object,
-    private cdr: ChangeDetectorRef,
-    private colorService: ColorService
-  ) {
-    this.isBrowser = isPlatformBrowser(this.platformId);
-  }
+  private sortBy = 'created_at';
+  private order = 'desc';
+  private page = 0;
+  private scrollY = 0;
+  private routeSub?: Subscription;
+  private listSub?: Subscription;
 
   ngOnInit(): void {
-    this.routeSub = this.route.queryParams.subscribe((params: Params) => {
-      this.currentPage = +params['page'] || this.currentPage;
-      this.limit = +params['limit'] || this.limit;
-      this.search = params['search'] ?? this.search;
-      this.sortBy = params['sortBy'] ?? this.sortBy;
-      this.order = params['order'] ?? this.order;
-      this.loadPosts();
+    // The server sends the page with placeholders; the browser fills the list.
+    if (!this.isBrowser) return;
+    let comingBack = this.isComingBack();
+    this.routeSub = this.route.queryParamMap.subscribe((params) => {
+      this.readAddress(params);
+      if (!(comingBack && this.restore())) this.startList();
+      comingBack = false;
     });
-  }
-
-  ngAfterViewInit(): void {
-    if (this.isBrowser) {
-      this.myInfo = new bootstrap.Modal(document.getElementById('myInfo')!, {
-      focus: false,
-      keyboard: false,
-      static: false,
-    });
-      this.initMasonry();
-      window.addEventListener('resize', () => this.masonryInstance?.layout());
-    }
   }
 
   ngOnDestroy(): void {
+    this.keep();
     this.routeSub?.unsubscribe();
+    this.listSub?.unsubscribe();
+    // The next page starts at its top, not at this list's scroll position.
+    if (this.isBrowser) window.scrollTo(0, 0);
   }
 
-  private initMasonry(): void {
-    if (this.masonryGridRef && this.isBrowser) {
-      this.masonryInstance = new Masonry(this.masonryGridRef.nativeElement, {
-        itemSelector: '.masonry-box',
-        percentPosition: true,
-      });
+  @HostListener('window:pagehide')
+  keep(): void {
+    if (!this.isBrowser || !this.cards().length) return;
+    const list: KeptList = {
+      key: this.listKey(),
+      at: Date.now(),
+      y: this.scrollY,
+      page: this.page,
+      total: this.total(),
+      cards: this.cards(),
+    };
+    try {
+      sessionStorage.setItem(KEEP_KEY, JSON.stringify(list));
+    } catch {
+      // Storage is off or full: coming back starts at the top.
     }
   }
 
-  private loadPosts(): void {
-    this.loading = true;
-    this.progress = 0;
+  @HostListener('window:scroll')
+  onScroll(): void {
+    this.scrollY = window.scrollY;
+  }
 
-    this.postService
+  loadMore(): void {
+    this.state.set('loading');
+    this.listSub?.unsubscribe();
+    this.listSub = this.posts
       .getMinimalPosts({
-        page: this.currentPage,
-        limit: this.limit,
-        search: this.search,
+        page: this.page + 1,
+        limit: PAGE_SIZE,
+        search: this.search(),
         sortBy: this.sortBy,
         order: this.order,
         published: true,
         info_show: true,
       })
-      .subscribe((resp) => {
-        const total = resp.posts.length;
-        let count = 0;
-
-        // for each minimal post, fetch the thumbnail and update progress
-        const tasks = resp.posts.map((post) =>
-          this.toDataURI(this.imgUrl + post.id!).then((uri) => {
-            count++;
-            this.progress = Math.round((count / total) * 100);
-            this.cdr.detectChanges();
-            // return a fresh object with image
-            return { ...post, image: uri } as Partial<PostDetails>;
-          })
-        );
-
-        Promise.all(tasks).then((newPosts) => {
-          this.posts = newPosts;
-          this.pagination = resp.pagination;
-          this.loading = false;
-          this.progress = 100;
-          this.cdr.detectChanges();
-          this.initMasonry();
-        });
+      .pipe(timeout(30000))
+      .subscribe({
+        next: ({ posts, pagination }) => {
+          const before = this.cards();
+          const known = new Set(before.map((c) => c.id));
+          const added = posts.filter((p) => !known.has(p.id)).map(toCard);
+          this.page++;
+          this.cards.set([...before, ...added]);
+          // An empty answer ends the list, whatever total it reports.
+          this.total.set(posts.length ? pagination.totalPosts : before.length);
+          this.state.set('ready');
+          if (before.length && added.length) this.focusCard(before.length);
+        },
+        error: () => this.state.set('failed'),
       });
   }
 
-  private toDataURI(url: string): Promise<string> {
-    if (!this.isBrowser) return Promise.resolve(url);
-    return fetch(url, { mode: 'cors' })
-      .then((r) => r.blob())
-      .then(
-        (blob) =>
-          new Promise<string>((res, rej) => {
-            const reader = new FileReader();
-            reader.onloadend = () => res(reader.result as string);
-            reader.onerror = rej;
-            reader.readAsDataURL(blob);
-          })
-      )
-      .catch((err) => {
-        console.error('convertImage error', err);
-        return '';
-      });
+  previewUrl(id: string, width: 320 | 480): string {
+    return `${environment.MasterApi}/thumb-images/${id}?w=${width}`;
   }
 
-  changePage(page: number): void {
-    if (page !== this.currentPage) {
-      this.currentPage = page;
-      this.updateUrl();
-    }
+  previewSet(id: string): string {
+    return `${this.previewUrl(id, 320)} 320w, ${this.previewUrl(id, 480)} 480w`;
   }
 
-  changePageSize(newLimit: number): void {
-    if (newLimit !== this.limit) {
-      this.limit = newLimit;
-      this.currentPage = 1;
-      this.updateUrl();
-    }
+  onPictureError(id: string): void {
+    this.noPicture.update((ids) => new Set(ids).add(id));
   }
 
-  private updateUrl(): void {
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {
-        page: this.currentPage,
-        limit: this.limit,
-        search: this.search,
-        sortBy: this.sortBy,
-        order: this.order,
-      },
-      queryParamsHandling: 'merge',
-    });
+  private startList(): void {
+    this.cards.set([]);
+    this.total.set(0);
+    this.page = 0;
+    this.loadMore();
   }
 
-  isAdmin(): boolean {
-    return this.authService.hasRole(['admin', 'master']);
+  /** Old links may carry search and order. Their page and limit no longer apply. */
+  private readAddress(params: ParamMap): void {
+    this.search.set((params.get('search') ?? '').trim());
+    this.sortBy = params.get('sortBy') || 'created_at';
+    this.order = params.get('order') || 'desc';
   }
 
-  getLuminance({ r, g, b }: { r: number; g: number; b: number }) {
-    const srgb = [r, g, b].map((v) => {
-      v /= 255;
-      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * srgb[0] + 0.7152 * srgb[1] + 0.0722 * srgb[2];
-  }
-  hexToRGB(hex: string) {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    return { r, g, b };
-  }
-  onImgLoad(post: Partial<PostDetails>, ev?: Event): void {
-    if (!this.isBrowser) return;
-    window.dispatchEvent(new Event('resize'));
-    const parent = (ev?.target as any)?.parentElement;
-    if (parent && post.image) {
-      this.colorService
-        .getColors(post.image, 10)
-        .then((cols) => {
-          if (!cols || cols.length === 0) return;
-
-          if (cols.length >= 3) {
-            const palette = cols.slice(2);
-            const withLuminance = palette.map((hex) => {
-              const rgb = this.hexToRGB(hex);
-              const luminance = this.getLuminance(rgb);
-              return { hex, luminance };
-            });
-
-            withLuminance.sort((a, b) => a.luminance - b.luminance);
-
-            const darkest = withLuminance[1].hex;
-            const lightest = withLuminance[withLuminance.length - 1].hex;
-            parent.style.backgroundColor = darkest || '';
-            parent.style.color = lightest;
-            parent
-              .querySelectorAll('img')
-              .forEach(
-                (img: any) => (
-                  (img.style.boxShadow = `0 0.5rem 1rem ${lightest}`),
-                  'important'
-                )
-              );
-          }
-        })
-        .catch(console.error);
-    }
+  private listKey(): string {
+    return JSON.stringify([this.search(), this.sortBy, this.order]);
   }
 
-  async getColors(image: string, count: number) {
+  private isComingBack(): boolean {
+    if (this.router.getCurrentNavigation()?.trigger === 'popstate') return true;
+    if (this.router.navigated) return false;
+    // The first page of a fresh document: reached with Back, or typed and followed?
+    const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    return entry?.type === 'back_forward';
+  }
+
+  /** Puts back the list and scroll position the visitor left. */
+  private restore(): boolean {
+    let list: KeptList;
     try {
-      return await this.colorService.getColors(image, count);
+      list = JSON.parse(sessionStorage.getItem(KEEP_KEY) || 'null');
     } catch {
-      return [];
+      return false;
     }
+    if (!list?.cards?.length || list.key !== this.listKey() || Date.now() - list.at > KEEP_FOR_MS) return false;
+    this.listSub?.unsubscribe();
+    this.cards.set(list.cards);
+    this.total.set(list.total);
+    this.page = list.page;
+    this.state.set('ready');
+    this.scrollY = list.y;
+    afterNextRender(() => window.scrollTo(0, list.y), { injector: this.injector });
+    return true;
   }
+
+  /** After "more posters", the keyboard and screen reader go on from the first new one. */
+  private focusCard(index: number): void {
+    afterNextRender(
+      () => this.host.nativeElement.querySelectorAll<HTMLElement>('.lp-card')[index]?.focus({ preventScroll: true }),
+      { injector: this.injector }
+    );
+  }
+}
+
+function toCard(post: MinimalPost): Card {
+  const w = Number(post.w) || 1;
+  const h = Number(post.h) || 1;
+  return {
+    id: post.id,
+    title: (post.title || '').trim(),
+    downloads: post.download_counter ?? 0,
+    w,
+    h,
+    width: Math.min(100, Math.round((TALLEST * 100 * w) / h)),
+  };
 }

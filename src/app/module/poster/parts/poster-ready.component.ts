@@ -49,13 +49,13 @@ import { isPlatformBrowser } from '@angular/common';
     :host { display: block; }
     .pp-ready { display: flex; flex-direction: column; gap: 0.75rem; }
     .pp-ready-title {
-      font-family: 'Baloo Bhai 2', 'Hind Vadodara', sans-serif;
-      font-weight: 700; font-size: 1.5rem; line-height: 1.2;
+      font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+      font-weight: 700; font-size: 24px; line-height: 1.2;
       color: #13773a; margin: 0 0 0.25rem;
     }
     .pp-ready-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem; }
-    .pp-ready-links .btn { min-height: 44px; padding-inline: 0; color: #1e2333; text-decoration: underline; text-underline-offset: 3px; }
-    .pp-follow { margin: 0.5rem 0 0; padding-top: 1rem; border-top: 1px solid #e3e6ee; color: #4a5068; font-size: 1rem; }
+    .pp-ready-links .btn { min-height: 44px; padding-inline: 0; color: #1e2333; font-size: var(--pp-t-text); text-decoration: underline; text-underline-offset: 3px; }
+    .pp-follow { margin: 0.5rem 0 0; padding-top: 1rem; border-top: 1px solid #e3e6ee; color: #4a5068; font-size: var(--pp-t-text); }
     .pp-follow a { font-weight: 600; color: #2d4fd6; }
   `],
 })

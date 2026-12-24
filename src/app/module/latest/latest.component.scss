@@ -1,0 +1,264 @@
+// Latest posters. The posters bring the colour; the page around them stays quiet.
+// Sizes are in px: the site shrinks rem to 11px on phones, too small to read here.
+
+$ink: #1e2333;
+$ink-soft: #4a5068;
+$line: #c5cad8;
+$blue: #3963ee;
+$blue-dark: #2d4fd6;
+$ground: #eceff6;
+
+.latest-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: $ground;
+  color: $ink;
+  font-family: 'Hind Vadodara', sans-serif;
+  font-size: 16px;
+}
+
+.lp-brand,
+.lp-main {
+  width: 100%;
+  padding-inline: max(14px, calc((100% - 1240px) / 2));
+}
+
+.lp-brand {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  background: #fff;
+}
+
+.lp-logo {
+  display: block;
+  width: auto;
+  height: 30px;
+}
+
+.lp-main {
+  flex-grow: 1;
+  padding-block: 18px 32px;
+
+  @media (min-width: 768px) {
+    padding-block: 32px 48px;
+  }
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lp-intro {
+  margin-bottom: 18px;
+
+  h1 {
+    font-size: 24px;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: $ink-soft;
+  }
+
+  @media (min-width: 768px) {
+    margin-bottom: 28px;
+
+    h1 {
+      font-size: 34px;
+    }
+  }
+}
+
+// ---- Posters stand on a shelf: bottoms in line, titles in line below them.
+.lp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px 22px;
+  }
+
+  @media (min-width: 1200px) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 8px;
+  }
+}
+
+.lp-card {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    border-radius: 6px;
+    outline: 3px solid $ink;
+    outline-offset: 4px;
+  }
+}
+
+.lp-poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: end;
+  justify-self: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #dbe0ec;
+  box-shadow: 0 0 0 1px rgba($ink, 0.1);
+  color: #8a91a8;
+  font-size: 32px;
+  transition: box-shadow 150ms ease;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+a.lp-card:hover .lp-poster {
+  box-shadow: 0 0 0 3px $blue;
+}
+
+.lp-text {
+  display: block;
+}
+
+.lp-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.lp-count {
+  display: block;
+  color: $ink-soft;
+  font-size: 14px;
+}
+
+.lp-wait {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.lp-line {
+  display: block;
+  height: 14px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: #dbe0ec;
+}
+
+.lp-line-short {
+  width: 45%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-wait,
+  .lp-line {
+    animation: lp-wait 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes lp-wait {
+  to {
+    opacity: 0.55;
+  }
+}
+
+// ---- More, failed and empty
+.lp-more,
+.lp-note {
+  margin-top: 32px;
+  text-align: center;
+
+  p {
+    margin: 4px 0 14px;
+    color: $ink-soft;
+  }
+}
+
+.lp-note h2 {
+  font-size: 20px;
+}
+
+.lp-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 220px;
+  min-height: 54px;
+  padding: 6px 28px;
+  border: 0;
+  border-radius: 12px;
+  background: $blue;
+  color: #fff;
+  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+
+  small {
+    font-family: 'Hind Vadodara', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  &:hover {
+    background: $blue-dark;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 3px solid $ink;
+    outline-offset: 2px;
+  }
+}
+
+.lp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+  padding: 10px 14px 20px;
+  border-top: 1px solid $line;
+  background: #fff;
+
+  a {
+    display: inline-block;
+    padding-block: 10px;
+    color: $blue-dark;
+    font-size: 15px;
+    font-weight: 600;
+  }
+}

@@ -1,5 +1,6 @@
 import { APP_BASE_HREF } from '@angular/common';
 import { CommonEngine } from '@angular/ssr';
+import compression from 'compression';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -47,6 +48,10 @@ export function app(): express.Express {
     next();
   });
   server.disable('x-powered-by');
+
+  // Scripts, styles and SVGs go out compressed (about a quarter of their size).
+  // nginx only compresses the pages themselves.
+  server.get('*.*', compression());
 
   // Serve static files from /browser without appending a trailing slash
   server.get('*.*', express.static(browserDistFolder, {

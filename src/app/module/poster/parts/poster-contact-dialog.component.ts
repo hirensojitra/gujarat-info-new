@@ -34,7 +34,7 @@ declare const bootstrap: any;
       </div>
     </div>
   `,
-  styles: [`.btn { min-height: 44px; display: inline-flex; align-items: center; }`],
+  styles: [`.modal, .form-control { font-size: 16px; } .h5 { font-size: 20px; } .btn { min-height: 44px; font-size: 16px; display: inline-flex; align-items: center; }`],
 })
 export class PosterContactDialogComponent implements AfterViewInit, OnDestroy {
   @ViewChild('dlg') private dlg!: ElementRef<HTMLElement>;

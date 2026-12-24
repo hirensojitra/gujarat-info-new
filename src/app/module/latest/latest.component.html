@@ -1,96 +1,87 @@
-<div class="h-100-vh d-flex flex-column align-items-center" *ngIf="isBrowser && loading">
-    <div
-        class="flex-grow-1 p-3 position-relative overflow-hidden w-100 d-flex flex-column justify-content-center align-items-center">
-        <img src="assets/images/svg/logo.svg" alt="Post New" class="w-60-px mb-3">
-        <div class="progress w-100" style="height: 5px;">
-            <div class="progress-bar" role="progressbar" [style.width.%]="progress" [attr.aria-valuenow]="progress"
-                aria-valuemin="0" aria-valuemax="100">
-            </div>
-        </div>
-        <b class="p-3">{{ progress }}%</b>
-    </div>
-</div>
+<div class="latest-page" lang="gu">
+    <header class="lp-brand">
+        <a routerLink="/latest" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in" class="lp-logo"></a>
+    </header>
 
-<div class="h-100-vh d-flex flex-column" *ngIf="isBrowser&&!loading">
-    <div class="d-flex align-items-center justify-content-center">
-        <a [routerLink]="'/latest'" class="max-w-50 my-2"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in"
-                class="max-w-300-px w-100"></a>
-    </div>
-    <div class="flex-grow-1 position-relative overflow-hidden">
-        <div class="position-absolute h-100 w-100 d-flex overflow-auto flex-column">
-            <div class="container-fluid h-100 w-100 py-3">
-                <div class="row g-3">
-                    <ng-container *ngIf="posts.length">
-                        <div class="col-12 px-md-3 px-2">
-                            <div class="row g-md-4 g-3" #masonryGrid data-masonry="{'percentPosition': true}">
-                                <ng-container *ngFor="let post of posts; let i= index">
-                                    <div class="col-lg-3 col-xl-2 col-md-6 col-sm-6 col-12 masonry-box">
-                                        <a class="text-decoration-none d-block"
-                                            [routerLink]="'/poster/' + post.id" target="_blank">
-                                            <div class="card p-4 pb-0 rounded-4 border-0 shadow-sm">
-                                                <img [src]="post.image" [attr.alt]="post.title"
-                                                    class="w-100 img-fluid d-block card-img-top rounded-3 shadow shadow-md"
-                                                    (load)="onImgLoad(post, $event)">
-                                                <div class="card-body px-0">
-                                                    <h5 class="card-title text-truncate-2">
-                                                        {{post.title}}
-                                                    </h5>
-                                                    <p class="card-text text-truncate-2">{{post.info}}</p>
-                                                    <p class="m-0 fw-bold"><i class="fa fa-download me-2"></i>{{post.download_counter}}</p>
-                                                </div>
-                                            </div>
-                                        </a>
-                                    </div>
-                                </ng-container>
-                            </div>
-                        </div>
-                    </ng-container>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div pagination [currentPage]="currentPage" [totalItems]="pagination.totalPosts" [pageSize]="limit"
-        [pageSizes]="[10, 20, 30]" (currentPageChange)="changePage($event)" (pageSizeChange)="changePageSize($event)"
-        class="mt-0 mb-0 px-3">
-    </div>
-    <div class="bg-dark border-top p-1 text-light position-sticky bottom-0 z-2">
-        <div class="w-100 mx-auto d-flex align-items-center justify-content-center">
-            <a href="https://www.facebook.com/SOJITRAHIREN" class="fw-bold btn btn-danger ms-3"
-                target="_blank" (click)="myInfo.show();false">Contact</a>
-            <a [routerLink]="'/about-us'" class="text-danger fw-bold text-decoration-none mx-3 my-1">More
-                Info</a>
+    <main class="lp-main">
+        <div class="lp-intro">
+            @if (search()) {
+                <h1>“{{ search() }}” નાં પોસ્ટર</h1>
+                <p><a routerLink="/latest">બધાં પોસ્ટર જુઓ</a></p>
+            } @else {
+                <h1>તમારા નામ અને ફોટા સાથે પોસ્ટર બનાવો</h1>
+                <p>પોસ્ટર પસંદ કરો, તમારી વિગતો ભરો અને ડાઉનલોડ કરો.</p>
+            }
         </div>
 
-    </div>
-</div>
-<div class="modal fade" id="myInfo" tabindex="-1" aria-labelledby="myInfoLabel" aria-hidden="true">
-    <div class="modal-dialog  modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="myInfoLabel">Contact Information</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        @if (cards().length) {
+            <ul class="lp-grid">
+                @for (card of cards(); track card.id; let i = $index) {
+                    <li>
+                        <a class="lp-card" [routerLink]="['/poster', card.id]">
+                            <span class="lp-poster" [style.width.%]="card.width" [style.aspect-ratio]="card.w + ' / ' + card.h">
+                                @if (noPicture().has(card.id)) {
+                                    <i class="fa fa-image" aria-hidden="true"></i>
+                                } @else {
+                                    <img alt="" decoding="async" [attr.loading]="i < 4 ? 'eager' : 'lazy'"
+                                        sizes="(min-width: 1200px) 230px, (min-width: 768px) 24vw, 46vw"
+                                        [attr.srcset]="previewSet(card.id)" [src]="previewUrl(card.id, 480)"
+                                        (error)="onPictureError(card.id)">
+                                }
+                            </span>
+                            <span class="lp-text">
+                                <span class="lp-title">{{ card.title }}</span>
+                                <span class="lp-count">{{ card.downloads }} ડાઉનલોડ</span>
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        } @else if (state() === 'loading') {
+            <p class="visually-hidden" role="status">પોસ્ટર લોડ થઈ રહ્યાં છે</p>
+            <ul class="lp-grid" aria-hidden="true">
+                @for (n of placeholders; track n) {
+                    <li>
+                        <span class="lp-card">
+                            <span class="lp-poster lp-wait"></span>
+                            <span class="lp-text"><span class="lp-line"></span><span class="lp-line lp-line-short"></span></span>
+                        </span>
+                    </li>
+                }
+            </ul>
+        } @else if (state() === 'ready') {
+            <div class="lp-note">
+                <h2>કોઈ પોસ્ટર મળ્યું નથી</h2>
+                @if (search()) {
+                    <p>બીજા શબ્દથી શોધો, અથવા બધાં પોસ્ટર જુઓ.</p>
+                    <a class="lp-btn" routerLink="/latest">બધાં પોસ્ટર જુઓ</a>
+                }
             </div>
-            <div class="modal-body">
-                <h5>Hiren Sojitra</h5>
-                <div class="mb-3">
-                    <label for="email" class="form-label">Email:</label>
-                    <a href="mailto:hirensojitra007@gmail.com"
-                        class="form-control text-decoration-none fw-bold">hirensojitra007&#64;gmail.com</a>
-                </div>
-                <div class="mb-3">
-                    <label for="mobile" class="form-label">Mobile:</label>
-                    <a href="tel:+919429558759" class="form-control text-decoration-none fw-bold">+919429558759</a>
-                </div>
-                <div class="mb-3">
-                    <label for="social" class="form-label">Social Links:</label><br>
-                    <a href="http://www.facebook.com/SOJITRAHIREN" class="btn btn-primary m-2 text-decoration-none"
-                        target="_blank"><i class="fa fa-facebook me-2"></i>Facebook</a>
-                    <a href="http://www.instagram.com/HIREN_SOJITRA" class="btn btn-danger m-2 text-decoration-none"
-                        target="_blank"><i class="fa fa-instagram me-2"></i>Instagram</a>
-                    <a href="http://www.twitter.com/SOJITRA_HIREN" class="btn btn-dark m-2 text-decoration-none"
-                        target="_blank"><i class="fa fa-twitter me-2"></i>Twitter</a>
-                </div>
+        }
+
+        @if (state() === 'failed') {
+            <div class="lp-note" role="alert">
+                <h2>પોસ્ટર લોડ થયાં નથી</h2>
+                <p>તમારું ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.</p>
+                <button type="button" class="lp-btn" (click)="loadMore()">ફરી પ્રયત્ન કરો</button>
             </div>
-        </div>
-    </div>
+        } @else if (cards().length) {
+            <div class="lp-more">
+                <p role="status">{{ total() }} માંથી {{ cards().length }} પોસ્ટર</p>
+                @if (hasMore()) {
+                    <button type="button" class="lp-btn" [attr.aria-disabled]="state() === 'loading'"
+                        (click)="state() === 'loading' || loadMore()">
+                        {{ state() === 'loading' ? 'લોડ થઈ રહ્યાં છે...' : 'વધુ પોસ્ટર' }}
+                        <small lang="en">{{ state() === 'loading' ? 'Loading' : 'More posters' }}</small>
+                    </button>
+                }
+            </div>
+        }
+    </main>
+
+    <footer class="lp-footer">
+        <a href="https://www.facebook.com/SOJITRAHIREN" target="_blank" rel="noopener" (click)="contact.show(); false">હિરેન સોજીત્રાનો સંપર્ક</a>
+        <a routerLink="/about-us">PostNew વિશે</a>
+    </footer>
 </div>
+<app-poster-contact-dialog #contact></app-poster-contact-dialog>

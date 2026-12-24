@@ -6,6 +6,7 @@ import { LatestComponent } from './latest.component';
 import { CandidateShowcaseComponent } from './candidate-showcase/candidate-showcase.component';
 import { OrgShowcaseComponent } from './org-showcase/org-showcase.component';
 import { SharedModule } from 'src/app/common/shared/shared.module';
+import { PosterContactDialogComponent } from '../poster/parts/poster-contact-dialog.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 
@@ -20,7 +21,8 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
     LatestRoutingModule,
     SharedModule,
     FormsModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    PosterContactDialogComponent
   ]
 })
 export class LatestModule { }

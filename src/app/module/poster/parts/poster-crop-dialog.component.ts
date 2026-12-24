@@ -34,7 +34,7 @@ declare const Cropper: any;
       </div>
     </div>
   `,
-  styles: [`.modal-footer .btn { min-height: 44px; border-radius: 0.75rem; } .btn-success { background: #13773a; border-color: #13773a; }`],
+  styles: [`.modal { font-size: 16px; } .modal-title { font-size: 20px; } .modal-footer .btn { min-height: 48px; font-size: 16px; border-radius: 0.75rem; } .btn-success { background: #13773a; border-color: #13773a; }`],
 })
 export class PosterCropDialogComponent implements AfterViewInit, OnDestroy {
   @ViewChild('dlg') private dlg!: ElementRef<HTMLElement>;

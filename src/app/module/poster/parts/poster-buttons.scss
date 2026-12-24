@@ -9,7 +9,7 @@ $pp-line: #c5cad8;
 %pp-btn {
   display: block;
   border-radius: 0.75rem;
-  font-family: 'Baloo Bhai 2', 'Hind Vadodara', sans-serif;
+  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
   line-height: 1.2;
   text-align: center;
 
@@ -27,7 +27,7 @@ $pp-line: #c5cad8;
   padding: 0.6rem 1rem;
   border: 0;
   color: #fff;
-  font-size: 1.25rem;
+  font-size: var(--pp-t-btn);
   font-weight: 700;
 }
 
@@ -74,7 +74,7 @@ $pp-line: #c5cad8;
   border: 1.5px solid $pp-line;
   background: #fff;
   color: $pp-ink;
-  font-size: 1.125rem;
+  font-size: var(--pp-t-field);
   font-weight: 600;
 
   &:hover,
@@ -92,7 +92,7 @@ $pp-line: #c5cad8;
   background: none;
   color: #4a5068;
   font-family: inherit;
-  font-size: 1rem;
+  font-size: var(--pp-t-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -101,7 +101,7 @@ $pp-line: #c5cad8;
 .pp-en {
   display: block;
   font-family: 'Hind Vadodara', sans-serif;
-  font-size: 0.875rem;
+  font-size: var(--pp-t-note);
   font-weight: 400;
   opacity: 0.85;
 }
