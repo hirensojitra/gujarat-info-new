@@ -85,6 +85,8 @@ export class ContactListComponent implements OnInit, OnDestroy {
   assignees: TrackAssignee[] = [];
   posters: PosterOption[] = [];
   dueCount = 0;
+  /** Data deletion requests waiting on the Privacy page. */
+  deletionCount = 0;
 
   // Bulk changes to the ticked contacts.
   selected = new Set<string>();
@@ -107,6 +109,7 @@ export class ContactListComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.trackService.getDeletionRequestCount().subscribe({ next: (n) => (this.deletionCount = n), error: () => {} });
     this.subs.add(
       this.search$.pipe(debounceTime(350), distinctUntilChanged()).subscribe((term) => {
         this.search = term;

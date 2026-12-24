@@ -144,6 +144,18 @@ export interface TrackCleanupCount {
   people: number;
 }
 
+/** A "delete my data" request waiting for an admin. */
+export interface DataDeletionRequest {
+  id: string;
+  mobile: string | null;
+  email: string | null;
+  requested_at: string;
+  /** Of the 30 promised on the data deletion page; negative when late. */
+  days_left: number;
+  contact: { id: string; name: string | null; village: string | null; forms: number } | null;
+  account: { id: string; name: string | null; pictures: number; blocked: string | null } | null;
+}
+
 export interface TrackPrivacy {
   retention_months: number | null;
   retention: TrackCleanupCount | null;
@@ -409,6 +421,36 @@ export class TrackService {
       `mutation StopContact($mobile: String!) { requestTrackOptOut(mobile: $mobile) { message } }`,
       { mobile }
     ).pipe(map((data) => data.requestTrackOptOut.message));
+  }
+
+  /** Public: the data deletion page. */
+  requestDataDeletion(mobile: string, email: string): Observable<string> {
+    return this.sendGraphQLRequest(
+      `mutation DeleteMyData($mobile: String, $email: String) { requestDataDeletion(mobile: $mobile, email: $email) { message } }`,
+      { mobile: mobile || null, email: email || null }
+    ).pipe(map((data) => data.requestDataDeletion.message));
+  }
+
+  getDeletionRequests(): Observable<DataDeletionRequest[]> {
+    return this.sendGraphQLRequest(`query { dataDeletionRequests { id mobile email requested_at days_left
+      contact { id name village forms } account { id name pictures blocked } } }`).pipe(map((data) => data.dataDeletionRequests));
+  }
+
+  getDeletionRequestCount(): Observable<number> {
+    return this.sendGraphQLRequest(`query { dataDeletionOpenCount }`).pipe(map((data) => data.dataDeletionOpenCount));
+  }
+
+  approveDeletion(id: string): Observable<{ forms: number; contact: boolean; account: boolean }> {
+    return this.sendGraphQLRequest(
+      `mutation ApproveDeletion($id: ID!) { approveDataDeletion(id: $id) { forms contact account } }`,
+      { id }
+    ).pipe(map((data) => data.approveDataDeletion));
+  }
+
+  rejectDeletion(id: string): Observable<boolean> {
+    return this.sendGraphQLRequest(`mutation RejectDeletion($id: ID!) { rejectDataDeletion(id: $id) }`, { id }).pipe(
+      map((data) => data.rejectDataDeletion)
+    );
   }
 
   setOptOut(id: string, optedOut: boolean): Observable<TrackContact> {

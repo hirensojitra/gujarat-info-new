@@ -17,16 +17,16 @@
                     [(ngModel)]="mobile" placeholder="98765 43210" [attr.aria-invalid]="!!error"
                     [attr.aria-describedby]="error ? 'sc-error' : null" required>
                 @if (error) {
-                    <p id="sc-error" class="sc-error" role="alert">{{ error }}</p>
+                    <p id="sc-error" class="in-error" role="alert">{{ error }}</p>
                 }
-                <button type="submit" class="in-btn" [disabled]="sending" data-test="stop-submit">
+                <button type="submit" class="in-btn" [disabled]="!ready || sending" data-test="stop-submit">
                     {{ sending ? 'મોકલાય છે…' : 'સંપર્ક બંધ કરો' }} <small lang="en">Stop contact</small>
                 </button>
             </form>
 
             <p class="in-small">તમારી વિગતો પણ કઢાવવી હોય તો <a routerLink="/data-deletion-instructions">આ રીતે કઢાવો</a>. ફરી ફોર્મ ભરીને સંમતિ આપશો તો અમે ફરી સંપર્ક કરી શકીએ.</p>
         } @else {
-            <p class="sc-done" role="status" data-test="stop-done">{{ done }}</p>
+            <p class="in-done" role="status" data-test="stop-done">{{ done }}</p>
             <a class="in-btn" routerLink="/latest">પોસ્ટર જુઓ <small lang="en">See posters</small></a>
         }
     </main>

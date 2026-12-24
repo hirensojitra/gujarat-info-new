@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, afterNextRender } from '@angular/core';
+import { isMobileNumber } from 'src/app/common/helpers/mobile-number.helper';
 import { TrackService } from 'src/app/common/services/track.service';
 
 @Component({
@@ -7,27 +8,20 @@ import { TrackService } from 'src/app/common/services/track.service';
   styleUrls: ['./stop-contact.component.scss'],
 })
 export class StopContactComponent {
+  /** Until the page is running, the browser itself would send the form and put the number in the address. */
+  ready = false;
   mobile = '';
   sending = false;
   done: string | null = null;
   error: string | null = null;
 
-  constructor(private trackService: TrackService) {}
-
-  /** Same rule as the server: an Indian mobile (10 digits from 6–9), or + and 8–15 digits. */
-  get valid(): boolean {
-    const typed = this.mobile.trim();
-    if (!/^[\d\s+()-]+$/.test(typed)) return false;
-    let d = typed.replace(/\D/g, '');
-    if (d.startsWith('0091')) d = d.slice(4);
-    else if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
-    else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-    return /^[6-9]\d{9}$/.test(d) || (typed.startsWith('+') && d.length >= 8 && d.length <= 15);
+  constructor(private trackService: TrackService) {
+    afterNextRender(() => (this.ready = true));
   }
 
   submit(): void {
     this.error = null;
-    if (!this.valid) {
+    if (!isMobileNumber(this.mobile)) {
       this.error = 'મોબાઇલ નંબર બરાબર નથી. 10 આંકડાનો નંબર લખો.';
       return;
     }

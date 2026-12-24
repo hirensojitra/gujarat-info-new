@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 import { ToastService } from 'src/app/common/services/toast.service';
-import { TrackAuditEntry, TrackCleanupCount, TrackPrivacy, TrackService } from 'src/app/common/services/track.service';
+import { DataDeletionRequest, TrackAuditEntry, TrackCleanupCount, TrackPrivacy, TrackService } from 'src/app/common/services/track.service';
 
 export const RETENTION_CHOICES = [3, 6, 12, 24, 36, 60];
 
@@ -55,6 +55,10 @@ export class PrivacyComponent implements OnInit {
   logAction = '';
   logLoading = false;
 
+  /** null until loaded. */
+  requests: DataDeletionRequest[] | null = null;
+  requestsError: string | null = null;
+
   constructor(
     private trackService: TrackService,
     private confirmDialog: ConfirmDialogService,
@@ -63,7 +67,80 @@ export class PrivacyComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.loadRequests();
     this.loadLog();
+  }
+
+  loadRequests(): void {
+    this.requestsError = null;
+    this.trackService.getDeletionRequests().subscribe({
+      next: (r) => (this.requests = r),
+      error: (err) => (this.requestsError = err?.message || 'Could not load the deletion requests.'),
+    });
+  }
+
+  daysLabel(r: DataDeletionRequest): string {
+    const n = Math.abs(r.days_left);
+    const days = `${n} day${n === 1 ? '' : 's'}`;
+    return r.days_left < 0 ? `${days} late` : r.days_left === 0 ? 'Due today' : `${days} left`;
+  }
+
+  /** Why Delete is off for this request, or null. */
+  requestBlocked(r: DataDeletionRequest): string | null {
+    if (!r.account) return null;
+    return r.account.blocked || (this.info && !this.info.can_manage ? 'Only the Owner can delete an account.' : null);
+  }
+
+  async approve(r: DataDeletionRequest): Promise<void> {
+    if (this.busy) return;
+    const found = !!(r.contact || r.account);
+    const goes = [
+      r.contact && `the contact, their notes and ${r.contact.forms} form(s)`,
+      r.account && `the account${r.account.pictures ? ` and its ${r.account.pictures} picture(s)` : ''}`,
+    ].filter(Boolean).join(', and ');
+    const ok = await this.confirmDialog.ask({
+      title: found ? 'Delete this person\'s data?' : 'Close this request?',
+      message: found
+        ? `This removes ${goes}. It cannot be undone. Continue only if you have checked with the person that the number or email is theirs.`
+        : 'Nothing was found for this number or email. The request is closed, and the number and email in it are removed.',
+      confirmText: found ? 'Delete for good' : 'Close request',
+      danger: found,
+    });
+    if (!ok) return;
+    this.busy = true;
+    this.trackService.approveDeletion(r.id).subscribe({
+      next: () => this.requestDone(found ? 'The data was deleted' : 'Request closed'),
+      error: (err) => this.requestFailed(err),
+    });
+  }
+
+  async reject(r: DataDeletionRequest): Promise<void> {
+    if (this.busy) return;
+    const ok = await this.confirmDialog.ask({
+      title: 'Reject this request?',
+      message: 'Nothing about the person is deleted. The request is closed, and the number and email in it are removed.',
+      confirmText: 'Reject request',
+      danger: true,
+    });
+    if (!ok) return;
+    this.busy = true;
+    this.trackService.rejectDeletion(r.id).subscribe({
+      next: () => this.requestDone('Request rejected'),
+      error: (err) => this.requestFailed(err),
+    });
+  }
+
+  private requestDone(message: string): void {
+    this.busy = false;
+    this.toast.show(message, { class: 'bg-success text-light', delay: 4000 });
+    this.load();
+    this.loadRequests();
+    this.loadLog();
+  }
+
+  private requestFailed(err: any): void {
+    this.failed(err);
+    this.loadRequests();
   }
 
   load(): void {

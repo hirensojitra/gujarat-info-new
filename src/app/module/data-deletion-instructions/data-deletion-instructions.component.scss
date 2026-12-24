@@ -1,4 +1,13 @@
 @import '../info-page';
+@import '../info-form';
+
+form {
+  margin-top: 14px;
+}
+
+input + label {
+  margin-top: 14px;
+}
 
 .dd-steps {
   margin: 24px 0 8px;

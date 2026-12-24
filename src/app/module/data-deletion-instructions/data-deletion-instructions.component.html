@@ -5,19 +5,38 @@
 
     <main>
         <h1>તમારી માહિતી કાઢી નખાવો</h1>
-        <p class="in-lead">PostNew પરથી તમારી માહિતી કઢાવવા અમને ઇમેઇલ કરો.</p>
+        <p class="in-lead">PostNew પરથી તમારી માહિતી કઢાવવા નીચે વિનંતી મોકલો.</p>
         <p class="in-small"><a href="/data-deletion-instructions#english" lang="en">Read in English</a></p>
 
         <ol class="dd-steps">
             <li>
-                <h2>ઇમેઇલ મોકલો</h2>
-                <p>બટન દબાવો. ઇમેઇલ તૈયાર ખુલશે, તેમાં તમારું નામ અને પોસ્ટર ફોર્મમાં લખેલો મોબાઇલ નંબર ઉમેરો. એકાઉન્ટ હોય તો તે જ ઇમેઇલ એડ્રેસથી મોકલો.</p>
-                <a class="in-btn" href="mailto:gujaratuvach@gmail.com?subject=%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%80%20%E0%AA%AE%E0%AA%BE%E0%AA%B9%E0%AA%BF%E0%AA%A4%E0%AB%80%20%E0%AA%95%E0%AA%BE%E0%AA%A2%E0%AB%80%20%E0%AA%A8%E0%AA%BE%E0%AA%96%E0%AB%8B&amp;body=%E0%AA%A8%E0%AA%AE%E0%AA%B8%E0%AB%8D%E0%AA%A4%E0%AB%87%2C%0D%0A%0D%0APostNew%20%E0%AA%AE%E0%AA%BE%E0%AA%82%E0%AA%A5%E0%AB%80%20%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%80%20%E0%AA%AE%E0%AA%BE%E0%AA%B9%E0%AA%BF%E0%AA%A4%E0%AB%80%20%E0%AA%95%E0%AA%BE%E0%AA%A2%E0%AB%80%20%E0%AA%A8%E0%AA%BE%E0%AA%96%E0%AB%8B.%0D%0A%0D%0A%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%81%E0%AA%82%20%E0%AA%A8%E0%AA%BE%E0%AA%AE%3A%20%0D%0A%E0%AA%AA%E0%AB%8B%E0%AA%B8%E0%AB%8D%E0%AA%9F%E0%AA%B0%20%E0%AA%AB%E0%AB%8B%E0%AA%B0%E0%AB%8D%E0%AA%AE%E0%AA%AE%E0%AA%BE%E0%AA%82%20%E0%AA%B2%E0%AA%96%E0%AB%87%E0%AA%B2%E0%AB%8B%20%E0%AA%AE%E0%AB%8B%E0%AA%AC%E0%AA%BE%E0%AA%87%E0%AA%B2%20%E0%AA%A8%E0%AA%82%E0%AA%AC%E0%AA%B0%3A%20%0D%0A">ઇમેઇલ લખો <small lang="en">Write email</small></a>
-                <p class="in-small">બટન ન ચાલે તો અહીં લખો: <a href="mailto:gujaratuvach@gmail.com">gujaratuvach&#64;gmail.com</a></p>
+                <h2>તમારો નંબર લખો</h2>
+                @if (!done) {
+                    <p>પોસ્ટર ફોર્મમાં લખેલો મોબાઇલ નંબર લખો. PostNew પર એકાઉન્ટ હોય તો તેનો ઇમેઇલ પણ લખો.</p>
+                    <form (ngSubmit)="submit()" novalidate>
+                        <label for="dd-mobile">મોબાઇલ નંબર</label>
+                        <input id="dd-mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"
+                            [(ngModel)]="mobile" placeholder="98765 43210" [attr.aria-invalid]="wrong === 'mobile'"
+                            [attr.aria-describedby]="error ? 'dd-error' : null">
+                        <label for="dd-email">એકાઉન્ટનો ઇમેઇલ (હોય તો)</label>
+                        <input id="dd-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254"
+                            [(ngModel)]="email" [attr.aria-invalid]="wrong === 'email'"
+                            [attr.aria-describedby]="error ? 'dd-error' : null">
+                        @if (error) {
+                            <p id="dd-error" class="in-error" role="alert">{{ error }}</p>
+                        }
+                        <button type="submit" class="in-btn" [disabled]="!ready || sending" data-test="delete-submit">
+                            {{ sending ? 'મોકલાય છે…' : 'વિનંતી મોકલો' }} <small lang="en">Send request</small>
+                        </button>
+                    </form>
+                    <p class="in-small">વિનંતી પૂરી થાય એટલે આ નંબર અને ઇમેઇલ પણ કાઢી નખાશે. ફોર્મ ન ચાલે તો <a href="mailto:gujaratuvach@gmail.com?subject=%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%80%20%E0%AA%AE%E0%AA%BE%E0%AA%B9%E0%AA%BF%E0%AA%A4%E0%AB%80%20%E0%AA%95%E0%AA%BE%E0%AA%A2%E0%AB%80%20%E0%AA%A8%E0%AA%BE%E0%AA%96%E0%AB%8B&amp;body=%E0%AA%A8%E0%AA%AE%E0%AA%B8%E0%AB%8D%E0%AA%A4%E0%AB%87%2C%0D%0A%0D%0APostNew%20%E0%AA%AE%E0%AA%BE%E0%AA%82%E0%AA%A5%E0%AB%80%20%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%80%20%E0%AA%AE%E0%AA%BE%E0%AA%B9%E0%AA%BF%E0%AA%A4%E0%AB%80%20%E0%AA%95%E0%AA%BE%E0%AA%A2%E0%AB%80%20%E0%AA%A8%E0%AA%BE%E0%AA%96%E0%AB%8B.%0D%0A%0D%0A%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%81%E0%AA%82%20%E0%AA%A8%E0%AA%BE%E0%AA%AE%3A%20%0D%0A%E0%AA%AA%E0%AB%8B%E0%AA%B8%E0%AB%8D%E0%AA%9F%E0%AA%B0%20%E0%AA%AB%E0%AB%8B%E0%AA%B0%E0%AB%8D%E0%AA%AE%E0%AA%AE%E0%AA%BE%E0%AA%82%20%E0%AA%B2%E0%AA%96%E0%AB%87%E0%AA%B2%E0%AB%8B%20%E0%AA%AE%E0%AB%8B%E0%AA%AC%E0%AA%BE%E0%AA%87%E0%AA%B2%20%E0%AA%A8%E0%AA%82%E0%AA%AC%E0%AA%B0%3A%20%0D%0A">અમને ઇમેઇલ કરો</a>.</p>
+                } @else {
+                    <p class="in-done" role="status" data-test="delete-done">તમારી વિનંતી મળી ગઈ છે. હવે તમારે કંઈ કરવાનું નથી.</p>
+                }
             </li>
             <li>
                 <h2>અમે ખાતરી કરીશું</h2>
-                <p>બીજું કોઈ તમારી માહિતી ન કઢાવે તે માટે અમે પૂછી શકીએ કે નંબર કે એકાઉન્ટ તમારું જ છે.</p>
+                <p>બીજું કોઈ તમારી માહિતી ન કઢાવે તે માટે અમે ફોન કે ઇમેઇલ કરીને પૂછી શકીએ કે નંબર કે એકાઉન્ટ તમારું જ છે.</p>
             </li>
             <li>
                 <h2>30 દિવસમાં માહિતી નીકળી જશે</h2>
@@ -29,22 +48,23 @@
             <h2>શું કાઢી નખાશે</h2>
             <ul>
                 <li>તમારો મોબાઇલ નંબર અને તમે ભરેલાં બધાં પોસ્ટર ફોર્મ.</li>
-                <li>એકાઉન્ટ હોય તો તમારું એકાઉન્ટ અને પ્રોફાઇલ.</li>
+                <li>એકાઉન્ટ હોય તો તમારું એકાઉન્ટ, પ્રોફાઇલ અને તમે અપલોડ કરેલા ફોટા.</li>
             </ul>
             <p>માહિતી કાઢી તેની નોંધ અમે રાખીએ છીએ, પણ તેમાં તમારું નામ કે નંબર હોતાં નથી. તમે ડાઉનલોડ કરેલાં પોસ્ટર તમારા ફોનમાં જ છે, તે તમે જાતે કાઢી શકો છો.</p>
         </section>
 
         <section>
             <h2>ફક્ત સંપર્ક બંધ કરવો છે?</h2>
-            <p>તે માટે ઇમેઇલની જરૂર નથી. <a routerLink="/stop-contact">સંપર્ક બંધ કરો</a> પેજ પર તમારો નંબર લખો.</p>
+            <p>તે માટે માહિતી કાઢવાની જરૂર નથી. <a routerLink="/stop-contact">સંપર્ક બંધ કરો</a> પેજ પર તમારો નંબર લખો.</p>
         </section>
 
         <section id="english" class="in-english" lang="en">
             <h2>How to delete your PostNew data</h2>
             <ul>
-                <li><a href="mailto:gujaratuvach@gmail.com?subject=Delete%20my%20data&amp;body=Hello%2C%0D%0A%0D%0APlease%20delete%20my%20data%20from%20PostNew.%0D%0A%0D%0AMy%20name%3A%20%0D%0AMobile%20number%20I%20used%20on%20the%20poster%20form%3A%20%0D%0A">Email us</a> at gujaratuvach&#64;gmail.com with your name and the mobile number you used on the poster form. If you have an account, write from its email address.</li>
-                <li>We may ask you to confirm that the number or account is yours.</li>
-                <li>Within 30 days of confirming, we delete your number, every poster form you filled in and, if you have one, your account and profile.</li>
+                <li>In the form at the top of this page, enter the mobile number you used on the poster form (મોબાઇલ નંબર) and, if you have an account, its email (ઇમેઇલ). Then press Send request.</li>
+                <li><a href="mailto:gujaratuvach@gmail.com?subject=Delete%20my%20data&amp;body=Hello%2C%0D%0A%0D%0APlease%20delete%20my%20data%20from%20PostNew.%0D%0A%0D%0AMy%20name%3A%20%0D%0AMobile%20number%20I%20used%20on%20the%20poster%20form%3A%20%0D%0A">Email us</a>, if the form doesn't work, at gujaratuvach&#64;gmail.com.</li>
+                <li>We may call or email you to confirm that the number or account is yours.</li>
+                <li>Within 30 days of confirming, we delete your number, every poster form you filled in and, if you have one, your account, profile and uploaded pictures.</li>
             </ul>
             <p>We keep a record that a deletion was made, without your name or number. If you only want us to stop contacting you, use the <a routerLink="/stop-contact">Stop contact</a> page.</p>
             <p>PostNew, 13, City Point Complex, Nr Bus Stand, Amreli 365601, Gujarat</p>

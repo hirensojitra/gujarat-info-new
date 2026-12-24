@@ -19,6 +19,7 @@
         </a>
         <a routerLink="/track/privacy" class="btn btn-outline-secondary rounded-pill px-3">
           <mat-icon inline="true" class="me-1">shield</mat-icon> Privacy
+          <span *ngIf="deletionCount" class="badge text-bg-danger ms-1" data-test="deletion-count">{{ deletionCount }} to delete</span>
         </a>
         <button type="button" class="btn rounded-pill px-3" [class.btn-danger]="dueCount > 0" [class.btn-outline-secondary]="!dueCount"
                 (click)="showDue()" [disabled]="!dueCount" data-test="due">

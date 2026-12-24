@@ -6,6 +6,43 @@
     <h2 class="fw-bold mb-1 text-dark">Privacy and data</h2>
     <p class="text-muted mb-4">How long poster forms are kept, what is left over, and who did what.</p>
 
+    <!-- Data deletion requests -->
+    <div class="card border-0 shadow-sm rounded-4 mb-3">
+      <div class="card-body p-4">
+        <h3 class="h6 fw-bold mb-1">Data deletion requests</h3>
+        <p class="small text-muted">Sent on the <a routerLink="/data-deletion-instructions" target="_blank" rel="noopener">data deletion page</a>, which promises an answer in 30 days.
+          Anyone can type a number, so call or email the person before you delete.</p>
+        <div *ngIf="requestsError" class="alert alert-danger d-flex justify-content-between align-items-center gap-3 mb-0">
+          <span>{{ requestsError }}</span>
+          <button type="button" class="btn btn-outline-danger btn-sm" (click)="loadRequests()">Try again</button>
+        </div>
+        <p *ngIf="requests && !requests.length" class="text-muted mb-0" data-test="no-requests">No open requests.</p>
+        <ul *ngIf="requests?.length" class="list-unstyled mb-0">
+          <li *ngFor="let r of requests" class="border-top py-3 d-flex flex-wrap justify-content-between gap-3" data-test="request">
+            <div>
+              <div class="fw-semibold">
+                <a *ngIf="r.mobile" [href]="'tel:' + r.mobile" class="me-3">{{ r.mobile }}</a>
+                <a *ngIf="r.email" [href]="'mailto:' + r.email">{{ r.email }}</a>
+              </div>
+              <div class="small">
+                <span *ngIf="r.contact">Contact: <a [routerLink]="['/track/contacts', r.contact.id]">{{ r.contact.name || 'No name' }}</a><span *ngIf="r.contact.village">, {{ r.contact.village }}</span>, {{ r.contact.forms }} form(s).</span>
+                <span *ngIf="r.account"> Account: {{ r.account.name || 'No name' }}, {{ r.account.pictures }} picture(s).</span>
+                <span *ngIf="!r.contact && !r.account" class="text-muted">Nothing found for this person.</span>
+              </div>
+              <div *ngIf="requestBlocked(r) as why" class="small text-danger">{{ why }}</div>
+              <div class="small text-muted">Asked {{ r.requested_at | date: 'dd MMM yyyy' }}.
+                <span class="fw-semibold" [class.text-danger]="r.days_left <= 7">{{ daysLabel(r) }}</span></div>
+            </div>
+            <div class="d-flex gap-2 align-items-start">
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="reject(r)" [disabled]="busy" data-test="request-reject">Reject</button>
+              <button type="button" class="btn btn-sm" [class.btn-danger]="r.contact || r.account" [class.btn-primary]="!r.contact && !r.account"
+                      (click)="approve(r)" [disabled]="busy || !!requestBlocked(r)" data-test="request-approve">{{ r.contact || r.account ? 'Delete data' : 'Close' }}</button>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
     <div *ngIf="errorMessage" class="alert alert-danger d-flex justify-content-between align-items-center gap-3">
       <span>{{ errorMessage }}</span>
       <button type="button" class="btn btn-outline-danger btn-sm" (click)="load()">Try again</button>
