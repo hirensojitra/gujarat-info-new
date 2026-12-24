@@ -143,12 +143,6 @@ export const ADMIN_MENU: MenuItem[] = [
     ],
   },
   {
-    label: 'Frame Management',
-    icon: 'fa-square',
-    link: '/frame-management',
-    role: ['ADMINISTRATOR', 'OWNER'],
-  },
-  {
     label: 'Image Manager',
     icon: 'fa-picture-o',
     link: '/settings/image-manager',

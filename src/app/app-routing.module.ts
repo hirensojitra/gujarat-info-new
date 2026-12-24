@@ -200,20 +200,6 @@ const routes: Routes = [
         ],
       },
       {
-        path: 'frame-management',
-        canActivate: [AuthGuard, RoleGuard],
-        data: { roleCode: ['OWNER', 'ADMINISTRATOR'], title: 'Frame Management | PostNew' },
-        children: [
-          {
-            path: '',
-            loadChildren: () =>
-              import('./module/frame-management/frame-management.module').then(
-                (m) => m.FrameManagementModule
-              ),
-          },
-        ],
-      },
-      {
         path: 'images',
         children: [
           {

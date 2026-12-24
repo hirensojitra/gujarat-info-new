@@ -30,7 +30,6 @@ const DESCRIPTIONS: Record<string, string> = {
   '/img-upload': 'Mobile back cover skin editor',
   '/img': 'Image folders',
   '/user-img': "Users' image folders",
-  '/frame-management': 'Poster frames',
   '/settings/image-manager': 'Your uploaded images',
 };
 
