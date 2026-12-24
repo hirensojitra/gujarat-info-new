@@ -51,6 +51,7 @@ import {
   switchMap,
   take,
   tap,
+  timeout,
 } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TrackService } from 'src/app/common/services/track.service';
@@ -85,6 +86,11 @@ interface data {
   dependency?: string;
   api?: string;
 }
+/** How long the server waits for the API before it sends the page without the poster. */
+const SERVER_WAIT_MS = 4000;
+/** How long the browser waits before it offers to try again. */
+const BROWSER_WAIT_MS = 45000;
+
 @Component({
   selector: 'app-poster',
   templateUrl: './poster.component.html',
@@ -231,11 +237,11 @@ export class PosterComponent implements OnInit, OnDestroy {
       const params = await firstValueFrom(this.route.paramMap);
       const id = params.get('img');
       if (id) {
-        // fetch the real post from your service
         try {
-           this.postDetailsDefault = await firstValueFrom(this.electionPostService.getPostById(id, true));
-        } catch (e) {
-           this.postDetailsDefault = await firstValueFrom(this.PS.getPostById(id, true));
+          this.postDetailsDefault = await firstValueFrom(this.findPost(id).pipe(timeout(SERVER_WAIT_MS)));
+        } catch (err: any) {
+          // Not found, or the API is stuck: send the page anyway. The browser asks again.
+          console.error(`Poster ${id} not rendered on the server:`, err?.status || err?.name || err);
         }
         if (this.postDetailsDefault) {
           normalizePostTextData(this.postDetailsDefault);
@@ -287,10 +293,9 @@ export class PosterComponent implements OnInit, OnDestroy {
                   ) {
                     return of(this.postDetailsDefault);
                   }
-                  return this.electionPostService.getPostById(id, true).pipe(
-                    catchError(() => this.PS.getPostById(id, true))
-                  );
-                })
+                  return this.findPost(id);
+                }),
+                timeout(BROWSER_WAIT_MS)
               );
             }
             if (
@@ -300,10 +305,7 @@ export class PosterComponent implements OnInit, OnDestroy {
             ) {
               return of(this.postDetailsDefault);
             }
-            // Try election service first for election IDs, then fallback to regular posters
-            return this.electionPostService.getPostById(id, true).pipe(
-                catchError(() => this.PS.getPostById(id, true))
-            );
+            return this.findPost(id).pipe(timeout(BROWSER_WAIT_MS));
           }),
           tap((post) => {
             this.postDetailsDefault = normalizePostTextData(post);
@@ -327,7 +329,7 @@ export class PosterComponent implements OnInit, OnDestroy {
           }),
           catchError((err) => {
             const status = err?.status;
-            if (status === 0 || status === 429 || status >= 500 || err?.networkError) this.loadFailed = true;
+            if (status === 0 || status === 429 || status >= 500 || err?.networkError || err?.name === 'TimeoutError') this.loadFailed = true;
             else this.isNotFound = true;
             console.error('Error fetching post:', err);
             this.postStatus = 'Error loading image';
@@ -338,6 +340,11 @@ export class PosterComponent implements OnInit, OnDestroy {
         .subscribe();
 
     }
+  }
+
+  /** Election posters first, then the regular ones. */
+  private findPost(id: string) {
+    return this.electionPostService.getPostById(id, true).pipe(catchError(() => this.PS.getPostById(id, true)));
   }
 
   private async setupThumbnail() {
