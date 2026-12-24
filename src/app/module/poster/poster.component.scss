@@ -156,6 +156,36 @@ main {
   height: 100%;
 }
 
+// The poster spot of the field in use (a layer over the poster, not part of it).
+.pp-spot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+
+  ::ng-deep .pp-spot-halo,
+  ::ng-deep .pp-spot-line {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    animation: pp-spot-in 160ms ease-out;
+  }
+  ::ng-deep .pp-spot-halo {
+    stroke: #fff;
+    stroke-width: 6px;
+    stroke-opacity: 0.9;
+  }
+  ::ng-deep .pp-spot-line {
+    stroke: #3963ee;
+    stroke-width: 2.5px;
+    stroke-dasharray: 7 5;
+  }
+}
+
+@keyframes pp-spot-in {
+  from { opacity: 0; }
+}
+
 .pp-thumb {
   object-fit: contain;
   opacity: 0.8;
@@ -206,6 +236,10 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .pp-made .pp-frame {
+    animation: none;
+  }
+
+  .pp-spot ::ng-deep * {
     animation: none;
   }
 

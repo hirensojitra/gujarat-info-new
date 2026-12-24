@@ -1338,6 +1338,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.drawing = this.drawSVG({ live: true }).catch((e) => console.error('Live preview failed:', e));
     await this.drawing;
     this.drawing = null;
+    this.showSpot(); // the text changed size: follow it
     if (this.redrawAgain) { this.redrawAgain = false; this.redrawLive(); }
   }
   private stopLivePreview(): void {
@@ -1538,6 +1539,10 @@ export class PosterComponent implements OnInit, OnDestroy {
   onFormFocusIn(ev: FocusEvent): void {
     const wasTyping = this.typing;
     this.typing = true;
+    const owner = (ev.target as HTMLElement).closest('[data-field]') as HTMLElement | null;
+    this.activeField = owner?.dataset['field'] || null;
+    // Wait a frame: on phones the poster shrinks first (the outline is drawn in its coordinates anyway).
+    requestAnimationFrame(() => this.showSpot());
     if (!this.isBrowser || !window.matchMedia('(max-width: 991.98px)').matches) return;
     // The small poster covers the top third: bring the field in use to the middle.
     const field = (ev.target as HTMLElement).closest('.pp-field') as HTMLElement | null;
@@ -1546,7 +1551,57 @@ export class PosterComponent implements OnInit, OnDestroy {
   onFormFocusOut(ev: FocusEvent): void {
     const form = ev.currentTarget as HTMLElement;
     const next = ev.relatedTarget as Node | null;
-    if (!next || !form.contains(next)) this.typing = false;
+    if (!next || !form.contains(next)) {
+      this.typing = false;
+      this.activeField = null;
+      this.showSpot();
+    }
+  }
+
+  /** The field in use: its spot on the poster is outlined. */
+  private activeField: string | null = null;
+  @ViewChild('spotLayer') private spotLayer?: ElementRef<SVGSVGElement>;
+
+  /**
+   * Outline the poster layer of the field in use, in a layer over the poster (never inside
+   * it, so the downloaded image is unchanged). Photo frames keep their shape; text gets a
+   * box around it. Rotation and any parent transform carry over.
+   */
+  showSpot(): void {
+    const layer = this.spotLayer?.nativeElement;
+    if (!this.isBrowser || !layer) return;
+    while (layer.firstChild) layer.removeChild(layer.firstChild);
+    const svg = this.imageDraw?.nativeElement as SVGSVGElement | undefined;
+    if (!this.activeField || !svg || this.canDownload || this.showThumbnail) return;
+    const el = svg.querySelector(`[data-id="${CSS.escape(this.activeField)}"]`) as SVGGraphicsElement | null;
+    const toSvg = el?.getScreenCTM?.();
+    const svgCtm = svg.getScreenCTM();
+    if (!el || !toSvg || !svgCtm) return;
+    const m = svgCtm.inverse().multiply(toSvg);
+    const NS = 'http://www.w3.org/2000/svg';
+    let shape: SVGElement;
+    if (el.tagName === 'text') {
+      const b = el.getBBox();
+      if (!b.width && !b.height) return;
+      const pad = Math.max(b.height * 0.18, 4);
+      shape = document.createElementNS(NS, 'rect');
+      shape.setAttribute('x', String(b.x - pad));
+      shape.setAttribute('y', String(b.y - pad));
+      shape.setAttribute('width', String(b.width + pad * 2));
+      shape.setAttribute('height', String(b.height + pad * 2));
+      shape.setAttribute('rx', String(pad));
+    } else {
+      // A photo frame: the same shape, outlined.
+      shape = el.cloneNode(false) as SVGElement;
+      for (const name of ['id', 'data-id', 'style', 'filter', 'fill', 'class', 'transform', 'clip-path', 'mask']) shape.removeAttribute(name);
+    }
+    shape.setAttribute('transform', `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);
+    // Two strokes, so the outline shows on light and dark posters alike.
+    const halo = shape.cloneNode(false) as SVGElement;
+    halo.setAttribute('class', 'pp-spot-halo');
+    shape.setAttribute('class', 'pp-spot-line');
+    layer.appendChild(halo);
+    layer.appendChild(shape);
   }
 
   private photoElement(index: string) {

@@ -96,6 +96,8 @@
                         <svg #imageDraw class="pp-poster" role="img"
                             [attr.aria-label]="(canDownload ? 'તમારું પોસ્ટર: ' : 'પોસ્ટર: ') + (postDetails.title || '')"
                             [class.d-none]="showThumbnail"></svg>
+                        <svg #spotLayer class="pp-spot" aria-hidden="true" focusable="false"
+                            [attr.viewBox]="'0 0 ' + (postDetails.w || 0) + ' ' + (postDetails.h || 0)"></svg>
                         @if (!colors.length) {
                             <div class="pp-loading" role="status">
                                 <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
@@ -112,7 +114,7 @@
                                 (focusin)="onFormFocusIn($event)" (focusout)="onFormFocusOut($event)">
                                 <p class="pp-hint">તમારી વિગતો ભરો. પોસ્ટર તરત બદલાશે.</p>
                                 @for (field of dataset; track field.id; let i = $index) {
-                                    <div class="pp-field">
+                                    <div class="pp-field" [attr.data-field]="field.id">
                                         @if (field.type === 'text' || field.type === 'date') {
                                             <label class="pp-label" [for]="'pf-' + field.id" [attr.lang]="langOf(field.title)">{{field.title}}</label>
                                             <input class="form-control pp-input" [type]="field.type" [id]="'pf-' + field.id"
