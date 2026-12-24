@@ -41,6 +41,23 @@ $pp-line: #c5cad8;
   }
 }
 
+// Details still missing: the same button, quieter until the form is complete.
+// It stays a button: pressing it shows what is missing.
+.pp-btn-main.pp-btn-waiting {
+  background: #e6ebfc;
+  color: #2a44b8;
+
+  &:hover,
+  &:active {
+    background: #d9e0fb;
+    color: #2a44b8;
+  }
+
+  .pp-en {
+    color: #2a44b8;
+  }
+}
+
 .pp-btn-send {
   background: $pp-green;
 

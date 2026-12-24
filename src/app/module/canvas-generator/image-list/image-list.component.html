@@ -81,6 +81,10 @@
                                 <ng-template #noCat><span class="post-category text-muted fst-italic">No category</span></ng-template>
                                 <span class="post-code" title="Post code">{{ post.id }}</span>
                             </div>
+                            <p class="post-funnel" *ngIf="funnel[post.id] as f"
+                                title="Last 30 days: visitors who opened the poster page, made their poster, and downloaded or sent it">
+                                30 days: {{ f.opened }} opened, {{ f.made }} made, {{ f.saved }} saved
+                            </p>
                             <div class="post-actions">
                                 <button type="button" class="btn btn-sm btn-primary" *ngIf="isAdmin$ | async"
                                     (click)="navigateToEdit(post.id)" title="Open in the post editor (new tab)">

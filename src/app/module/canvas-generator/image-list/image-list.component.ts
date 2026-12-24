@@ -12,16 +12,19 @@ import {
   catchError,
   debounceTime,
   distinctUntilChanged,
+  filter,
   map,
   shareReplay,
   startWith,
   switchMap,
+  take,
   takeUntil,
   tap,
 } from 'rxjs/operators';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
 import { RoleService } from 'src/app/common/services/role.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
+import { PostDetailService } from 'src/app/common/services/post-detail.service';
 import { CategoryService } from 'src/app/common/services/category.service';
 import {
   MinimalPost,
@@ -83,7 +86,11 @@ export class ImageListComponent implements OnInit, OnDestroy {
   private searchInput$ = new Subject<string>();
   private destroy$ = new Subject<void>();
 
+  /** Admins: last 30 days of opened / made / saved per poster. */
+  public funnel: Record<string, { opened: number; made: number; saved: number }> = {};
+
   constructor(
+    private funnelSvc: PostDetailService,
     private route: ActivatedRoute,
     private router: Router,
     private postSvc: NewPostDetailService,
@@ -106,6 +113,17 @@ export class ImageListComponent implements OnInit, OnDestroy {
       shareReplay({ bufferSize: 1, refCount: true }),
       takeUntil(this.destroy$)
     );
+    this.isAdmin$
+      .pipe(
+        filter(Boolean),
+        take(1),
+        switchMap(() => this.funnelSvc.funnelTotals(30).pipe(catchError(() => of(null)))),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((r) => {
+        this.funnel = r?.totals || {};
+        this.cdr.markForCheck();
+      });
 
     const params$ = this.route.queryParams.pipe(
       map((p): ListParams => {

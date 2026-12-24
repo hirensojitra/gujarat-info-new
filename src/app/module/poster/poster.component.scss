@@ -1,6 +1,5 @@
 // Poster page. The page takes a dark colour from the poster (--pp-field, set by the component
 // and darkened until white text passes 4.5:1). The form sits on white paper over it.
-@use './parts/poster-buttons.scss';
 
 $ink: #1e2333;
 $ink-soft: #4a5068;
@@ -73,7 +72,7 @@ main {
 }
 
 .pp-title {
-  padding: 1rem 1rem 0.875rem;
+  padding: 0.75rem 1rem 0.625rem;
   text-align: center;
 
   @media (min-width: $wide) {
@@ -85,7 +84,7 @@ main {
   h1 {
     margin: 0 0 0.375rem;
     font-family: 'Baloo Bhai 2', 'Hind Vadodara', sans-serif;
-    font-size: clamp(1.375rem, 1rem + 2vw, 2.25rem);
+    font-size: clamp(1.25rem, 0.9rem + 2vw, 2.25rem);
     font-weight: 700;
     line-height: 1.15;
     text-wrap: balance;
@@ -100,9 +99,10 @@ main {
   line-height: 1.45;
 
   @media (max-width: $phone-max) {
-    // Two lines above the poster on phones; the rest is in the page description.
+    // One line above the poster on phones; the rest is in the page description.
+    font-size: 0.9375rem;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
@@ -132,7 +132,8 @@ main {
 }
 
 .pp-frame {
-  --pp-maxh: 78vh;
+  // Phones: the poster leaves room for the first field on the first screen.
+  --pp-maxh: 62svh;
   position: relative;
   aspect-ratio: var(--pp-w) / var(--pp-h);
   width: min(100%, calc(var(--pp-maxh) * var(--pp-w) / var(--pp-h)));
@@ -272,8 +273,9 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 9rem;
+  height: 11rem;
   max-width: 100%;
+  margin-inline: auto;
   aspect-ratio: var(--slot-ratio, 1);
   padding: 0;
   overflow: hidden;
@@ -281,7 +283,7 @@ main {
   border-radius: 0.75rem;
   background: #f1f3f9;
   color: $blue;
-  font-size: 2rem;
+  font-size: 2.5rem;
 
   &:hover {
     border-color: $blue;
@@ -315,7 +317,8 @@ main {
 
 .pp-slot-action {
   display: block;
-  margin-top: 0.375rem;
+  margin-top: 0.5rem;
+  text-align: center;
   color: $blue;
   font-weight: 600;
 }
@@ -331,10 +334,17 @@ main {
     margin-left: -2rem;
   }
 
-  .pp-en {
-    margin-top: 0.25rem;
-    color: $ink-soft;
-    opacity: 1;
+}
+
+.pp-consent-en {
+  margin-top: 0.25rem;
+  color: $ink-soft;
+  font-size: 0.875rem;
+
+  summary {
+    width: fit-content;
+    color: $blue;
+    cursor: pointer;
   }
 }
 

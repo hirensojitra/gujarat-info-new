@@ -1,4 +1,5 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { SKIP_GLOBAL_LOADER } from '../interceptor/http-loader.interceptor';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { PostDetails } from '../interfaces/image-element';
@@ -76,6 +77,16 @@ export class PostDetailService {
   }
   downloadCounter(id: string): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/download-counter/${id}`);
+  }
+  /** Count a step on the poster page (no visitor details are sent). Never fails loudly. */
+  countStep(id: string, step: 'open' | 'made' | 'saved'): void {
+    this.http
+      .post(`${this.baseUrl}/funnel/${id}`, { step }, { context: new HttpContext().set(SKIP_GLOBAL_LOADER, true) })
+      .subscribe({ error: () => {} });
+  }
+  /** Admins: opened, made and saved totals per poster over the last `days` days. */
+  funnelTotals(days = 30): Observable<{ days: number; totals: Record<string, { opened: number; made: number; saved: number }> }> {
+    return this.http.get<any>(`${this.baseUrl}/funnel`, { params: { days } });
   }
   updateDownloadCounter(id: string): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/update-download-counter/${id}`);

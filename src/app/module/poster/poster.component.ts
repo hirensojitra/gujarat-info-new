@@ -88,7 +88,7 @@ interface data {
 @Component({
   selector: 'app-poster',
   templateUrl: './poster.component.html',
-  styleUrls: ['./poster.component.scss'],
+  styleUrls: ['./poster.component.scss', './parts/poster-buttons.scss'],
 })
 export class PosterComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
@@ -338,6 +338,12 @@ export class PosterComponent implements OnInit, OnDestroy {
     // construct the URL
     this.thumbnailUrl =
       this.imgUrl + this.postDetailsDefault.id + '?quality=100';
+    if (this.isBrowser) {
+      try {
+        const known = localStorage.getItem(this.colorKey());
+        if (known && /^#[0-9a-f]{6}$/i.test(known)) this.fieldColor = known;
+      } catch {}
+    }
     this.showThumbnail = true;
   }
   detectInAppBrowser() {
@@ -422,6 +428,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     try {
       this.postDetails = post;
       this.isDeleted = post.deleted;
+      if (this.isBrowser && !post.deleted && this.imgParam) this.PS.countStep(this.imgParam, 'open');
       if (!post.deleted) {
         this.postStatus = 'loading';
         // 1) Synchronous Phase: Lock and Replace bound variables
@@ -1302,6 +1309,20 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.formData = g;
   }
 
+  /**
+   * How many details are still needed: shown on the main button until there are none.
+   * Read on each render (a handful of controls): place lists are switched on later
+   * without events, so a count kept from events would go stale.
+   */
+  get missing(): number {
+    const left = new Set<string>();
+    for (const [name, c] of Object.entries(this.formData.controls)) {
+      // A photo has two controls (the picture and its file): count it once.
+      if (c.invalid) left.add(name.replace(/-file$/, ''));
+    }
+    return left.size;
+  }
+
   /** The poster follows the form: redraw shortly after the visitor stops typing. */
   private liveTimer: ReturnType<typeof setTimeout> | null = null;
   private drawing: Promise<void> | null = null;
@@ -1455,6 +1476,7 @@ export class PosterComponent implements OnInit, OnDestroy {
 
       await this.drawSVG();
       this.canDownload = true;
+      if (this.imgParam) this.PS.countStep(this.imgParam, 'made');
       this.submitted = false;
       this.formData.reset({}, { emitEvent: false });
       this.scrollToActions();
@@ -1675,6 +1697,7 @@ export class PosterComponent implements OnInit, OnDestroy {
   }
 
   private countDownload(): void {
+    this.PS.countStep(this.imgParam, 'saved');
     this.PS.updateDownloadCounter(this.imgParam).subscribe({
       next: (post) => {
         if (!post) return;
@@ -1738,7 +1761,10 @@ export class PosterComponent implements OnInit, OnDestroy {
   // poster.component.ts
 
   /** The page's background: a dark colour from the poster, dark enough for white text. */
-  fieldColor = '#24356f';
+  fieldColor = '#3a3f4f';
+  private colorKey(): string {
+    return 'pp-color:' + (this.postDetailsDefault?.id || '');
+  }
 
   async onImgLoad(imageUrl: string): Promise<void> {
     if (!this.isBrowser) return;
@@ -1751,7 +1777,11 @@ export class PosterComponent implements OnInit, OnDestroy {
         .sort((x, y) => x.l - y.l);
       // The second darkest, as before (the darkest is often near black).
       const pick = (byLight[1] || byLight[0])?.hex;
-      if (pick) this.fieldColor = this.darkenForWhiteText(pick);
+      if (pick) {
+        this.fieldColor = this.darkenForWhiteText(pick);
+        // Next visit: the page opens in this colour at once.
+        try { localStorage.setItem(this.colorKey(), this.fieldColor); } catch {}
+      }
     } catch (err) {
       console.error('Color extraction failed', err);
     }

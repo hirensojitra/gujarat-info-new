@@ -110,7 +110,7 @@
                         @if (!canDownload && dataset.length) {
                             <form [formGroup]="formData" (ngSubmit)="onSubmitFormData()" class="pp-form" novalidate
                                 (focusin)="onFormFocusIn($event)" (focusout)="onFormFocusOut($event)">
-                                <p class="pp-hint">તમારી વિગતો ભરો. પોસ્ટર તરત બદલાશે. બધી વિગતો જરૂરી છે.</p>
+                                <p class="pp-hint">તમારી વિગતો ભરો. પોસ્ટર તરત બદલાશે.</p>
                                 @for (field of dataset; track field.id; let i = $index) {
                                     <div class="pp-field">
                                         @if (field.type === 'text' || field.type === 'date') {
@@ -183,9 +183,12 @@
                                             [attr.aria-describedby]="'consent-more' + (showError('consent') ? ' consent-error' : '')">
                                         <label class="form-check-label" for="consent">
                                             હું સંમત છું કે PostNew મારો મોબાઇલ નંબર અને અહીં લખેલી વિગતો સાચવી શકે અને આ પોસ્ટર વિશે મારો સંપર્ક કરી શકે.
-                                            <span class="pp-en" lang="en">I agree that PostNew may save my mobile number and the details I enter here, and may contact me about this poster.</span>
                                         </label>
                                         <div class="invalid-feedback" id="consent-error">પોસ્ટર બનાવવા માટે આ બોક્સ પર ટિક કરો.</div>
+                                        <details class="pp-consent-en" lang="en">
+                                            <summary>In English</summary>
+                                            I agree that PostNew may save my mobile number and the details I enter here, and may contact me about this poster.
+                                        </details>
                                         <p class="pp-small" id="consent-more">
                                             તમે ગમે ત્યારે તમારી વિગતો કાઢી નાખવા કહી શકો છો.
                                             <span class="pp-links">
@@ -197,9 +200,14 @@
                                 }
 
                                 <div class="pp-field">
-                                    <button type="submit" class="btn pp-btn-main w-100">
-                                        મારું પોસ્ટર બનાવો
-                                        <span class="pp-en" lang="en">Make my poster</span>
+                                    <button type="submit" class="btn pp-btn-main w-100" [class.pp-btn-waiting]="missing > 0">
+                                        @if (missing > 0) {
+                                            {{ missing }} {{ missing === 1 ? 'વિગત' : 'વિગતો' }} બાકી
+                                            <span class="pp-en" lang="en">{{ missing }} {{ missing === 1 ? 'detail' : 'details' }} left</span>
+                                        } @else {
+                                            મારું પોસ્ટર બનાવો
+                                            <span class="pp-en" lang="en">Make my poster</span>
+                                        }
                                     </button>
                                     <button type="button" class="btn pp-btn-quiet w-100" (click)="startAgain()">ફોર્મ ખાલી કરો</button>
                                 </div>
