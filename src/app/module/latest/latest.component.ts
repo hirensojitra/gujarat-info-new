@@ -13,8 +13,8 @@ import {
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { Subscription, timeout } from 'rxjs';
+import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
+import { Subject, Subscription, debounceTime, timeout } from 'rxjs';
 
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { MinimalPost } from 'src/app/graphql/types/post-detail.types';
@@ -27,6 +27,18 @@ const TALLEST = 1.4;
 /** Where the list is kept for when the visitor comes back to it. */
 const KEEP_KEY = 'latest-posters';
 const KEEP_FOR_MS = 30 * 60 * 1000;
+
+/** Filter buttons in Gujarati, by category name. A category not listed here shows its own name. */
+const CATEGORY_LABELS: Record<string, string> = {
+  festival: 'તહેવાર',
+  events: 'કાર્યક્રમ',
+  campaign: 'પ્રચાર',
+  congratulations: 'અભિનંદન',
+  birthday: 'જન્મદિવસ',
+  shradhanjali: 'શ્રદ્ધાંજલી',
+  business: 'વ્યવસાય',
+  advertisements: 'જાહેરાત',
+};
 
 interface Card {
   id: string;
@@ -64,13 +76,23 @@ export class LatestComponent implements OnInit, OnDestroy {
   readonly cards = signal<Card[]>([]);
   readonly total = signal(0);
   readonly search = signal('');
+  /** Text in the search box. The address follows it, and only Back or a link changes it. */
+  readonly boxText = signal('');
+  readonly category = signal('');
+  readonly popular = signal(false);
+  readonly categories = signal<{ id: string; label: string }[]>([]);
+  /** The list on screen is about to be replaced by a new search or filter. */
+  readonly replacing = signal(false);
+  readonly filtered = computed(() => !!(this.search() || this.category()));
   readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
   readonly hasMore = computed(() => this.cards().length < this.total());
   readonly noPicture = signal<ReadonlySet<string>>(new Set());
   readonly placeholders = Array.from({ length: 10 }, (_, i) => i);
 
-  private sortBy = 'created_at';
-  private order = 'desc';
+  private askedFor = '';
+  private readonly typed = new Subject<string>();
+  private typedSub?: Subscription;
+  private categoriesSub?: Subscription;
   private page = 0;
   private scrollY = 0;
   private routeSub?: Subscription;
@@ -79,6 +101,14 @@ export class LatestComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // The server sends the page with placeholders; the browser fills the list.
     if (!this.isBrowser) return;
+    this.categoriesSub = this.posts.getPosterCategories().subscribe({
+      next: (list) =>
+        this.categories.set(
+          list.map((c) => ({ id: c.id, label: CATEGORY_LABELS[c.name.trim().toLowerCase()] ?? c.name.trim() }))
+        ),
+      error: () => {}, // the page works without the filter buttons
+    });
+    this.typedSub = this.typed.pipe(debounceTime(400)).subscribe((text) => this.find(text));
     let comingBack = this.isComingBack();
     this.routeSub = this.route.queryParamMap.subscribe((params) => {
       this.readAddress(params);
@@ -90,6 +120,8 @@ export class LatestComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.keep();
     this.routeSub?.unsubscribe();
+    this.typedSub?.unsubscribe();
+    this.categoriesSub?.unsubscribe();
     this.listSub?.unsubscribe();
     // The next page starts at its top, not at this list's scroll position.
     if (this.isBrowser) window.scrollTo(0, 0);
@@ -97,7 +129,7 @@ export class LatestComponent implements OnInit, OnDestroy {
 
   @HostListener('window:pagehide')
   keep(): void {
-    if (!this.isBrowser || !this.cards().length) return;
+    if (!this.isBrowser || !this.cards().length || this.replacing()) return;
     const list: KeptList = {
       key: this.listKey(),
       at: Date.now(),
@@ -126,15 +158,18 @@ export class LatestComponent implements OnInit, OnDestroy {
         page: this.page + 1,
         limit: PAGE_SIZE,
         search: this.search(),
-        sortBy: this.sortBy,
-        order: this.order,
+        loose: true,
+        category_id: this.category() || null,
+        sortBy: this.popular() ? 'download_counter' : 'created_at',
+        order: 'desc',
         published: true,
         info_show: true,
       })
       .pipe(timeout(30000))
       .subscribe({
         next: ({ posts, pagination }) => {
-          const before = this.cards();
+          const before = this.replacing() ? [] : this.cards();
+          this.replacing.set(false);
           const known = new Set(before.map((c) => c.id));
           const added = posts.filter((p) => !known.has(p.id)).map(toCard);
           this.page++;
@@ -144,8 +179,46 @@ export class LatestComponent implements OnInit, OnDestroy {
           this.state.set('ready');
           if (before.length && added.length) this.focusCard(before.length);
         },
-        error: () => this.state.set('failed'),
+        error: () => {
+          if (this.replacing()) this.cards.set([]);
+          this.replacing.set(false);
+          this.state.set('failed');
+        },
       });
+  }
+
+  onType(text: string): void {
+    this.boxText.set(text);
+    this.typed.next(text);
+  }
+
+  /** Enter or the keyboard's search key: search now and put the keyboard away. */
+  onSearch(event: Event, box: HTMLInputElement): void {
+    event.preventDefault();
+    this.find(box.value);
+    box.blur();
+  }
+
+  show(change: Params): void {
+    this.go(change, false);
+  }
+
+  private find(text: string): void {
+    const search = text.trim();
+    if (search === this.search()) return;
+    this.askedFor = search;
+    // Letters typed one after another are one step for the Back button.
+    this.go({ search: search || null }, !!(search && this.search()));
+  }
+
+  /** The address holds the search and filters, so Back, reload and shared links keep them. */
+  private go(change: Params, replaceUrl: boolean): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page: null, limit: null, order: null, ...change },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
   }
 
   previewUrl(id: string, width: 320 | 480): string {
@@ -161,21 +234,24 @@ export class LatestComponent implements OnInit, OnDestroy {
   }
 
   private startList(): void {
-    this.cards.set([]);
-    this.total.set(0);
+    this.replacing.set(this.cards().length > 0);
     this.page = 0;
     this.loadMore();
   }
 
-  /** Old links may carry search and order. Their page and limit no longer apply. */
+  /** Old links may also carry page, limit and order, which no longer apply. */
   private readAddress(params: ParamMap): void {
     this.search.set((params.get('search') ?? '').trim());
-    this.sortBy = params.get('sortBy') || 'created_at';
-    this.order = params.get('order') || 'desc';
+    if (this.search() !== this.askedFor) {
+      this.askedFor = this.search();
+      this.boxText.set(this.search());
+    }
+    this.category.set(/^\d+$/.test(params.get('category') ?? '') ? params.get('category')! : '');
+    this.popular.set(params.get('sortBy') === 'download_counter');
   }
 
   private listKey(): string {
-    return JSON.stringify([this.search(), this.sortBy, this.order]);
+    return JSON.stringify([this.search(), this.category(), this.popular()]);
   }
 
   private isComingBack(): boolean {

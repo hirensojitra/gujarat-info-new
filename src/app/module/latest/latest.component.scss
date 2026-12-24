@@ -61,7 +61,6 @@ h2 {
   h1 {
     font-size: 24px;
     text-wrap: balance;
-    overflow-wrap: anywhere;
   }
 
   p {
@@ -76,6 +75,101 @@ h2 {
       font-size: 34px;
     }
   }
+}
+
+// ---- Search, order and filter buttons
+.lp-find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-bottom: 20px;
+
+  @media (min-width: 768px) {
+    grid-template-columns: 420px 200px 1fr;
+    margin-bottom: 28px;
+  }
+}
+
+.lp-search {
+  position: relative;
+
+  i {
+    position: absolute;
+    top: 50%;
+    left: 15px;
+    color: $ink-soft;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    padding: 0 12px 0 42px;
+  }
+}
+
+.lp-search input,
+.lp-sort {
+  height: 48px;
+  border: 1.5px solid $line;
+  border-radius: 12px;
+  background-color: #fff;
+  color: $ink;
+  font: 400 16px 'Hind Vadodara', sans-serif;
+
+  &:focus-visible {
+    border-color: $blue;
+    outline: 3px solid rgba($blue, 0.3);
+  }
+}
+
+.lp-sort {
+  max-width: 142px;
+  padding: 0 8px;
+
+  @media (min-width: 768px) {
+    max-width: none;
+  }
+}
+
+// One row that scrolls sideways on phones, to keep the posters near the top.
+.lp-chips {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+  min-height: 44px;
+  margin-inline: -14px;
+  padding: 2px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1.5px solid $line;
+    border-radius: 20px;
+    background: #fff;
+    color: $ink;
+    font-size: 16px;
+    font-weight: 500;
+
+    &[aria-pressed='true'] {
+      border-color: $ink;
+      background: $ink;
+      color: #fff;
+    }
+
+    &:focus-visible {
+      outline: 3px solid $blue;
+      outline-offset: 1px;
+    }
+  }
+}
+
+.lp-stale {
+  opacity: 0.45;
+  transition: opacity 150ms ease 150ms;
 }
 
 // ---- Posters stand on a shelf: bottoms in line, titles in line below them.

@@ -13,7 +13,8 @@ import {
   GET_TOTAL_DELETED_POST_LENGTH,
   GET_DOWNLOAD_COUNTER,
   UPDATE_DOWNLOAD_COUNTER,
-  GET_ALL_POSTS_MINIMAL
+  GET_ALL_POSTS_MINIMAL,
+  GET_POSTER_CATEGORIES
 } from 'src/app/graphql/queries/post-detail.queries';
 
 import {
@@ -50,6 +51,8 @@ export class NewPostDetailService {
     info_show?: boolean;
     /** A category id, or 'none' for posts without a category. */
     category_id?: string | null;
+    /** Also find words that sound alike, e.g. "abhinandan" for અભિનંદન. */
+    loose?: boolean;
   }): Observable<MinimalPostListResponse> {
     return this.apollo
       .query<{ getAllPosts: MinimalPostListResponse }>({
@@ -61,6 +64,16 @@ export class NewPostDetailService {
         map(result => result.data.getAllPosts)
       );
   }
+  /** Categories that hold posters visitors can see, largest first. */
+  getPosterCategories(): Observable<{ id: string; name: string; count: number }[]> {
+    return this.apollo
+      .query<{ getPosterCategories: { id: string; name: string; count: number }[] }>({
+        query: GET_POSTER_CATEGORIES,
+        fetchPolicy: 'cache-first',
+      })
+      .pipe(map((res) => res.data.getPosterCategories));
+  }
+
   getAllPosts(vars: {
     page: number;
     limit?: number;

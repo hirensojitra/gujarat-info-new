@@ -1,5 +1,16 @@
 // src/app/graphql/queries/post-detail.queries.ts
 import { gql } from 'apollo-angular';
+/** Categories that hold posters visitors can see. */
+export const GET_POSTER_CATEGORIES = gql`
+  query GetPosterCategories {
+    getPosterCategories {
+      id
+      name
+      count
+    }
+  }
+`;
+
 export const GET_ALL_POSTS_MINIMAL = gql`
   query GetAllPostsMinimal(
     $page: Int!
@@ -10,6 +21,7 @@ export const GET_ALL_POSTS_MINIMAL = gql`
     $published: Boolean
     $info_show: Boolean
     $category_id: ID
+    $loose: Boolean
   ) {
     getAllPosts(
       page: $page
@@ -20,6 +32,7 @@ export const GET_ALL_POSTS_MINIMAL = gql`
       published: $published
       info_show: $info_show
       category_id: $category_id
+      loose: $loose
     ) {
       posts {
         id

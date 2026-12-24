@@ -5,17 +5,33 @@
 
     <main class="lp-main">
         <div class="lp-intro">
-            @if (search()) {
-                <h1>“{{ search() }}” નાં પોસ્ટર</h1>
-                <p><a routerLink="/latest">બધાં પોસ્ટર જુઓ</a></p>
-            } @else {
-                <h1>તમારા નામ અને ફોટા સાથે પોસ્ટર બનાવો</h1>
-                <p>પોસ્ટર પસંદ કરો, તમારી વિગતો ભરો અને ડાઉનલોડ કરો.</p>
-            }
+            <h1>તમારા નામ અને ફોટા સાથે પોસ્ટર બનાવો</h1>
+            <p>પોસ્ટર પસંદ કરો, તમારી વિગતો ભરો અને ડાઉનલોડ કરો.</p>
+        </div>
+
+        <div class="lp-find">
+            <form class="lp-search" role="search" (submit)="onSearch($event, box)">
+                <i class="fa fa-search" aria-hidden="true"></i>
+                <input #box type="search" enterkeyhint="search" autocomplete="off" maxlength="100"
+                    placeholder="પોસ્ટર શોધો" aria-label="પોસ્ટર શોધો"
+                    [value]="boxText()" (input)="onType(box.value)">
+            </form>
+            <select class="lp-sort" aria-label="ક્રમ" (change)="show({ sortBy: order.value || null })" #order>
+                <option value="" [selected]="!popular()">નવાં પહેલાં</option>
+                <option value="download_counter" [selected]="popular()">સૌથી વધુ ડાઉનલોડ</option>
+            </select>
+            <div class="lp-chips" role="group" aria-label="પ્રસંગ પ્રમાણે">
+                @if (categories().length > 1) {
+                    <button type="button" [attr.aria-pressed]="!category()" (click)="show({ category: null })">બધાં</button>
+                    @for (c of categories(); track c.id) {
+                        <button type="button" [attr.aria-pressed]="category() === c.id" (click)="show({ category: c.id })">{{ c.label }}</button>
+                    }
+                }
+            </div>
         </div>
 
         @if (cards().length) {
-            <ul class="lp-grid">
+            <ul class="lp-grid" [class.lp-stale]="replacing()" [attr.aria-busy]="replacing()">
                 @for (card of cards(); track card.id; let i = $index) {
                     <li>
                         <a class="lp-card" [routerLink]="['/poster', card.id]">
@@ -52,7 +68,7 @@
         } @else if (state() === 'ready') {
             <div class="lp-note">
                 <h2>કોઈ પોસ્ટર મળ્યું નથી</h2>
-                @if (search()) {
+                @if (filtered()) {
                     <p>બીજા શબ્દથી શોધો, અથવા બધાં પોસ્ટર જુઓ.</p>
                     <a class="lp-btn" routerLink="/latest">બધાં પોસ્ટર જુઓ</a>
                 }
