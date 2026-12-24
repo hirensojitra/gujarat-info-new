@@ -1476,7 +1476,8 @@ export class PosterComponent implements OnInit {
       });
       // Record the submission for tracking. The poster must still be made if
       // this fails, so it runs alongside drawing and its errors are only logged.
-      if (this.imgParam) {
+      // Only for posters with tracking switched on (the server checks this too).
+      if (this.imgParam && this.postDetails?.track) {
         this.trackService.saveData(formDataValues, this.imgParam).subscribe({
           error: (err) => console.warn('Tracking was not saved:', err?.message || err),
         });

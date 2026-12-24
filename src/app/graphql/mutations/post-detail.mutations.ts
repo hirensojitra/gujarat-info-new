@@ -72,9 +72,3 @@ export const HARD_DELETE_POST = gql`
     hardDeletePost(id: $id)
   }
 `;
-
-export const UPLOAD_THUMBNAIL = gql`
-  mutation UploadThumbnail($postId: String!, $file: Upload!) {
-    uploadThumbnail(postId: $postId, file: $file)
-  }
-`;

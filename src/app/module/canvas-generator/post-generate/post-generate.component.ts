@@ -1540,7 +1540,9 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           console.error('Post operation failed:', err);
-          this.toastService.show(`Failed to ${isCopy ? 'copy' : 'save'} post`, {
+          // Say why when the server does (deleted post, signed out, not allowed...).
+          const reason = err?.graphQLErrors?.[0]?.message;
+          this.toastService.show(reason || `Failed to ${isCopy ? 'copy' : 'save'} post`, {
             class: 'bg-danger text-light',
             delay: 5000,
           });

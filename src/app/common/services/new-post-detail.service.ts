@@ -22,7 +22,6 @@ import {
   SOFT_DELETE_POST,
   RECOVER_POST,
   HARD_DELETE_POST,
-  UPLOAD_THUMBNAIL
 } from 'src/app/graphql/mutations/post-detail.mutations';
 
 import {
@@ -195,17 +194,4 @@ export class NewPostDetailService {
       .pipe(map(res => res.data!.hardDeletePost));
   }
 
-  /**
-   * Uploads a thumbnail file; requires multipart support.
-   * Returns the URL string for the uploaded thumbnail.
-   */
-  uploadThumbnail(postId: string, file: File): Observable<string> {
-    return this.apollo
-      .mutate<{ uploadThumbnail: string }>({
-        mutation: UPLOAD_THUMBNAIL,
-        variables: { postId, file },
-        context: { useMultipart: true }
-      })
-      .pipe(map(res => res.data!.uploadThumbnail));
-  }
 }
