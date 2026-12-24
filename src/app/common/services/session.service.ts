@@ -5,6 +5,7 @@ import { Apollo } from 'apollo-angular';
 import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { AuthenticationService } from './authentication.service';
+import { AuthCookieService } from './auth-cookie.service';
 import { VALIDATE_TOKEN } from 'src/app/graphql/queries/authentication.queries';
 
 /**
@@ -24,10 +25,16 @@ export class SessionService implements OnDestroy {
   constructor(
     private apollo: Apollo,
     private authService: AuthenticationService,
+    private authCookie: AuthCookieService,
     private router: Router
   ) {}
+  /**
+   * Check the session with the server (and renew it). A browser still holding
+   * the older readable token sends it this once: the server answers with its
+   * HttpOnly cookie, and the readable one is deleted in handleResponse.
+   */
   startSessionSync(): void {
-    const token = this.authService.getToken();
+    const token = this.authCookie.getLegacyToken();
     this.sessionSub = this.apollo
       .watchQuery<any>({
         query: VALIDATE_TOKEN,
@@ -41,10 +48,8 @@ export class SessionService implements OnDestroy {
   }
   private handleResponse(payload: { token?: string; user?: any }) {
     if (payload?.user) {
-      if (payload.token) {
-        // Save the refreshed token and user
-        this.authService.saveSession(payload.token, payload.user);
-      }
+      // The renewed session is in the server's cookie; keep the user in step.
+      this.authService.saveSession(null, payload.user);
       if (this.router.url.startsWith('/authentication')) {
         if (payload.user.email_verified) {
           this.router.navigate(['/home']);

@@ -53,7 +53,8 @@ export class AuthenticationComponent {
         .subscribe((result) => {
           this.isLoading = false;
           if (!result) return;
-          if (result.token) {
+          // The session is in the server's cookie; the answer carries the user.
+          if (result.user) {
             const common = {
               path: '/',
               secure: window.location.protocol === 'https:',

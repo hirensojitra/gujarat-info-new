@@ -4,19 +4,25 @@ import { CookieService } from 'ngx-cookie-service';
 import { environment } from 'src/environments/environment';
 
 /**
- * Sends the sign-in token with REST requests to our API that need it:
- * anything that changes data (POST, PUT, PATCH, DELETE) and the deleted-posts
- * lists. The server allows those only for an Administrator or Owner.
- * Plain reads stay as they were, so public pages make no extra CORS preflight.
+ * Requests to our API carry the browser's session cookie (HttpOnly, set by the
+ * server at sign-in): `withCredentials` lets the browser send it. GraphQL
+ * calls also say "X-Session-Cookie: 1", so the server leaves sign-in tokens
+ * out of its answers.
+ *
+ * A browser that still has the older readable `token` cookie sends it as
+ * before, until the session check moves it over to the server's cookie.
  */
 export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith(environment.MasterApi) || req.headers.has('Authorization')) {
+  if (!req.url.startsWith(environment.GraphApi)) {
     return next(req);
   }
+  const setHeaders: Record<string, string> = {};
+  if (req.url.endsWith('/graphql')) setHeaders['X-Session-Cookie'] = '1';
+
+  const legacy = inject(CookieService).get('token');
   const changesData = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
-  if (!changesData && !req.url.includes('/soft-deleted')) {
-    return next(req);
+  if (legacy && !req.headers.has('Authorization') && (changesData || req.url.includes('/soft-deleted'))) {
+    setHeaders['Authorization'] = `Bearer ${legacy}`;
   }
-  const token = inject(CookieService).get('token');
-  return next(token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req);
+  return next(req.clone({ withCredentials: true, setHeaders }));
 };

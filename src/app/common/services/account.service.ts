@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Apollo, gql } from 'apollo-angular';
 import { Observable, map } from 'rxjs';
-import { jwtDecode } from 'jwt-decode';
 
 import { AuthenticationService } from './authentication.service';
 import { AuthCookieService } from './auth-cookie.service';
@@ -142,15 +141,13 @@ export class AccountService {
     return merged;
   }
 
-  /** Store a re-issued token for this device, keeping its "Remember me" lifetime. */
-  private adopt({ token, user }: AuthResult): UserPublicInfo {
-    let rememberMe = false;
-    try {
-      const { exp = 0, iat = 0 } = jwtDecode<{ exp?: number; iat?: number }>(token);
-      rememberMe = exp - iat > 2 * 86400;
-    } catch {}
+  /**
+   * After a re-issued session (password change, sign out of other devices):
+   * the server has put it in its cookie; keep the user and "Remember me".
+   */
+  private adopt({ user }: AuthResult): UserPublicInfo {
     const merged = { ...(this.cookies.getUser() || {}), ...user } as UserPublicInfo;
-    this.auth.saveSession(token, merged, rememberMe);
+    this.auth.saveSession(null, merged, this.cookies.isRememberMe());
     return merged;
   }
 }

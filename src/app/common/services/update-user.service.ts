@@ -36,20 +36,13 @@ export class UpdateUserService {
   updateProfile(
     input: UpdateUserInput & { image?: File }
   ): Observable<UserPublicInfo> {
-    const token = this.authenticationService.getToken();
     const { image, ...rest } = input;
-    console.log('Updating profile with:', rest, 'and image:', image); // Debugging line
     return this.apollo
       .mutate<UpdateUserProfileResponse, UpdateUserProfileVariables>({
         mutation: UPDATE_USER_PROFILE,
         variables: {
           input: rest,
           image,
-        },
-        context: {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
         },
       })
       .pipe(

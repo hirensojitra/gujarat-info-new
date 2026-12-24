@@ -17,39 +17,53 @@ export class AuthCookieService {
 
   constructor(private cookie: CookieService) {}
 
-  setToken(token: string, rememberMe: boolean = false): void {
-    const tokenExp = this.getExpirationFromToken(token);
-    const expires = tokenExp ? tokenExp : (rememberMe ? this.getFutureDate(7) : this.getFutureDate(1));
-    this.cookie.set('token', token, {
-      ...this.cookieOptions,
-      expires: expires,
-    });
-  }
+  /*
+   * The sign-in itself is the server's `pn_session` cookie: HttpOnly, so this
+   * page (or a script injected into it) can't read it. The browser sends it
+   * to the API by itself. What the page keeps is only:
+   *   - `user`: the signed-in user's public details, for the menus and guards
+   *   - `remember`: whether "Remember me" was ticked
+   * The server checks the real session on every request.
+   *
+   * `token` is the older, readable sign-in cookie. It is only read once, to
+   * move an existing session over to the server's cookie, then deleted.
+   */
 
-  getToken(): string | null {
+  /** The older readable sign-in token, if this browser still has one. */
+  getLegacyToken(): string | null {
     return this.cookie.get('token') || null;
   }
 
-  removeToken(): void {
+  removeLegacyToken(): void {
     this.cookie.delete('token', this.cookieOptions.path);
   }
 
-  setUser(user: UserPublicInfo, rememberMe: boolean = false): void {
-    const tokenExp = this.getExpirationFromToken(this.getToken());
-    const expires = tokenExp ? tokenExp : (rememberMe ? this.getFutureDate(7) : this.getFutureDate(1));
+  setUser(user: UserPublicInfo, rememberMe: boolean = this.isRememberMe()): void {
+    const expires = rememberMe ? this.getFutureDate(7) : this.getFutureDate(1);
     this.cookie.set('user', JSON.stringify(user), {
       ...this.cookieOptions,
       expires: expires,
     });
+    if (rememberMe) {
+      this.cookie.set('remember', '1', { ...this.cookieOptions, expires });
+    } else {
+      this.cookie.delete('remember', this.cookieOptions.path);
+    }
   }
 
   getUser(): UserPublicInfo | null {
     const userJson = this.cookie.get('user');
-    return userJson ? JSON.parse(userJson) : null;
+    if (!userJson) return null;
+    try {
+      return JSON.parse(userJson);
+    } catch {
+      return null;
+    }
   }
 
   removeUser(): void {
     this.cookie.delete('user', this.cookieOptions.path);
+    this.cookie.delete('remember', this.cookieOptions.path);
   }
 
   setOtpToken(token: string, expiresAt: string): void {
@@ -73,8 +87,9 @@ export class AuthCookieService {
     this.cookie.delete('otp_expires_at', this.cookieOptions.path);
   }
 
+  /** Signed in as far as this page knows; the server has the final word. */
   isLoggedIn(): boolean {
-    return !!this.getToken() && !!this.getUser();
+    return !!this.getUser();
   }
 
   isEmailVerified(): boolean {
@@ -88,21 +103,9 @@ export class AuthCookieService {
     return date;
   }
 
-  private getExpirationFromToken(token: string | null): Date | null {
-    if (!token) return null;
-    try {
-      const decoded: any = jwtDecode(token);
-      if (decoded && decoded.exp) {
-        return new Date(decoded.exp * 1000);
-      }
-    } catch (e) {
-      console.error('Invalid token', e);
-    }
-    return null;
-  }
-
   isRememberMe(): boolean {
-    const token = this.getToken();
+    if (this.cookie.get('remember') === '1') return true;
+    const token = this.getLegacyToken();
     if (!token) return false;
     try {
       const decoded: any = jwtDecode(token);

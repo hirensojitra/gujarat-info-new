@@ -59,13 +59,19 @@ import { ConfirmDialogComponent } from './common/component/confirm-dialog/confir
     // ─── Apollo GraphQL Setup ──────────────────────────────────────────
     provideApollo(() => {
       const cookieService = inject(CookieService);
+      // The session is the server's HttpOnly cookie (sent because of
+      // credentials: 'include' below). X-Session-Cookie tells the server this
+      // page doesn't want sign-in tokens in answers. The older readable
+      // `token` cookie is still sent until the session check moves it over.
       const authLink = new ApolloLink((operation, forward) => {
-        const token = cookieService.get('token');
-        operation.setContext({
+        const legacy = cookieService.get('token');
+        operation.setContext(({ headers = {} }: { headers?: Record<string, string> }) => ({
           headers: {
-            Authorization: token ? `Bearer ${token}` : '',
+            ...headers,
+            'X-Session-Cookie': '1',
+            ...(legacy && !headers['Authorization'] ? { Authorization: `Bearer ${legacy}` } : {}),
           },
-        });
+        }));
         return forward(operation);
       });
 

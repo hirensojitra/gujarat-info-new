@@ -54,21 +54,17 @@ export class RoleGuard implements CanActivate {
       ));
     }
 
-    // decode the JWT payload
-    const raw = this.authCookie.getToken() || '';
-    let payload: any;
-    try {
-      const b64 = raw.split('.')[1]
-                     .replace(/-/g, '+')
-                     .replace(/_/g, '/');
-      payload = JSON.parse(atob(b64));
-    } catch {
+    // The role from the signed-in user's details (kept in step by the session
+    // check). This only decides which pages to show: the server checks the
+    // role again on every request.
+    const roleId = this.authCookie.getUser()?.role_id;
+    if (!roleId) {
       return of(this.router.createUrlTree(
         ['/authentication/login'],
         { queryParams: { returnUrl }}
       ));
     }
-    const userRoleId = String(payload.role_id);
+    const userRoleId = String(roleId);
 
     const expectedCodes = expectedRoleCodes(route.data);
     if (!expectedCodes.length) {

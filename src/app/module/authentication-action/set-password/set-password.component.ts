@@ -53,10 +53,11 @@ export class SetPasswordComponent implements OnInit {
       )
       .subscribe((res) => {
         this.isLoading = false;
-        if (res?.token) {
+        if (res?.user) {
           this.cookie.delete('requires_password');
           this.cookie.delete('google_user_id');
-          this.authService.setToken(res.token);
+          // The renewed session is in the server's cookie.
+          this.authService.saveSession(null, res.user);
           this.router.navigate(['/home']);
         } else {
           this.errorMessage = 'Unexpected server response';

@@ -38,8 +38,7 @@ export class RegisterComponent implements OnInit {
     this.registerService.register(input).subscribe({
       next: (res) => {
         this.loading = false;
-        // Sign-up gives no session yet (token is empty until the email is verified).
-        if (res.token) this.authCookie.setToken(res.token);
+        // Sign-up gives no session yet: that comes when the email is verified.
         if (res.is_email_verified) {
           this.router.navigate(['/latest']);
         } else {

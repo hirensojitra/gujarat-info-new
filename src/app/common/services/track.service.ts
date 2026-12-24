@@ -20,14 +20,10 @@ export class TrackService {
     query: string,
     variables: any = {}
   ): Observable<any> {
-    let headers = new HttpHeaders({
+    const headers = new HttpHeaders({
       'Content-Type': 'application/json',
     });
-
-    const token = this.authCookieService.getToken();
-    if (token) {
-      headers = headers.set('Authorization', `Bearer ${token}`);
-    }
+    // The session cookie goes with it (see auth-token.interceptor).
 
     return this.http
       .post(this.graphqlEndpoint, { query, variables }, { headers })

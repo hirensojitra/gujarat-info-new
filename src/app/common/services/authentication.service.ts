@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { Router } from '@angular/router';
 import { AuthCookieService } from './auth-cookie.service';
@@ -12,7 +13,11 @@ export class AuthenticationService {
   );
   public user$ = this.userSubject.asObservable();
   private apiUrl = environment.MasterApi + '/auth/avatar/';
-  constructor(private authCookie: AuthCookieService, private router: Router) {}
+  constructor(
+    private authCookie: AuthCookieService,
+    private router: Router,
+    private http: HttpClient
+  ) {}
   private loadUser(): UserPublicInfo | null {
     const user = this.authCookie.getUser();
     return user;
@@ -40,27 +45,27 @@ export class AuthenticationService {
     }
   }
 
-  /** Store the JWT in its own cookie */
-  public setToken(token: string, rememberMe: boolean = false): void {
-    this.authCookie.setToken(token, rememberMe);
-  }
-
-  /** Retrieve JWT */
-  public getToken(): string | null {
-    return this.authCookie.getToken();
-  }
-
-  /** Clear cookies and broadcast logout */
+  /**
+   * Sign out on this device: the server removes its session cookie, and the
+   * stored user details are cleared. "Sign out of all devices" is in Settings.
+   */
   public logout(): void {
-    this.authCookie.removeToken();
+    this.http
+      .post(
+        `${environment.GraphApi}/graphql`,
+        { query: 'mutation { signOut }' },
+        { withCredentials: true, headers: { 'X-Session-Cookie': '1' } }
+      )
+      .subscribe({ error: () => {} });
+    this.authCookie.removeLegacyToken();
     this.authCookie.removeUser();
     this.userSubject.next(null);
     this.router.navigate(['/authentication/login']);
   }
 
-  /** True if both token & user are present */
+  /** True if a user is signed in on this device (the server checks the session itself). */
   public isLoggedIn(): boolean {
-    return !!this.getToken() && !!this.getUser();
+    return !!this.getUser();
   }
 
   /** Check if session has 'remember me' enabled */
@@ -68,13 +73,17 @@ export class AuthenticationService {
     return this.authCookie.isRememberMe();
   }
 
-  /** Save both token and user in session */
+  /**
+   * After a sign-in: keep the user's details. The session itself is the
+   * server's HttpOnly cookie, set by the sign-in response, so `_token` (empty
+   * for current pages) is not stored.
+   */
   public saveSession(
-    token: string,
+    _token: string | null | undefined,
     user: UserPublicInfo,
-    rememberMe: boolean = false
+    rememberMe: boolean = this.authCookie.isRememberMe()
   ): void {
-    this.setToken(token, rememberMe);
+    this.authCookie.removeLegacyToken();
     this.setUser(user, rememberMe);
   }
 }
