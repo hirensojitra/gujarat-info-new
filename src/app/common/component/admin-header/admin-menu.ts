@@ -1,173 +1,141 @@
-/** The admin menu: shared by the header's sidebar and the dashboard's shortcut cards. */
+/**
+ * The admin menu: shared by the header's sidebar and the dashboard's cards.
+ * Labels are Gujarati first; `en` is the short English shown beside them.
+ */
 export interface MenuItem {
   label: string;
+  en?: string;
   icon?: string;
   link?: string;
   title?: string;
   subItems?: MenuItem[];
   role?: string[];
+  /** The dashboard heading this section is listed under. */
+  group?: MenuGroup;
 }
 
-export const ADMIN_MENU: MenuItem[] = [
-  {
-    label: 'Master Data',
-    icon: 'fa-database',
-    link: '/view',
-    role: ['OWNER', 'ADMINISTRATOR'],
-    subItems: [
-      {
-        label: 'Districts',
-        link: '/view/district',
-      },
-      {
-        label: 'Taluka',
-        link: '/view/taluka',
-      },
-      {
-        label: 'Village',
-        link: '/view/village',
-      },
-      {
-        label: 'Cities',
-        link: '/view/city',
-      },
-      {
-        label: 'All Users',
-        link: '/view/users',
-        role: ['OWNER'],
-      },
-    ],
-  },
-  {
-    label: 'Elections',
-    icon: 'fa-users',
-    link: '/election',
-    role: ['ADMINISTRATOR', 'OWNER'],
-    subItems: [
-      {
-        label: 'Political Parties',
-        link: '/election/parties',
-      },
-      {
-        label: 'Organizations',
-        link: '/election/organizations',
-      },
-      {
-        label: 'Candidates',
-        link: '/election/candidates',
-      },
-      {
-        label: '🗳️ Poster Hub',
-        link: '/election/poster-hub',
-      },
-      {
-        label: '🎨 Template Editor',
-        link: '/election/template-editor',
-      },
-    ],
-  },
-  {
-    label: 'Dashboard',
-    icon: 'fa-tachometer',
-    link: '/dashboard',
-  },
+export type MenuGroup = 'posters' | 'people' | 'data' | 'account';
 
+export const MENU_GROUPS: { id: MenuGroup; label: string; en: string }[] = [
+  { id: 'posters', label: 'પોસ્ટર', en: 'Posters' },
+  { id: 'people', label: 'લોકો અને ફોર્મ', en: 'People and forms' },
+  { id: 'data', label: 'ડેટા', en: 'Data' },
+  { id: 'account', label: 'એકાઉન્ટ', en: 'Account' },
+];
+
+const ADMINS = ['OWNER', 'ADMINISTRATOR'];
+
+/** Roles here match the route guards, so nobody is shown a page they cannot open. */
+export const ADMIN_MENU: MenuItem[] = [
+  { label: 'ડેશબોર્ડ', en: 'Dashboard', icon: 'fa-tachometer', link: '/dashboard' },
   {
-    label: 'Tracking',
-    icon: 'fa-line-chart',
-    link: '/track',
-    role: ['OWNER', 'ADMINISTRATOR'],
+    group: 'posters',
+    label: 'ડિજિટલ પોસ્ટર',
+    en: 'Digital posters',
+    icon: 'fa-picture-o',
+    link: '/images',
     subItems: [
-      {
-        label: 'Posters',
-        link: '/track',
-      },
-      {
-        label: 'Contacts',
-        link: '/track/contacts',
-      },
-      {
-        label: 'Insights',
-        link: '/track/insights',
-      },
-      {
-        label: 'Privacy and data',
-        link: '/track/privacy',
-      },
+      { label: 'બધા પોસ્ટર', en: 'All posters', link: '/images/list' },
+      { label: 'નવું પોસ્ટર', en: 'New poster', link: '/images/post-generate', role: ADMINS },
+      { label: 'કાઢી નાખેલા પોસ્ટર', en: 'Deleted', link: '/images/deleted', role: ADMINS },
     ],
   },
   {
-    label: 'SVG',
-    icon: 'fa-users',
+    group: 'posters',
+    label: 'પોસ્ટરના વિભાગ',
+    en: 'Categories',
+    icon: 'fa-tags',
+    link: '/post-management',
+    role: ['OWNER'],
+    subItems: [
+      { label: 'વિભાગ', en: 'Categories', link: '/post-management/post-category' },
+      { label: 'પેટા-વિભાગ', en: 'Subcategories', link: '/post-management/post-subcategory' },
+    ],
+  },
+  {
+    group: 'posters',
+    label: 'ચૂંટણી',
+    en: 'Elections',
+    icon: 'fa-flag',
+    link: '/election',
+    role: ADMINS,
+    subItems: [
+      { label: 'રાજકીય પક્ષો', en: 'Parties', link: '/election/parties' },
+      { label: 'સંગઠનો', en: 'Organizations', link: '/election/organizations' },
+      { label: 'ઉમેદવારો', en: 'Candidates', link: '/election/candidates' },
+      { label: 'ચૂંટણી પોસ્ટર', en: 'Poster hub', link: '/election/poster-hub' },
+      { label: 'ટેમ્પલેટ બનાવો', en: 'Template editor', link: '/election/template-editor' },
+    ],
+  },
+  {
+    group: 'posters',
+    label: 'મોબાઇલ કવર',
+    en: 'Mobile back covers',
+    icon: 'fa-mobile',
     link: '/img-upload',
     role: ['OWNER'],
-  }, 
+  },
   {
-    label: 'User Images',
-    icon: 'fa-image',
+    group: 'people',
+    label: 'ભરેલાં ફોર્મ',
+    en: 'Tracking',
+    icon: 'fa-line-chart',
+    link: '/track',
+    role: ADMINS,
+    subItems: [
+      { label: 'પોસ્ટર પ્રમાણે', en: 'By poster', link: '/track' },
+      { label: 'સંપર્કો', en: 'Contacts', link: '/track/contacts' },
+      { label: 'આંકડા', en: 'Insights', link: '/track/insights' },
+      { label: 'ગોપનીયતા અને ડેટા', en: 'Privacy', link: '/track/privacy' },
+    ],
+  },
+  {
+    group: 'people',
+    label: 'વપરાશકર્તાઓ',
+    en: 'Users',
+    icon: 'fa-users',
+    link: '/view/users',
+    role: ['OWNER'],
+  },
+  {
+    group: 'people',
+    label: 'વપરાશકર્તાઓના ફોટા',
+    en: "Users' images",
+    icon: 'fa-folder-open',
     link: '/user-img',
     role: ['OWNER'],
   },
   {
-    label: 'Canvas Generator',
-    icon: 'fa-image',
-    link: '/images',
+    group: 'data',
+    label: 'રાજ્ય, ગામ અને શહેર',
+    en: 'Places',
+    icon: 'fa-map-marker',
+    link: '/view',
+    role: ADMINS,
     subItems: [
-      {
-        label: 'Image List',
-        link: '/images/list',
-      },
-      // {
-      //   label: 'Image Editor',
-      //   link: '/images/generate',
-      //   role: ['ADMINISTRATOR', 'OWNER'],
-      // },
-      {
-        label: 'Post Generate',
-        link: '/images/post-generate',
-        role: ['OWNER', 'ADMINISTRATOR'],
-      },
-      {
-        label: 'Image Deleted',
-        link: '/images/deleted',
-        role: ['ADMINISTRATOR', 'OWNER'],
-      },
+      { label: 'રાજ્ય અને ભાષા', en: 'States and languages', link: '/view/states', role: ['OWNER'] },
+      { label: 'જિલ્લા', en: 'Districts', link: '/view/district' },
+      { label: 'તાલુકા', en: 'Talukas', link: '/view/taluka' },
+      { label: 'ગામ', en: 'Villages', link: '/view/village' },
+      { label: 'શહેર', en: 'Cities', link: '/view/city' },
     ],
   },
   {
-    label: 'Post Management',
-    icon: 'fa-file',
-    link: '/post-management',
-    role: ['ADMINISTRATOR', 'OWNER'],
-    subItems: [
-      {
-        label: 'Post Category',
-        link: '/post-management/post-category',
-        role: ['ADMINISTRATOR', 'OWNER'],
-        icon: 'fa-folder',
-      },
-      {
-        label: 'Post Subcategory',
-        link: '/post-management/post-subcategory',
-        role: ['ADMINISTRATOR', 'OWNER'],
-        icon: 'fa-folder-open',
-      },
-    ],
-  },
-  {
-    label: 'Image Manager',
-    icon: 'fa-picture-o',
+    group: 'account',
+    label: 'મારા ફોટા',
+    en: 'My images',
+    icon: 'fa-cloud-upload',
     link: '/settings/image-manager',
-    role: ['ADMINISTRATOR', 'VIEWER', 'OWNER'],
   },
   {
-    label: 'My Account',
+    group: 'account',
+    label: 'મારું એકાઉન્ટ',
+    en: 'My account',
     icon: 'fa-user-circle-o',
     link: '/settings',
-    role: ['ADMINISTRATOR', 'VIEWER', 'OWNER'],
     subItems: [
-      { label: 'My profile', link: 'settings/profile' },
-      { label: 'Login & security', link: 'settings/security' },
+      { label: 'મારી પ્રોફાઇલ', en: 'My profile', link: '/settings/profile' },
+      { label: 'લૉગિન અને સુરક્ષા', en: 'Login & security', link: '/settings/security' },
     ],
   },
 ];

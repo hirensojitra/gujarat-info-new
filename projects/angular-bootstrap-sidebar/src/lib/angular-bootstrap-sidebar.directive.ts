@@ -9,6 +9,8 @@ import { Subject } from 'rxjs';
 import { ABSService } from './angular-bootstrap-sidebar.service';
 export interface MenuItem {
   label: string;
+  /** Short English name, shown smaller beside the label. */
+  en?: string;
   icon?: string;
   link?: string;
   title?: string;
@@ -117,47 +119,34 @@ export class ABSDirective implements OnInit, AfterViewInit {
     const closeMenu = this.el.nativeElement.querySelector('.close-menu');
     closeMenu?.remove();
   }
+  /**
+   * Mark the current page: in each list only the closest match, so /view/users
+   * does not also light up /view. A section counts its own pages as its match.
+   */
   private checkActive(activate?: any) {
-    const navLink = this.el.nativeElement.querySelectorAll('.nav-link');
-    navLink.forEach((a: HTMLElement) => {
-      const href = a.getAttribute('href')?.toString();
-      if (href) {
-        let link = href.split('/').filter((value) => value !== '');
-        link = link.map((value) => {
-          const indexOfSpecialChar = value.search(/[^\w\s-]/gi);
-          if (indexOfSpecialChar !== -1) {
-            return value.substring(0, indexOfSpecialChar);
-          }
-          return value;
-        });
-
-        let currentLink = this.router.url
-          .split('/')
-          .filter((value) => value !== '');
-        currentLink = currentLink.map((value) => {
-          const indexOfSpecialChar = value.search(/[^\w\s-]/gi);
-          if (indexOfSpecialChar !== -1) {
-            return value.substring(0, indexOfSpecialChar);
-          }
-          return value;
-        });
-
-        const minLength = Math.min(link.length, currentLink.length);
-        currentLink = currentLink.slice(0, minLength);
-        const areIdentical =
-          JSON.stringify(link) === JSON.stringify(currentLink);
-        if (areIdentical) {
-          a.classList.add('active');
-          if (activate) {
-            const parentUl = a.closest('ul');
-            if (parentUl) {
-              parentUl.classList.remove('collapse');
-            }
-          }
-        } else {
-          a.classList.remove('active');
-        }
-      }
+    const parts = (url: string) =>
+      url.split(/[?#]/)[0].split('/').filter((value) => value !== '');
+    const current = parts(this.router.url);
+    const score = (a: Element | null) => {
+      const link = parts(a?.getAttribute('href') || '');
+      return link.length && link.every((part, i) => part === current[i])
+        ? link.length
+        : 0;
+    };
+    this.el.nativeElement.querySelectorAll('ul').forEach((ul: HTMLElement) => {
+      const items = Array.from(ul.children).map((li) => ({
+        a: li.querySelector('a'),
+        score: Math.max(0, ...Array.from(li.querySelectorAll('a')).map(score)),
+      }));
+      const best = Math.max(0, ...items.map((item) => item.score));
+      const active = items.find((item) => best > 0 && item.score === best);
+      items.forEach((item) => {
+        item.a?.classList.toggle('active', item === active);
+        item === active
+          ? item.a?.setAttribute('aria-current', 'page')
+          : item.a?.removeAttribute('aria-current');
+      });
+      if (activate && active) ul.classList.remove('collapse');
     });
   }
   private createSidebar(menuData: MenuItem[], parentElement?: any) {
@@ -168,17 +157,23 @@ export class ABSDirective implements OnInit, AfterViewInit {
         const a = this.renderer.createElement('a');
         li.classList.add('nav-item');
         this.renderer.setAttribute(a, 'href', menuItem.link!);
-        if (this.router.url.includes(menuItem.link!)) {
-          a.classList.add('active');
-        }
         a.setAttribute('routerLinkActive', 'current');
-        a.setAttribute('title', menuItem.label);
+        a.setAttribute(
+          'title',
+          menuItem.en ? `${menuItem.label} (${menuItem.en})` : menuItem.label
+        );
         a.classList.add('nav-link', 'text-nowrap', 'link');
         const menuItemSpan = this.renderer.createElement('span');
         this.renderer.appendChild(
           menuItemSpan,
           this.renderer.createText(menuItem.label)
         );
+        if (menuItem.en) {
+          const english = this.renderer.createElement('small');
+          this.renderer.appendChild(english, this.renderer.createText(menuItem.en));
+          this.renderer.appendChild(menuItemSpan, this.renderer.createText(' '));
+          this.renderer.appendChild(menuItemSpan, english);
+        }
 
         if (menuItem.icon) {
           const menuItemIcon = this.renderer.createElement('i');

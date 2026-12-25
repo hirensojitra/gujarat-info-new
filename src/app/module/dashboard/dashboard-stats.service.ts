@@ -27,15 +27,21 @@ const TRACKING = gql`
   query DashboardTracking { getAllTrackedPosters { total_downloads } }
 `;
 
-type Part = [number, string, string];
+type Part = [number, string];
+
+/** A card's counts, or `failed` when the server did not give them. */
+export interface DashboardStat {
+  text?: string;
+  failed?: boolean;
+}
 
 /**
  * One short line of live counts for some dashboard cards, keyed by the section's
- * menu link. A count that fails to load is simply left off the card.
+ * menu link. A count that fails to load says so, and can be asked for again.
  */
 @Injectable({ providedIn: 'root' })
 export class DashboardStatsService {
-  private cache = new Map<string, Observable<string | null>>();
+  private cache = new Map<string, Observable<DashboardStat>>();
 
   constructor(private apollo: Apollo, @Inject(PLATFORM_ID) private platformId: object) {}
 
@@ -44,15 +50,16 @@ export class DashboardStatsService {
     this.cache.clear();
   }
 
-  statFor(link: string): Observable<string | null> {
+  statFor(link: string): Observable<DashboardStat> {
     // Counts are for the signed-in browser only, never the server render.
-    if (!isPlatformBrowser(this.platformId)) return of(null);
+    if (!isPlatformBrowser(this.platformId)) return of({});
     let stat = this.cache.get(link);
     if (!stat) {
       const source = this.load(link);
-      if (!source) return of(null);
+      if (!source) return of({});
       stat = source.pipe(
-        catchError(() => of(null)),
+        map((text): DashboardStat => (text === null ? { failed: true } : { text })),
+        catchError(() => of<DashboardStat>({ failed: true })),
         shareReplay({ bufferSize: 1, refCount: false })
       );
       this.cache.set(link, stat);
@@ -66,26 +73,26 @@ export class DashboardStatsService {
         return this.ask<any>(MASTER_DATA).pipe(
           map((d) =>
             line([
-              [d.getDistrictStats.activeDistrictLength, 'district', 'districts'],
-              [d.getTalukaStats.activeTalukas, 'taluka', 'talukas'],
-              [d.getVillageStats.activeVillages, 'village', 'villages'],
+              [d.getDistrictStats.activeDistrictLength, 'જિલ્લા'],
+              [d.getTalukaStats.activeTalukas, 'તાલુકા'],
+              [d.getVillageStats.activeVillages, 'ગામ'],
             ])
           )
         );
       case '/election':
         return this.ask<any>(TEMPLATES).pipe(
-          map((d) => line([[d.getTotalElectionPostLength, 'template', 'templates']]))
+          map((d) => line([[d.getTotalElectionPostLength, 'ટેમ્પલેટ']]))
         );
       case '/images':
         return this.ask<any>(POSTERS).pipe(
-          map((d) => line([[d.getTotalPostLength, 'poster', 'posters']]))
+          map((d) => line([[d.getTotalPostLength, 'પોસ્ટર']]))
         );
       case '/post-management':
         return this.ask<any>(CATEGORIES).pipe(
           map((d) =>
             line([
-              [d.getPostCategoryStats.activePostCategoryLength, 'category', 'categories'],
-              [d.getPostSubcategoryStats.activeSubcategories, 'subcategory', 'subcategories'],
+              [d.getPostCategoryStats.activePostCategoryLength, 'વિભાગ'],
+              [d.getPostSubcategoryStats.activeSubcategories, 'પેટા-વિભાગ'],
             ])
           )
         );
@@ -95,8 +102,8 @@ export class DashboardStatsService {
             const posters: { total_downloads: number }[] = (d.getAllTrackedPosters || []).filter(Boolean);
             const downloads = posters.reduce((sum, p) => sum + (p.total_downloads || 0), 0);
             return line([
-              [posters.length, 'tracked poster', 'tracked posters'],
-              [downloads, 'form submission', 'form submissions'],
+              [posters.length, 'પોસ્ટર'],
+              [downloads, 'ફોર્મ'],
             ]);
           })
         );
@@ -112,10 +119,10 @@ export class DashboardStatsService {
   }
 }
 
-/** "33 districts · 251 talukas", with Indian digit grouping. */
+/** "33 જિલ્લા, 251 તાલુકા", with Indian digit grouping. */
 function line(parts: Part[]): string | null {
   if (parts.some(([n]) => typeof n !== 'number')) return null;
   return parts
-    .map(([n, one, many]) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`)
-    .join(' · ');
+    .map(([n, name]) => `${n.toLocaleString('en-IN')} ${name}`)
+    .join(', ');
 }

@@ -1,0 +1,224 @@
+// Shared by the States and place pages. Sizes are in px: the site shrinks rem
+// to 11px on phones, too small to read or tap here.
+$ink: #1e2333;
+$ink-soft: #4a5068;
+$line: #c5cad8;
+$blue: #3963ee;
+$blue-dark: #2d4fd6;
+$red: #b3261e;
+$green: #13773a;
+$ground: #eceff6;
+$display: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', sans-serif;
+
+:host {
+  display: block;
+  // The header is 54px on phones and 69px on computers.
+  min-height: calc(100dvh - 54px);
+  background: $ground;
+  color: $ink;
+  font: 400 16px/1.5 'Hind Vadodara', 'Hind', sans-serif;
+
+  @media (min-width: 768px) {
+    min-height: calc(100dvh - 69px);
+  }
+}
+
+.al-page {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 18px 14px 48px;
+
+  @media (min-width: 768px) {
+    padding: 26px 24px 56px;
+  }
+}
+
+h2,
+h3 {
+  margin: 0;
+  font-family: $display;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+h2 {
+  font-size: 24px;
+}
+
+h3 {
+  font-size: 19px;
+}
+
+p {
+  margin: 0;
+}
+
+.al-soft {
+  color: $ink-soft;
+  font-size: 15px;
+}
+
+.al-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 12px;
+  margin-top: 14px;
+
+  h2 {
+    flex: 1 1 auto;
+  }
+}
+
+label,
+.al-label {
+  display: block;
+  color: $ink-soft;
+  font-size: 15px;
+}
+
+select,
+input[type='text'],
+input[type='search'] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background-color: #fff;
+  color: $ink;
+  font: 400 16px/1.4 'Hind Vadodara', 'Hind', sans-serif;
+}
+
+.al-field {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 320px;
+
+  @media (max-width: 575.98px) {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+.al-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: $ink;
+  font-size: 16px;
+
+  input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: $blue;
+  }
+}
+
+.al-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: #fff;
+  color: $ink;
+  font: 600 16px/1.3 $display;
+
+  &:hover {
+    border-color: $ink-soft;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+.al-main {
+  border-color: $blue;
+  background: $blue;
+  color: #fff;
+
+  &:hover {
+    border-color: $blue-dark;
+    background: $blue-dark;
+  }
+}
+
+.al-danger {
+  color: $red;
+}
+
+:is(a, button, select, input):focus-visible {
+  outline: 3px solid $blue;
+  outline-offset: 2px;
+}
+
+.al-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.al-error {
+  color: $red;
+}
+
+dialog {
+  width: min(560px, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  color: $ink;
+
+  &::backdrop {
+    background: rgba(30, 35, 51, 0.55);
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 20px);
+  }
+
+  h3,
+  .al-foot {
+    flex: none;
+    padding: 14px 16px;
+  }
+}
+
+.al-body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 2px 16px 16px;
+}
+
+.al-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid $line;
+
+  p {
+    flex: 1 1 100%;
+  }
+}

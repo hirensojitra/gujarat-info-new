@@ -62,12 +62,10 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
             if (!u) {
               return of({ user: null, roles: [] });
             }
-            return this.roleService.getRoles().pipe(
-              map((roles) => {
-                const userRole = roles.find((r) => r.id === u.role_id);
-                return { user: u, roles: userRole ? [userRole.code] : [] };
-              })
-            );
+            // When the roles cannot be loaded, still show the name and sign-out.
+            return this.roleService
+              .codesFor(u.role_id)
+              .pipe(map((codes) => ({ user: u, roles: codes ?? [] })));
           })
         )
         .subscribe(({ user, roles }) => {

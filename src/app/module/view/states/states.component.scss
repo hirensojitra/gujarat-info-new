@@ -1,0 +1,78 @@
+@use '../admin-list' as *;
+
+.st-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid $line;
+    border-radius: 10px;
+    background: #fff;
+  }
+}
+
+.st-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.st-status {
+  color: $ink-soft;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.st-on {
+  color: $green;
+}
+
+.st-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.st-links {
+  display: flex;
+  gap: 18px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: $blue-dark;
+  }
+}
+
+.st-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  float: none;
+  margin: 0;
+}
+
+.st-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  column-gap: 12px;
+}

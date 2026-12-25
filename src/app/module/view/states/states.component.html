@@ -1,0 +1,99 @@
+<div class="al-page">
+  <div class="al-bar">
+    <h2>States and languages</h2>
+    @if (status() === 'ready') {
+      <button type="button" class="al-btn al-main" (click)="open(null)"><i class="fa fa-plus" aria-hidden="true"></i>Add state</button>
+    }
+  </div>
+  <p class="al-soft">Every state has English and Hindi, plus its own languages.</p>
+
+  @switch (status()) {
+    @case ('loading') { <p class="al-note" role="status">Loading states…</p> }
+    @case ('failed') {
+      <div class="al-note" role="alert">
+        <p>The states did not load. Check the internet and try again.</p>
+        <button type="button" class="al-btn" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      <ul class="st-list">
+        @for (state of states(); track state.id) {
+          <li>
+            <div class="st-head">
+              <h3>{{ state.name }}</h3>
+              <span class="st-status" [class.st-on]="state.is_active">{{ state.is_active ? 'On' : 'Off' }}</span>
+            </div>
+            <p class="st-langs">
+              @for (lang of state.languages; track lang.code) { <span [lang]="lang.code">{{ lang.local_name }}</span> }
+            </p>
+            <p class="st-links">
+              <a routerLink="/view/district" [queryParams]="{ state: state.code }">{{ state.district_count }} {{ state.district_count === 1 ? 'district' : 'districts' }}</a>
+              <a routerLink="/view/city" [queryParams]="{ state: state.code }">{{ state.city_count }} {{ state.city_count === 1 ? 'city' : 'cities' }}</a>
+            </p>
+            <div class="st-actions">
+              <button type="button" class="al-btn" (click)="open(state)" [attr.aria-label]="'Edit ' + state.name">Edit</button>
+              @if (state.code !== 'GJ' && !state.district_count && !state.city_count) {
+                <button type="button" class="al-btn al-danger" (click)="remove(state)" [attr.aria-label]="'Delete ' + state.name">Delete</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>
+
+<dialog #dialog aria-labelledby="stateTitle">
+  <form (ngSubmit)="save()" autocomplete="off">
+    <h3 id="stateTitle">{{ editing() ? 'Edit ' + editing()!.name : 'Add state' }}</h3>
+    <div class="al-body">
+      @if (!editing()) {
+        <div>
+          <label for="stPick">State</label>
+          <select id="stPick" name="pick" [ngModel]="form.code" (ngModelChange)="suggest($event)">
+            <option value="" disabled>Choose a state</option>
+            @for (state of suggestions(); track state.code) { <option [value]="state.code">{{ state.name }}</option> }
+          </select>
+        </div>
+      }
+      @if (form.code) {
+        <fieldset>
+          <legend class="al-label">Languages of this state</legend>
+          <p class="al-soft">English and Hindi are always included.</p>
+          <div class="st-choices">
+            @for (lang of choices(); track lang.code) {
+              <label class="al-check">
+                <input type="checkbox" [name]="'lang-' + lang.code" [checked]="own().includes(lang.code)"
+                  (change)="toggleLanguage(lang.code, $any($event.target).checked)" />
+                <span>{{ lang.name }} <span class="al-soft" [lang]="lang.code">{{ lang.local_name }}</span></span>
+              </label>
+            }
+          </div>
+        </fieldset>
+        <div>
+          <label for="stName">Name in English</label>
+          <input id="stName" name="name" type="text" maxlength="255" [(ngModel)]="form.name" />
+        </div>
+        @for (lang of nameLanguages(); track lang.code) {
+          <div>
+            <label [for]="'stName-' + lang.code">Name in {{ lang.name }}</label>
+            <input [id]="'stName-' + lang.code" [name]="'name-' + lang.code" type="text" maxlength="255" [lang]="lang.code"
+              [(ngModel)]="form.names[lang.code]" />
+          </div>
+        }
+        @if (form.code !== 'GJ') {
+          <label class="al-check">
+            <input type="checkbox" name="active" [(ngModel)]="form.is_active" />
+            <span>On: visitors can choose this state</span>
+          </label>
+          <p class="al-soft">Keep it off until its places and texts are ready.</p>
+        }
+      }
+    </div>
+    <div class="al-foot">
+      @if (problem()) { <p class="al-error" role="alert">{{ problem() }}</p> }
+      <button type="button" class="al-btn" (click)="dialog.close()">Cancel</button>
+      <button type="submit" class="al-btn al-main" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save state' }}</button>
+    </div>
+  </form>
+</dialog>
