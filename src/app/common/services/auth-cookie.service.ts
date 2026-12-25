@@ -11,7 +11,9 @@ export class AuthCookieService {
   private cookieOptions = {
     path: '/',
     secure: environment.production, // Use secure cookies in production
-    sameSite: 'Strict' as const,
+    // Lax: also sent when a link on another site opens a page here, so the web
+    // server can skip the sign-in screen. It holds no sign-in secret.
+    sameSite: 'Lax' as const,
     httpOnly: false, // Set to true if using SameSite=None
   };
 

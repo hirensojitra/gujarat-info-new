@@ -7,6 +7,7 @@ import {
 } from '@angular/router';
 import { PlatformService } from '../services/platform.service';
 import { AuthCookieService } from '../services/auth-cookie.service';
+import { SessionService } from '../services/session.service';
 
 @Injectable({
   providedIn: 'root',
@@ -15,7 +16,8 @@ export class AuthGuard implements CanActivate {
   constructor(
     private authCookie: AuthCookieService,
     private router: Router,
-    private platformService: PlatformService
+    private platformService: PlatformService,
+    private session: SessionService
   ) {}
 
   async canActivate(
@@ -30,7 +32,7 @@ export class AuthGuard implements CanActivate {
     const returnUrl = state.url;
 
     // 2️⃣ Logged-in check
-    const loggedIn = await this.authCookie.isLoggedIn();
+    const loggedIn = await this.session.isSignedIn();
     if (!loggedIn) {
       this.router.navigate(['/authentication/login'], {
         queryParams: { returnUrl },

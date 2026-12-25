@@ -6,6 +6,7 @@ import { LoginService } from 'src/app/common/services/login.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { TwoStepService } from 'src/app/common/services/two-step.service';
 import { RememberMeService } from 'src/app/common/services/remember-me.service';
+import { safeReturnUrl } from 'src/app/common/helpers/return-url.helper';
 
 @Component({
   selector: 'app-login',
@@ -31,7 +32,7 @@ export class LoginComponent implements OnInit {
 
   ngOnInit(): void {
     // Read the returnUrl from query params, default to /home
-    this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/home';
+    this.returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
 
     this.loginForm = this.fb.group({
       login_id: ['', [Validators.required]],

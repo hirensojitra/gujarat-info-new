@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import AppServerModule from './src/main.server';
+import { safeReturnUrl } from './src/app/common/helpers/return-url.helper';
 
 // The Express app is exported so that it can be used by serverless Functions.
 export function app(): express.Express {
@@ -99,6 +100,20 @@ export function app(): express.Express {
     keptPage('/about-us').then((html) => res.send(html)).catch(next);
   });
 
+  // Someone already signed in skips the sign-in screen, instead of seeing it
+  // until the page's script runs. The `user` cookie only holds their details;
+  // if the session behind it has ended, the page itself removes the cookie and
+  // opens the sign-in screen.
+  server.get(
+    ['/authentication', '/authentication/login', '/authentication/register', '/authentication/forgot-password'],
+    (req, res, next) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const user = signedInUser(req.headers.cookie);
+      if (!user?.id || !user.email_verified) return next();
+      res.redirect(302, safeReturnUrl(req.query['returnUrl']));
+    }
+  );
+
   // All regular routes use the Angular engine
   server.get('*', (req, res, next) => {
     const { protocol, originalUrl, baseUrl, headers } = req;
@@ -116,6 +131,17 @@ export function app(): express.Express {
   });
 
   return server;
+}
+
+/** The signed-in user's details from the page's `user` cookie, if there are any. */
+function signedInUser(cookies = ''): { id?: string; email_verified?: boolean } | null {
+  const value = /(?:^|;\s*)user=([^;]*)/.exec(cookies)?.[1];
+  if (!value) return null;
+  try {
+    return JSON.parse(decodeURIComponent(value));
+  } catch {
+    return null;
+  }
 }
 
 /**

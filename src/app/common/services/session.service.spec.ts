@@ -1,64 +1,96 @@
 import { Subject } from 'rxjs';
-import { SessionService, isAuthFailure } from './session.service';
+import { NgZone } from '@angular/core';
+import { SessionService } from './session.service';
+import { safeReturnUrl } from '../helpers/return-url.helper';
 
-describe('isAuthFailure', () => {
-  it('is true when the server rejects the token (GraphQL error)', () =>
-    expect(isAuthFailure({ graphQLErrors: [{ message: 'invalid signature' }] })).toBeTrue());
-  it('is true for HTTP 401 and 403', () => {
-    expect(isAuthFailure({ networkError: { status: 401 } })).toBeTrue();
-    expect(isAuthFailure({ networkError: { statusCode: 403 } })).toBeTrue();
+describe('safeReturnUrl', () => {
+  it('keeps a page of this site', () => expect(safeReturnUrl('/track/contacts?page=2')).toBe('/track/contacts?page=2'));
+  it('uses the landing page when none was asked for', () => expect(safeReturnUrl(null)).toBe('/home'));
+  it('refuses other sites', () => {
+    for (const url of ['https://evil.example', '//evil.example', '/\\evil.example', '/a\\b', '/\t/evil.example', 'javascript:alert(1)', ['/a', '/b']]) {
+      expect(safeReturnUrl(url)).withContext(String(url)).toBe('/home');
+    }
   });
-  it('is false when the server cannot be reached', () =>
-    expect(isAuthFailure({ graphQLErrors: [], networkError: { status: 0, message: 'Http failure response' } })).toBeFalse());
-  it('is false for server errors (5xx)', () =>
-    expect(isAuthFailure({ graphQLErrors: [], networkError: { status: 502 } })).toBeFalse());
-  it('is false for an unknown error', () => {
-    expect(isAuthFailure(undefined)).toBeFalse();
-    expect(isAuthFailure(new Error('boom'))).toBeFalse();
+  it('never returns to a sign-in page', () => {
+    expect(safeReturnUrl('/authentication/login?returnUrl=/home')).toBe('/home');
+    expect(safeReturnUrl('/authentication-action/set-password')).toBe('/authentication-action/set-password');
   });
 });
 
 describe('SessionService', () => {
-  function setup() {
-    const results = new Subject<any>();
-    const apollo = { watchQuery: () => ({ valueChanges: results }) };
+  const USER = { id: 'u1', email_verified: true };
+  function setup(opts: { stored?: any; pending?: boolean } = {}) {
+    let stored: any = 'stored' in opts ? opts.stored : { ...USER, image: 'photo.jpg' };
+    const answers = new Subject<any>();
+    const signedOut$ = new Subject<void>();
+    const http = { post: jasmine.createSpy('post').and.returnValue(answers) };
     const auth = {
-      getToken: () => 'tok',
-      logout: jasmine.createSpy('logout'),
-      saveSession: jasmine.createSpy('saveSession'),
+      signedOut$,
+      isSignOutPending: () => !!opts.pending,
+      finishSignOut: jasmine.createSpy('finishSignOut').and.resolveTo(),
+      forgetUser: jasmine.createSpy('forgetUser').and.callFake(() => (stored = null)),
+      saveSession: jasmine.createSpy('saveSession').and.callFake((_: any, u: any) => (stored = u)),
     };
-    const router = { url: '/dashboard', navigate: jasmine.createSpy('navigate') };
-    const service = new SessionService(apollo as any, auth as any, router as any);
+    const cookie = { isLoggedIn: () => !!stored, getUser: () => stored, getLegacyToken: () => null };
+    const service = new SessionService(http as any, auth as any, cookie as any, { isBrowser: () => true } as any, {} as any, {} as NgZone);
     spyOn(console, 'warn');
-    spyOn(console, 'error');
-    service.startSessionSync();
-    return { results, auth, router };
+    return { service, http, auth, answers, signedOut$ };
   }
+  const answer = (s: Subject<any>, value: any) => { s.next(value); s.complete(); };
 
-  it('keeps the session when the server is unreachable', () => {
-    const { results, auth, router } = setup();
-    results.error({ graphQLErrors: [], networkError: { status: 0 } });
-    expect(auth.logout).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+  it('keeps the session when the server cannot be reached', async () => {
+    const { service, auth, answers } = setup();
+    const state = service.check();
+    answers.error({ status: 502 });
+    expect(await state).toBe('unknown');
+    expect(auth.forgetUser).not.toHaveBeenCalled();
   });
 
-  it('signs out when the server rejects the token', () => {
-    const { results, auth, router } = setup();
-    results.error({ graphQLErrors: [{ message: 'jwt malformed' }] });
-    expect(auth.logout).toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith(['/authentication/login']);
+  it('keeps the session when the server answers with an error (the bug)', async () => {
+    const { service, auth, answers } = setup();
+    const state = service.check();
+    answer(answers, { errors: [{ message: 'Connection terminated' }], data: { validateToken: null } });
+    expect(await state).toBe('unknown');
+    expect(auth.forgetUser).not.toHaveBeenCalled();
   });
 
-  it('signs out when the token is expired (null answer)', () => {
-    const { results, auth } = setup();
-    results.next({ data: { validateToken: null } });
-    expect(auth.logout).toHaveBeenCalled();
+  it('forgets the user when the server says the session has ended', async () => {
+    const { service, auth, answers } = setup();
+    const state = service.check();
+    answer(answers, { data: { validateToken: null } });
+    expect(await state).toBe('out');
+    expect(auth.forgetUser).toHaveBeenCalled();
   });
 
-  it('saves the refreshed token on a valid answer', () => {
-    const { results, auth } = setup();
-    results.next({ data: { validateToken: { token: 'new', user: { id: 'u1', email_verified: true } } } });
-    expect(auth.saveSession).toHaveBeenCalledWith('new', { id: 'u1', email_verified: true });
-    expect(auth.logout).not.toHaveBeenCalled();
+  it('keeps the photo address when the session is renewed', async () => {
+    const { service, auth, answers } = setup();
+    const state = service.check();
+    answer(answers, { data: { validateToken: { user: USER } } });
+    expect(await state).toBe('in');
+    expect(auth.saveSession).toHaveBeenCalledWith(null, { ...USER, image: 'photo.jpg' });
+  });
+
+  it('asks the server once when the stored user is missing, for all who ask', async () => {
+    const { service, http, answers } = setup({ stored: null });
+    const both = Promise.all([service.isSignedIn(), service.isSignedIn()]);
+    answer(answers, { data: { validateToken: { user: USER } } });
+    expect(await both).toEqual([true, true]);
+    expect(http.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes an earlier sign-out instead of signing back in', async () => {
+    const { service, http, auth } = setup({ stored: null, pending: true });
+    expect(await service.isSignedIn()).toBeFalse();
+    expect(auth.finishSignOut).toHaveBeenCalled();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it('drops an answer that arrives after signing out', async () => {
+    const { service, auth, answers, signedOut$ } = setup();
+    const state = service.check();
+    signedOut$.next();
+    answer(answers, { data: { validateToken: { user: USER } } });
+    expect(await state).toBe('unknown');
+    expect(auth.saveSession).not.toHaveBeenCalled();
   });
 });

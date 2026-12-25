@@ -9,9 +9,10 @@ import {
 } from '@angular/router';
 import { PlatformService }   from '../services/platform.service';
 import { AuthCookieService } from '../services/auth-cookie.service';
-import { Observable, of }    from 'rxjs';
-import { map, catchError }   from 'rxjs/operators';
+import { Observable, from, of } from 'rxjs';
+import { map, catchError, switchMap } from 'rxjs/operators';
 import { RoleService } from '../services/role.service';
+import { SessionService } from '../services/session.service';
 
 /** Old short names used in route data, mapped to the codes in the roles table. */
 const ROLE_ALIASES: Record<string, string> = { ADMIN: 'ADMINISTRATOR' };
@@ -35,7 +36,8 @@ export class RoleGuard implements CanActivate {
     private platform: PlatformService,
     private authCookie: AuthCookieService,
     private rolesService: RoleService,
-    private router: Router
+    private router: Router,
+    private session: SessionService
   ) {}
 
   canActivate(
@@ -45,9 +47,17 @@ export class RoleGuard implements CanActivate {
     if (!this.platform.isBrowser()) {
       return of(false);
     }
-    const returnUrl = state.url;
+    return from(this.session.isSignedIn()).pipe(
+      switchMap((signedIn) => this.checkRole(signedIn, route, state.url))
+    );
+  }
 
-    if (!this.authCookie.isLoggedIn()) {
+  private checkRole(
+    signedIn: boolean,
+    route: ActivatedRouteSnapshot,
+    returnUrl: string
+  ): Observable<boolean|UrlTree> {
+    if (!signedIn) {
       return of(this.router.createUrlTree(
         ['/authentication/login'],
         { queryParams: { returnUrl }}

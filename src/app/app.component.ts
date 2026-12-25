@@ -3,8 +3,7 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   OnInit,
-  OnDestroy,
-  HostListener
+  OnDestroy
 } from '@angular/core';
 import { SEOService } from './common/services/seo.service';
 import { LoaderService } from './common/services/loader';
@@ -16,11 +15,8 @@ import {
   Router,
 } from '@angular/router';
 import { SessionService } from './common/services/session.service';
-import { AuthenticationService } from './common/services/authentication.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-
-const SESSION_TIMEOUT_MINUTES = 15; // 15 minutes
 
 @Component({
   selector: 'app-root',
@@ -29,31 +25,18 @@ const SESSION_TIMEOUT_MINUTES = 15; // 15 minutes
 })
 export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private destroy$ = new Subject<void>();
-  private lastActivity: number = Date.now();
-  private activityInterval: any;
-
-  @HostListener('document:mousemove')
-  @HostListener('document:keydown')
-  @HostListener('document:click')
-  onActivity() {
-    this.resetActivity();
-  }
 
   constructor(
     private seoService: SEOService,
     public loaderService: LoaderService,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private sessionService: SessionService,
-    private authService: AuthenticationService
+    private sessionService: SessionService
   ) {}
 
   ngOnInit(): void {
     this.seoService.initSEO();
-    if (this.authService.isLoggedIn()) {
-      this.sessionService.startSessionSync();
-      this.startInactivityTimer();
-    }
+    this.sessionService.start();
   }
 
   ngAfterViewInit(): void {
@@ -79,35 +62,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private resetActivity(): void {
-    this.lastActivity = Date.now();
-  }
-
-  private checkInactivity(): void {
-    if (this.authService.isRememberMe()) {
-      return; // Skip timeout if 'Remember Me' is checked
-    }
-    const now = Date.now();
-    const elapsedMinutes = (now - this.lastActivity) / (1000 * 60);
-
-    if (elapsedMinutes >= SESSION_TIMEOUT_MINUTES) {
-      this.authService.logout();
-      clearInterval(this.activityInterval);
-    }
-  }
-
-  private startInactivityTimer(): void {
-    this.resetActivity();
-    this.activityInterval = setInterval(() => {
-      this.checkInactivity();
-    }, 5000); // Check every 5 seconds
-  }
-
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    if (this.activityInterval) {
-      clearInterval(this.activityInterval);
-    }
   }
 }

@@ -8,12 +8,6 @@ const ROLES = [
   { id: 'r-viewer', code: 'VIEWER', name: 'Viewer' },
 ];
 
-function tokenFor(roleId: string): string {
-  const b64url = (o: object) =>
-    btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${b64url({ alg: 'HS256' })}.${b64url({ user_id: 'u1', role_id: roleId })}.sig`;
-}
-
 function makeGuard(opts: { roleId?: string; loggedIn?: boolean; browser?: boolean; rolesFail?: boolean }) {
   const created: any[] = [];
   const router = {
@@ -25,13 +19,14 @@ function makeGuard(opts: { roleId?: string; loggedIn?: boolean; browser?: boolea
   };
   const authCookie = {
     isLoggedIn: () => opts.loggedIn ?? true,
-    getToken: () => (opts.roleId ? tokenFor(opts.roleId) : null),
+    getUser: () => ({ id: 'u1', role_id: opts.roleId }),
   };
   const roles = {
     getRoles: () => (opts.rolesFail ? throwError(() => new Error('down')) : of(ROLES)),
   };
+  const session = { isSignedIn: async () => opts.loggedIn ?? true };
   const platform = { isBrowser: () => opts.browser ?? true };
-  const guard = new RoleGuard(platform as any, authCookie as any, roles as any, router as any);
+  const guard = new RoleGuard(platform as any, authCookie as any, roles as any, router as any, session as any);
   return { guard, created };
 }
 
@@ -99,7 +94,7 @@ describe('RoleGuard', () => {
     expect(isRedirectTo(r, '/authentication/login')).toBeTrue();
   });
 
-  it('sends a user with a broken token to login', async () => {
+  it('sends a user without a role to login', async () => {
     const { guard } = makeGuard({});
     const r = await run(guard, { roleCode: ['OWNER'] });
     expect(isRedirectTo(r, '/authentication/login')).toBeTrue();

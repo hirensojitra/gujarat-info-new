@@ -1,10 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Subject, firstValueFrom } from 'rxjs';
+import { timeout } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { AuthCookieService } from './auth-cookie.service';
 import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { environment } from 'src/environments/environment';
+
+/** Kept until the server has confirmed a sign-out, so a failed one is finished later. */
+const SIGN_OUT_PENDING = 'pn_sign_out_pending';
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
@@ -12,6 +16,10 @@ export class AuthenticationService {
     this.loadUser()
   );
   public user$ = this.userSubject.asObservable();
+  private signedOutSubject = new Subject<void>();
+  /** Fires when the user signs out on this page. */
+  public signedOut$ = this.signedOutSubject.asObservable();
+  private signingOut?: Promise<void>;
   private apiUrl = environment.MasterApi + '/auth/avatar/';
   constructor(
     private authCookie: AuthCookieService,
@@ -31,7 +39,7 @@ export class AuthenticationService {
   }
 
   /** Save user in a cookie and broadcast it */
-  public setUser(user: UserPublicInfo, rememberMe: boolean = false): void {
+  public setUser(user: UserPublicInfo, rememberMe: boolean = this.authCookie.isRememberMe()): void {
     this.authCookie.setUser(user, rememberMe);
     this.userSubject.next(user);
   }
@@ -50,17 +58,42 @@ export class AuthenticationService {
    * stored user details are cleared. "Sign out of all devices" is in Settings.
    */
   public logout(): void {
-    this.http
-      .post(
-        `${environment.GraphApi}/graphql`,
-        { query: 'mutation { signOut }' },
-        { withCredentials: true, headers: { 'X-Session-Cookie': '1' } }
-      )
-      .subscribe({ error: () => {} });
+    localStorage.setItem(SIGN_OUT_PENDING, '1');
+    this.signedOutSubject.next();
+    this.finishSignOut();
+    this.forgetUser();
+    this.router.navigate(['/authentication/login']);
+  }
+
+  /** True while the server has not confirmed the last sign-out on this device. */
+  public isSignOutPending(): boolean {
+    return localStorage.getItem(SIGN_OUT_PENDING) === '1';
+  }
+
+  /** Tell the server to end the session (again, if the last try didn't reach it). */
+  public finishSignOut(): Promise<void> {
+    this.signingOut ??= firstValueFrom(
+      this.http
+        .post<any>(
+          `${environment.GraphApi}/graphql`,
+          { query: 'mutation { signOut }' },
+          { withCredentials: true, headers: { 'X-Session-Cookie': '1' } }
+        )
+        .pipe(timeout(5000))
+    )
+      .then((answer) => {
+        if (answer?.data?.signOut) localStorage.removeItem(SIGN_OUT_PENDING);
+      })
+      .catch(() => {})
+      .finally(() => (this.signingOut = undefined));
+    return this.signingOut;
+  }
+
+  /** Clear the stored user details; the server's session is not touched. */
+  public forgetUser(): void {
     this.authCookie.removeLegacyToken();
     this.authCookie.removeUser();
     this.userSubject.next(null);
-    this.router.navigate(['/authentication/login']);
   }
 
   /** True if a user is signed in on this device (the server checks the session itself). */
@@ -83,6 +116,7 @@ export class AuthenticationService {
     user: UserPublicInfo,
     rememberMe: boolean = this.authCookie.isRememberMe()
   ): void {
+    localStorage.removeItem(SIGN_OUT_PENDING);
     this.authCookie.removeLegacyToken();
     this.setUser(user, rememberMe);
   }
