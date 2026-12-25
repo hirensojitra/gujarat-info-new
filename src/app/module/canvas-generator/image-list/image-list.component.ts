@@ -25,6 +25,7 @@ import { AuthenticationService } from 'src/app/common/services/authentication.se
 import { RoleService } from 'src/app/common/services/role.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { PostDetailService } from 'src/app/common/services/post-detail.service';
+import { IndianState, StatesService } from 'src/app/common/services/states.service';
 import { CategoryService } from 'src/app/common/services/category.service';
 import {
   MinimalPost,
@@ -42,6 +43,7 @@ interface ListParams {
   sortBy: SortBy;
   order: 'asc' | 'desc';
   category: string;
+  state: string;
 }
 
 const PAGE_SIZES = [12, 24, 48];
@@ -64,6 +66,8 @@ export class ImageListComponent implements OnInit, OnDestroy {
   public sortBy: SortBy = 'created_at';
   public order: 'asc' | 'desc' = 'desc';
   public category = '';
+  /** A state's id, or 'all' for posters made for all states. */
+  public state = '';
   public limit = PAGE_SIZES[0];
   public currentPage = 1;
 
@@ -76,6 +80,8 @@ export class ImageListComponent implements OnInit, OnDestroy {
     catchError(() => of([])),
     shareReplay(1)
   );
+
+  states: IndianState[] = [];
 
   /** Thumbnails that failed to load, shown as a placeholder instead. */
   public missingThumbs = new Set<string>();
@@ -95,12 +101,23 @@ export class ImageListComponent implements OnInit, OnDestroy {
     private router: Router,
     private postSvc: NewPostDetailService,
     private categorySvc: CategoryService,
+    private statesSvc: StatesService,
     private authSvc: AuthenticationService,
     private roleSvc: RoleService,
     private cdr: ChangeDetectorRef
   ) {}
 
+  /** Which state a poster is for, when that needs saying: with one state, only "All states" does. */
+  stateLabel(post: MinimalPost): string {
+    if (!post.state_id) return 'All states';
+    return this.states.length > 1 ? this.states.find((state) => state.id === post.state_id)?.name || '' : '';
+  }
+
   ngOnInit(): void {
+    this.statesSvc.states().pipe(catchError(() => of([])), takeUntil(this.destroy$)).subscribe((states) => {
+      this.states = states;
+      this.cdr.markForCheck();
+    });
     this.isAdmin$ = this.authSvc.user$.pipe(
       switchMap((u) =>
         u
@@ -135,6 +152,7 @@ export class ImageListComponent implements OnInit, OnDestroy {
           sortBy: SORTS.includes(p['sortBy']) ? p['sortBy'] : 'created_at',
           order: p['order'] === 'asc' ? 'asc' : 'desc',
           category: p['category'] || '',
+          state: /^(\d+|all)$/.test(p['state']) ? p['state'] : '',
         };
       }),
       tap((p) => {
@@ -144,6 +162,7 @@ export class ImageListComponent implements OnInit, OnDestroy {
         this.sortBy = p.sortBy;
         this.order = p.order;
         this.category = p.category;
+        this.state = p.state;
       }),
       shareReplay({ bufferSize: 1, refCount: true }),
       takeUntil(this.destroy$)
@@ -159,6 +178,7 @@ export class ImageListComponent implements OnInit, OnDestroy {
             sortBy: p.sortBy,
             order: p.order,
             category_id: p.category || undefined,
+            state_id: p.state || undefined,
           })
           .pipe(
             map((resp: MinimalPostListResponse) => ({ resp, error: false })),
@@ -219,13 +239,14 @@ export class ImageListComponent implements OnInit, OnDestroy {
   resetFilters(): void {
     this.search = '';
     this.category = '';
+    this.state = '';
     this.sortBy = 'created_at';
     this.order = 'desc';
     this.applyFilters();
   }
 
   get hasFilters(): boolean {
-    return !!this.search || !!this.category;
+    return !!this.search || !!this.category || !!this.state;
   }
 
   changePage(page: number): void {
@@ -253,6 +274,7 @@ export class ImageListComponent implements OnInit, OnDestroy {
         sortBy: this.sortBy,
         order: this.order,
         category: this.category || null,
+        state: this.state || null,
       },
       queryParamsHandling: 'merge',
     });

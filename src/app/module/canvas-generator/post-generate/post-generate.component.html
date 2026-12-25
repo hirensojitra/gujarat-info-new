@@ -108,6 +108,18 @@
                                                 formControlName="track">
                                         </div>
                                     </div>
+                                    <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
+                                        <label for="state" class="form-label">State</label>
+                                        <select id="state" class="form-select" formControlName="state_id"
+                                            aria-describedby="stateHelp" *ngIf="states.length; else noStates">
+                                            <option *ngFor="let state of states" [value]="state.id">{{ state.name }}{{ state.is_active ? '' : ' (off)' }}</option>
+                                            <option value="">All states</option>
+                                        </select>
+                                        <ng-template #noStates>
+                                            <p class="mb-0 text-muted">{{ statesFailed ? 'The states did not load. Saving keeps the state as it is.' : 'Loading states…' }}</p>
+                                        </ng-template>
+                                        <small id="stateHelp" class="text-muted" *ngIf="states.length">{{ postDetailsForm.get('state_id')?.value === '' ? 'Visitors from every state see the poster in their list.' : 'Only visitors who chose this state see the poster in their list. Its link works for everyone.' }}</small>
+                                    </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
                                         <label for="category" class="form-label">Category</label>
                                         <select id="category" class="form-select" formControlName="category_id"
@@ -542,7 +554,8 @@
                                                     <app-text-properties formGroupName="text"
                                                         [formGroupData]="textGroup" [index]="i"
                                                         [controlSet]="controlSet" [colorSet]="colorSet"
-                                                        [selectData]="selectData" [apiData]="apiData"
+                                                        [selectData]="selectData" [apiData]="apiData" [languages]="languages"
+                                                        [placesState]="placesState"
                                                         (apiDataChange)="handleApiDataChange($event)">
                                                     </app-text-properties>
                                                 </ng-container>

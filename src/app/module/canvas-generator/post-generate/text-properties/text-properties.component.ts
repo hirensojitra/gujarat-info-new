@@ -14,6 +14,15 @@ import { Subscription, firstValueFrom } from 'rxjs';
 import { FontService } from 'src/app/common/services/fonts.service';
 import { SKIP_GLOBAL_LOADER } from 'src/app/common/interceptor/http-loader.interceptor';
 import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
+import { placeName, placesUrl } from 'src/app/common/helpers/place.helper';
+import { HOME_STATE } from 'src/app/common/i18n/languages';
+import { StateLanguage } from 'src/app/common/services/states.service';
+
+const FIRST_LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'gu', name: 'Gujarati' },
+  { code: 'hi', name: 'Hindi' },
+];
 
 interface ShapeControl {
   id: string;
@@ -40,6 +49,11 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
       lang: string;
     };
   } = {};
+  /** The languages of the poster's state. */
+  @Input() languages: StateLanguage[] = [];
+  /** The code of the state whose districts are listed. */
+  @Input() placesState = HOME_STATE;
+  readonly placeName = placeName;
   @Output() apiDataChange = new EventEmitter<{ [key: string]: any[] }>();
   /** Option lists, loaded once by the editor and shared by every text panel. */
   @Input() apiData: { [key: string]: any[] } = {};
@@ -91,6 +105,14 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
     return f ? f.variables : [];
   }
 
+  /** Before the states have loaded: Gujarat's. A language the text already has stays in the list. */
+  get languageChoices(): { code: string; name: string }[] {
+    const list = this.languages.length ? this.languages : FIRST_LANGUAGES;
+    const now = this.formGroupData.get('lang')?.value;
+    if (!now || list.some((lang) => lang.code === now)) return list;
+    return [...list, { code: now, name: `${FIRST_LANGUAGES.find((lang) => lang.code === now)?.name || now} (not used in this state)` }];
+  }
+
   async syncData(control: AbstractControl | null) {
     if (!(control instanceof FormGroup)) {
       console.error('Invalid form group');
@@ -116,7 +138,7 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
 
   async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
     try {
-      const data = await firstValueFrom(this.http.get<any[]>(currentApiUrl(apiUrl), {
+      const data = await firstValueFrom(this.http.get<any[]>(currentApiUrl(placesUrl(apiUrl, this.placesState)), {
           context: new HttpContext().set(SKIP_GLOBAL_LOADER, true),
         }));
       this.apiData[controlName] = data['data'] || data;

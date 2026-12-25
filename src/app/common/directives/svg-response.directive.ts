@@ -1,3 +1,4 @@
+import { placeName } from 'src/app/common/helpers/place.helper';
 import { Directive, Input, OnChanges, Output, SimpleChanges, EventEmitter, ElementRef, Renderer2, OnInit, AfterViewInit, HostListener } from '@angular/core';
 import { asyncScheduler, Subject, Subscription, takeUntil, throttleTime } from 'rxjs';
 import { AspectRatios, CircleProperties, EllipseProperties, ImageElement, LineProperties, PostDetails, RectProperties, TextElement } from '../interfaces/image-element';
@@ -173,7 +174,7 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
         for (let k in a) {
           let d = a[k]
           if (d.id == data.text) {
-            this.renderer.setValue(data.control, data['lang'] == 'en' ? d['name'] : data['lang'] == 'gu' ? d['gu_name'] : d['name']);
+            this.renderer.setValue(data.control, placeName(d, data['lang']));
             break;
           }
         }
@@ -968,7 +969,7 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
     const s: any = d.text;
     if (s.type === 'select' && s.controlName) {
       const option = (this.apiData?.[s.controlName] || []).find((o: any) => o.id == s.text);
-      if (option) return (s.lang === 'gu' ? option.gu_name : option.name) ?? '';
+      if (option) return placeName(option, s.lang) ?? '';
       return d.title || '';
     }
     return s.text ?? '';

@@ -20,6 +20,13 @@
                 <option value="none">No category</option>
             </select>
 
+            <select class="form-select w-auto" aria-label="State" [(ngModel)]="state" (ngModelChange)="applyFilters()"
+                *ngIf="states.length">
+                <option value="">Any state</option>
+                <option *ngFor="let s of states" [value]="s.id">{{ s.name }}</option>
+                <option value="all">Made for all states</option>
+            </select>
+
             <select class="form-select w-auto" aria-label="Sort by" [(ngModel)]="sortBy"
                 (ngModelChange)="applyFilters()">
                 <option value="created_at">Newest</option>
@@ -79,6 +86,7 @@
                                 <span class="post-category" *ngIf="categoryLabel(post) as label; else noCat"
                                     [title]="label">{{ label }}</span>
                                 <ng-template #noCat><span class="post-category text-muted fst-italic">No category</span></ng-template>
+                                <span class="badge text-bg-light border" *ngIf="stateLabel(post) as name" title="State">{{ name }}</span>
                                 <span class="post-code" title="Post code">{{ post.id }}</span>
                             </div>
                             <p class="post-funnel" *ngIf="funnel[post.id] as f"
@@ -104,8 +112,8 @@
                     <i class="fa fa-picture-o fa-3x text-muted mb-3"></i>
                     <ng-container *ngIf="hasFilters; else noPostsAtAll">
                         <p class="mb-2">No posts match <span *ngIf="search">"{{ search }}"</span>
-                            <span *ngIf="search && category"> in this category</span>
-                            <span *ngIf="!search && category">this category</span>.</p>
+                            <span *ngIf="search && (category || state)"> with these filters</span>
+                            <span *ngIf="!search">these filters</span>.</p>
                         <button class="btn btn-outline-secondary btn-sm" type="button" (click)="resetFilters()">Clear filters</button>
                     </ng-container>
                     <ng-template #noPostsAtAll>

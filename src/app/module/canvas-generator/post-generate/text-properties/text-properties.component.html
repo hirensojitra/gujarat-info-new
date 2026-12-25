@@ -19,8 +19,7 @@
         <div class="form-group col-12" *ngIf="formGroupData.get('lang')">
             <label for="text" class="form-label">Language</label>
             <select class="form-select" formControlName="lang">
-                <option value="en">English</option>
-                <option value="gu">Gujarati</option>
+                <option *ngFor="let lang of languageChoices" [value]="lang.code">{{ lang.name }}</option>
             </select>
         </div>
         <div class="form-group col-12" *ngIf="formGroupData.get('dependency')">
@@ -39,7 +38,7 @@
                         {{formGroupData.get('title')?.value}}</option>
                     <option *ngFor="let option of apiData[formGroupData.get('controlName')?.value]" [value]="option.id">
                         {{
-                        formGroupData.get('lang')?.value=='en'?option.name:option.gu_name
+                        placeName(option, formGroupData.get('lang')?.value)
                         }}</option>
                 </select>
             </div>

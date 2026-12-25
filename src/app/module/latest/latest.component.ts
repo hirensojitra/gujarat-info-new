@@ -15,10 +15,12 @@ import {
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
-import { Observable, Subject, Subscription, catchError, debounceTime, forkJoin, map, of, timeout } from 'rxjs';
+import { Observable, Subject, Subscription, catchError, debounceTime, forkJoin, map, of, skip, timeout } from 'rxjs';
 
 import { categoryLabel } from 'src/app/common/helpers/poster-category.helper';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { MinimalPost } from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
@@ -77,6 +79,7 @@ interface KeptList {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LatestComponent implements OnInit, OnDestroy {
+  private readonly i18n = inject(I18n);
   private readonly posts = inject(NewPostDetailService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -101,6 +104,8 @@ export class LatestComponent implements OnInit, OnDestroy {
   readonly noPicture = signal<ReadonlySet<string>>(new Set());
   readonly placeholders = Array.from({ length: 10 }, (_, i) => i);
 
+  private readonly stateChanged = toObservable(this.i18n.state).pipe(skip(1));
+  private stateSub?: Subscription;
   private askedFor = '';
   private readonly typed = new Subject<string>();
   private typedSub?: Subscription;
@@ -132,6 +137,13 @@ export class LatestComponent implements OnInit, OnDestroy {
       else this.startList();
       comingBack = first = false;
     });
+    // Another state has other posters, and maybe other categories.
+    this.stateSub = this.stateChanged.subscribe(() => {
+      this.categoriesSub?.unsubscribe();
+      this.categoriesSub = this.loadCategories().subscribe((list) => this.categories.set(list));
+      if (this.category()) this.show({ category: null });
+      else this.startList();
+    });
     // Pictures that failed before the scripts were ready told nobody.
     afterNextRender(
       () =>
@@ -146,6 +158,7 @@ export class LatestComponent implements OnInit, OnDestroy {
     this.keep();
     this.routeSub?.unsubscribe();
     this.typedSub?.unsubscribe();
+    this.stateSub?.unsubscribe();
     this.categoriesSub?.unsubscribe();
     this.listSub?.unsubscribe();
     // The next page starts at its top, not at this list's scroll position.
@@ -212,12 +225,13 @@ export class LatestComponent implements OnInit, OnDestroy {
       order: 'desc',
       published: true,
       info_show: true,
+      state: this.i18n.state(),
     });
   }
 
   /** The filter buttons, or none if they can't be loaded: the page works without them. */
   private loadCategories(): Observable<Category[]> {
-    return this.posts.getPosterCategories().pipe(
+    return this.posts.getPosterCategories(this.i18n.state()).pipe(
       map((list) => list.map((c) => ({ id: c.id, label: categoryLabel(c.name) }))),
       catchError(() => of([]))
     );
@@ -322,7 +336,7 @@ export class LatestComponent implements OnInit, OnDestroy {
   }
 
   private listKey(): string {
-    return JSON.stringify([this.search(), this.category(), this.popular()]);
+    return JSON.stringify([this.i18n.state(), this.search(), this.category(), this.popular()]);
   }
 
   private isComingBack(): boolean {

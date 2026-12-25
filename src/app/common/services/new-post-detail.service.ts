@@ -53,6 +53,10 @@ export class NewPostDetailService {
     category_id?: string | null;
     /** Also find words that sound alike, e.g. "abhinandan" for અભિનંદન. */
     loose?: boolean;
+    /** For visitors of this state (its code): its posters and those for all states. */
+    state?: string;
+    /** For admins: only this state's posters, or 'all' for those made for all states. */
+    state_id?: string;
   }): Observable<MinimalPostListResponse> {
     return this.apollo
       .query<{ getAllPosts: MinimalPostListResponse }>({
@@ -65,10 +69,11 @@ export class NewPostDetailService {
       );
   }
   /** Categories that hold posters visitors can see, largest first. */
-  getPosterCategories(): Observable<{ id: string; name: string; count: number }[]> {
+  getPosterCategories(state: string): Observable<{ id: string; name: string; count: number }[]> {
     return this.apollo
       .query<{ getPosterCategories: { id: string; name: string; count: number }[] }>({
         query: GET_POSTER_CATEGORIES,
+        variables: { state },
         fetchPolicy: 'cache-first',
       })
       .pipe(map((res) => res.data.getPosterCategories));

@@ -209,6 +209,8 @@ export interface PostDetails {
   category?: PostCategory;
   subcategory?: PostSubcategory;
   subcategory_id?: string | null;
+  /** The state it is for; none: all states. */
+  state_id?: string | null;
 }
 
 export interface PostCategory {
@@ -293,6 +295,8 @@ export interface PostUpdateInput {
   published: boolean;
   track: boolean;
   subcategory_id: string | null;
+  /** null: all states. */
+  state_id?: string | null;
   apiData: JSON;
 }
 export interface MinimalPost {
@@ -306,6 +310,7 @@ export interface MinimalPost {
   w?: number;
   h?: number;
   published?: boolean;
+  state_id?: string | null;
   category?: { id: string; name: string } | null;
   subcategory?: { id: string; name: string } | null;
 }

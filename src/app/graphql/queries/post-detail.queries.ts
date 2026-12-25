@@ -2,8 +2,8 @@
 import { gql } from 'apollo-angular';
 /** Categories that hold posters visitors can see. */
 export const GET_POSTER_CATEGORIES = gql`
-  query GetPosterCategories {
-    getPosterCategories {
+  query GetPosterCategories($state: String) {
+    getPosterCategories(state: $state) {
       id
       name
       count
@@ -22,6 +22,8 @@ export const GET_ALL_POSTS_MINIMAL = gql`
     $info_show: Boolean
     $category_id: ID
     $loose: Boolean
+    $state: String
+    $state_id: ID
   ) {
     getAllPosts(
       page: $page
@@ -33,6 +35,8 @@ export const GET_ALL_POSTS_MINIMAL = gql`
       info_show: $info_show
       category_id: $category_id
       loose: $loose
+      state: $state
+      state_id: $state_id
     ) {
       posts {
         id
@@ -44,6 +48,7 @@ export const GET_ALL_POSTS_MINIMAL = gql`
         h
         published
         updated_at
+        state_id
         category {
           id
           name
@@ -128,6 +133,7 @@ export const GET_POST_BY_ID = gql`
       updated_at
       deleted_at
       subcategory_id
+      state_id
       category {
         id
         name

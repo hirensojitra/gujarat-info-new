@@ -166,7 +166,7 @@
                                                 [attr.aria-describedby]="showError(field.id) ? 'pf-' + field.id + '-error' : null">
                                                 <option value="null" disabled selected>{{ 'Choose' | t }}</option>
                                                 @for (option of apiData[field.controlName]; track option.id) {
-                                                    <option [value]="option.id">{{ field.lang=='gu' ? option.gu_name : option.name }}</option>
+                                                    <option [value]="option.id">{{ placeName(option, field.lang) }}</option>
                                                 }
                                             </select>
                                             @if (showError(field.id)) {

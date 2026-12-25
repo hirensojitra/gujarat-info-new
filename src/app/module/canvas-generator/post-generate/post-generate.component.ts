@@ -42,6 +42,9 @@ import { SvgResponseDirective } from 'src/app/common/directives/svg-response.dir
 import { SKIP_GLOBAL_LOADER } from 'src/app/common/interceptor/http-loader.interceptor';
 import { sizedImageUrl } from 'src/app/common/helpers/image-url.helper';
 import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
+import { isDistrictList, placeName, placesUrl } from 'src/app/common/helpers/place.helper';
+import { HOME_STATE } from 'src/app/common/i18n/languages';
+import { IndianState, StateLanguage, StatesService } from 'src/app/common/services/states.service';
 import { CategoryService } from 'src/app/common/services/category.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { normalizeFontSizeAdjust, normalizePostTextData } from 'src/app/common/helpers/svg-text-attributes.helper';
@@ -354,7 +357,8 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
     private postThumb: PostThumbService,
     private categoryService: CategoryService,
     private postService: NewPostDetailService,
-    private titleService: Title
+    private titleService: Title,
+    private statesService: StatesService
   ) {
     this.subs.add(
       this.route.queryParams.subscribe((params) => {
@@ -370,7 +374,54 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
       })
     );
     this.fontFamilies = this.fontService.fontFamilies;
+    this.subs.add(
+      this.statesService.states().subscribe({
+        next: (states) => {
+          this.states = states;
+          this.startInHomeState();
+          this.onStateChange();
+        },
+        error: () => (this.statesFailed = true),
+      })
+    );
   }
+
+  /** States a poster can be for, and the languages its text can use. */
+  states: IndianState[] = [];
+  statesFailed = false;
+  languages: StateLanguage[] = [];
+  /** Whose districts the lists show: the poster's state, or Gujarat for a poster for all states. */
+  placesState = HOME_STATE;
+
+  /** A new poster starts in Gujarat. The states may load before or after the form. */
+  private startInHomeState(): void {
+    const control = this.postDetailsForm?.get('state_id');
+    const home = this.states.find((state) => state.code === HOME_STATE);
+    if (!home || control?.value !== undefined && control?.value !== null) return;
+    control?.setValue(home.id, { emitEvent: false });
+    if (!this.isDirty) this.markClean();
+  }
+
+  private onStateChange(): void {
+    const id = this.postDetailsForm?.get('state_id')?.value;
+    const state = this.states.find((s) => s.id === id);
+    if (state) this.languages = state.languages;
+    else {
+      // For all states: the languages every state in use has.
+      const [first, ...others] = this.states.filter((s) => s.is_active);
+      this.languages = (first?.languages || []).filter((lang) =>
+        others.every((s) => s.languages.some((other) => other.code === lang.code))
+      );
+    }
+    const before = this.placesState;
+    this.placesState = state?.code || HOME_STATE;
+    if (before === this.placesState) return;
+    for (const key in this.selectData) {
+      if (isDistrictList(this.selectData[key].api)) this.fetchDataFromAPI(this.selectData[key].api, key);
+      else if (this.selectData[key].dependency !== 'none') this.apiData[key] = [];
+    }
+  }
+
   async getColors(image: string, colorCounts: number) {
     const request = ++this.colorsRequest;
     try {
@@ -566,6 +617,8 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
         { value: this.postDetails.subcategory?.id, disabled: !this.postDetails.category?.id },
         Validators.required
       ],
+      // undefined until the states have loaded (new poster), '' for all states.
+      state_id: [this.postDetails.id ? this.postDetails.state_id ?? '' : this.postDetails.state_id],
       data: this.fb.array([]),
       apiData: this.apiData,
     });
@@ -582,6 +635,9 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
     this.formSubs.add(form.valueChanges.pipe(debounceTime(150)).subscribe(() => this.refreshDirty()));
     this.formSubs.add(form.get('title')!.valueChanges.subscribe((t) => this.setPageTitle(t)));
     this.setPageTitle(this.postDetails.title);
+    this.startInHomeState();
+    this.onStateChange();
+    this.formSubs.add(form.get('state_id')!.valueChanges.subscribe(() => this.onStateChange()));
     this.formSubs.add(form.get('category_id')!.valueChanges.subscribe(() => this.onCategoryChange()));
     this.categories$ ??= this.categoryService.getCategories().pipe(shareReplay(1));
     if (this.postDetails.category?.id) {
@@ -1111,7 +1167,8 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
 
     return textForm;
   }
-  private optionList$(apiUrl: string): Observable<any[] | null> {
+  private optionList$(address: string): Observable<any[] | null> {
+    const apiUrl = placesUrl(address, this.placesState);
     let list$ = this.optionCache.get(apiUrl);
     if (!list$) {
       list$ = this.http
@@ -1488,6 +1545,9 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
       postData.h = Number(postData.h);
       postData.w = Number(postData.w);
       delete postData.apiData;
+      // Not known when the states did not load: the server then keeps what it has.
+      if (postData.state_id === null || postData.state_id === undefined) delete postData.state_id;
+      else postData.state_id ||= null;
       // The server keeps the count; never send the value loaded when the editor opened.
       delete postData.download_counter;
       postData.data = postData.data as JSON[];
@@ -2004,7 +2064,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
           (o: any) => String(o?.id) === label
         );
         if (option) {
-          label = item.text.lang === 'gu' ? option.gu_name || option.name : option.name;
+          label = placeName(option, item.text.lang);
         }
       }
       label = label.replace(/\s+/g, ' ').trim();

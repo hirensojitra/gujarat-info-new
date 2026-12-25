@@ -209,6 +209,10 @@ export interface PostDetails {
   image?: string;
   published: boolean;
   track: boolean;
+  /** The state it is for; none: all states. */
+  state_id?: string | null;
+  /** That state's code. The public poster page gets this instead of the id. */
+  state_code?: string | null;
   category?: PostCategory;
   subcategory?: PostSubcategory;
   target_organization_type?: string;

@@ -10,9 +10,10 @@ import {
   makeStateKey,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { I18n } from 'src/app/common/i18n/i18n.service';
 import { isPlatformBrowser } from '@angular/common';
-import { Subscription, forkJoin, map } from 'rxjs';
+import { skip, Subscription, forkJoin, map } from 'rxjs';
 
 import { categoryLabel } from 'src/app/common/helpers/poster-category.helper';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
@@ -49,6 +50,16 @@ export class AboutUsComponent implements OnInit, OnDestroy {
   readonly whatsapp = computed(
     () => 'https://wa.me/919429558759?text=' + encodeURIComponent(this.i18n.t('Hello, I would like to have a poster on PostNew.'))
   );
+
+  constructor() {
+    // Another state has other posters.
+    toObservable(this.i18n.state)
+      .pipe(skip(1), takeUntilDestroyed())
+      .subscribe(() => {
+        this.sub?.unsubscribe();
+        this.sub = this.load().subscribe({ next: (data) => this.show(data), error: () => {} });
+      });
+  }
 
   ngOnInit(): void {
     if (this.isBrowser) {
@@ -88,8 +99,9 @@ export class AboutUsComponent implements OnInit, OnDestroy {
         order: 'desc',
         published: true,
         info_show: true,
+        state: this.i18n.state(),
       }),
-      this.posts.getPosterCategories(),
+      this.posts.getPosterCategories(this.i18n.state()),
     ]).pipe(
       map(([{ posts }, categories]): AboutPosters | null => {
         const best = new Map<string, AboutPosters['posters'][number]>();

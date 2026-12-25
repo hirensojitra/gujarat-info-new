@@ -1,4 +1,6 @@
 import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
+import { isDistrictList, placeName, placesUrl } from 'src/app/common/helpers/place.helper';
+import { HOME_STATE } from 'src/app/common/i18n/languages';
 import {
   AfterViewInit,
   Component,
@@ -42,7 +44,7 @@ import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { usesTextLayout } from 'src/app/common/helpers/text-layout.helper';
 import { applyTextDecor, applyTextRotation, layoutTextInto, syncTextBackground, usesTextDecor } from 'src/app/common/helpers/text-render.helper';
 import { environment } from 'src/environments/environment';
-import {
+import { skip,
   BehaviorSubject,
   catchError,
   firstValueFrom,
@@ -54,7 +56,7 @@ import {
   tap,
   timeout,
 } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { TrackService } from 'src/app/common/services/track.service';
 import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 import { PosterCropDialogComponent } from './parts/poster-crop-dialog.component';
@@ -202,6 +204,8 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.isBrowser = isPlatformBrowser(this.platformId);
   }
 
+  private readonly stateChanged = toObservable(this.i18n.state).pipe(skip(1), takeUntilDestroyed());
+
   ngOnDestroy(): void {
     this.formSubs.unsubscribe();
   }
@@ -261,6 +265,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     // --- 2) BROWSER: reuse TransferState + RxJS load & render pipeline ---
     if (this.isBrowser) {
       this.detectInAppBrowser();
+      this.stateChanged.subscribe(() => this.newPlaces());
       const slowTimer = setTimeout(() => (this.slow = true), 12000);
       this.destroyRef.onDestroy(() => clearTimeout(slowTimer));
       await this.seoService.initSEO();
@@ -1170,15 +1175,14 @@ export class PosterComponent implements OnInit, OnDestroy {
     for (const key in this.selectData) {
       const data = this.selectData[key];
       if (!data.value) continue;
-      const nameKey = data.lang == 'gu' ? 'gu_name' : 'name';
       const matched = (this.apiData[key] || []).find(
-        (item) => item[nameKey] === data.value || String(item.id) === String(data.value)
+        (item) => placeName(item, data.lang) === data.value || String(item.id) === String(data.value)
       );
       // A sample id can drop out of a list (a village, once another taluka is picked):
       // keep showing the name it had.
       const cacheKey = key + '|' + data.value;
-      if (matched) this.selectNames.set(cacheKey, matched[nameKey]);
-      const name = matched ? matched[nameKey] : this.selectNames.get(cacheKey) ?? data.value;
+      if (matched) this.selectNames.set(cacheKey, placeName(matched, data.lang));
+      const name = matched ? placeName(matched, data.lang) : this.selectNames.get(cacheKey) ?? data.value;
       this.renderer.setValue(data.text, name);
       const boxed = this.boxedTexts[key];
       if (boxed) await this.relayoutText(boxed, name);
@@ -1255,7 +1259,7 @@ export class PosterComponent implements OnInit, OnDestroy {
               if (field.controlName && this.apiData[field.controlName]) {
                 const matched = this.apiData[field.controlName].find((item: any) => String(item.id) === String(v));
                 if (matched) {
-                  displayText = field.lang === 'gu' ? matched.gu_name : matched.name;
+                  displayText = placeName(matched, field.lang);
                 }
               }
               if (displayText) textData.text = displayText;
@@ -1411,9 +1415,29 @@ export class PosterComponent implements OnInit, OnDestroy {
     const dependentApi = `${data.api}${dependencyControl}`;
     await this.fetchDataFromAPI(dependentApi, key);
   }
+  readonly placeName = placeName;
+
+  /** Whose districts to offer: the poster's state, or the visitor's for a poster for all states. */
+  private get placesState(): string {
+    const code = this.postDetailsDefault?.state_code;
+    return code || (code === null ? this.i18n.state() : HOME_STATE);
+  }
+
+  /** The visitor chose another state while a poster for all states is open. */
+  private async newPlaces(): Promise<void> {
+    if (this.postDetailsDefault?.state_code !== null) return;
+    const lists = this.dataset.filter((field) => field.type === 'select' && field.api);
+    if (!lists.some((field) => isDistrictList(field.api))) return;
+    for (const field of lists) {
+      if (isDistrictList(field.api)) await this.fetchDataFromAPI(field.api!, field.controlName!);
+      else if (field.dependency && field.dependency !== 'none') this.apiData[field.controlName!] = [];
+      else continue;
+      this.formData.get(field.id)?.reset('');
+    }
+  }
   async fetchDataFromAPI(apiUrl: string, controlName: string): Promise<void> {
     try {
-      const data = await this.http.get<any[]>(currentApiUrl(apiUrl)).toPromise();
+      const data = await this.http.get<any[]>(currentApiUrl(placesUrl(apiUrl, this.placesState))).toPromise();
       if (controlName && data) {
         this.apiData[controlName] = data;
       } else {
@@ -1478,7 +1502,7 @@ export class PosterComponent implements OnInit, OnDestroy {
           if (field.type === 'select' && field.controlName && this.apiData[field.controlName]) {
              const matched = this.apiData[field.controlName].find((item: any) => String(item.id) === String(field.value));
              if (matched) {
-                valueToStore = field.lang === 'gu' ? matched.gu_name : matched.name;
+                valueToStore = placeName(matched, field.lang);
              }
           }
           formDataValues[field.title] = valueToStore;
