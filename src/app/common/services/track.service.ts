@@ -16,6 +16,31 @@ export const TRACK_CONTACT_STATUSES: { code: TrackContactStatus; label: string }
   { code: 'not_interested', label: 'Not interested' },
 ];
 
+/** A poster with saved forms. */
+export interface TrackedPoster {
+  img_id: string;
+  title: string | null;
+  total_downloads: number;
+  unique_contacts: number;
+  latest_download: string | null;
+  last_7_days: number;
+  previous_7_days: number;
+  /** Collecting forms, tracking switched off, deleted, or no longer there at all. */
+  state: 'on' | 'off' | 'deleted' | 'gone';
+}
+
+/** One form saved for a poster, with who filled it in. */
+export interface TrackForm {
+  id: string;
+  value_data: Record<string, unknown> | string | null;
+  timestamp: string | null;
+  contact_id: string | null;
+  name: string | null;
+  village: string | null;
+  mobile: string | null;
+  opted_out: boolean;
+}
+
 export interface TrackContact {
   id: string;
   mobile: string;
@@ -230,13 +255,18 @@ export class TrackService {
     );
   }
 
-  getTrackData(imgParam: string): Observable<any[]> {
+  getTrackData(imgParam: string): Observable<TrackForm[]> {
     const query = `
       query GetTrackData($imgParam: String!) {
         getTrackData(imgParam: $imgParam) {
+          id
           value_data
           timestamp
           contact_id
+          name
+          village
+          mobile
+          opted_out
         }
       }
     `;
@@ -247,7 +277,7 @@ export class TrackService {
     );
   }
 
-  getAllTrackedPosters(): Observable<any[]> {
+  getAllTrackedPosters(): Observable<TrackedPoster[]> {
     const query = `
       query GetAllTrackedPosters {
         getAllTrackedPosters {
@@ -256,6 +286,9 @@ export class TrackService {
           total_downloads
           unique_contacts
           latest_download
+          last_7_days
+          previous_7_days
+          state
         }
       }
     `;

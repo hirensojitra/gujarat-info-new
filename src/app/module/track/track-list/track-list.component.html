@@ -1,125 +1,93 @@
-<div class="dashboard-wrapper min-vh-100 d-flex flex-column" style="background: linear-gradient(135deg, #f0f4fd 0%, #ffffff 100%);">
-  <div class="row w-100 g-0 flex-grow-1">
-    
-    <!-- Main Content -->
-    <div class="col-12 p-5 position-relative z-index-1">
-      
-      <!-- Header -->
-      <div class="d-flex justify-content-between align-items-end mb-4 animate-fade-in">
-        <div>
-          <h2 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.5px;">{{ 'Tracking' | t }}</h2>
-          <p class="text-muted mb-0">{{ 'Form submissions saved when people generate your posters.' | t }}</p>
-        </div>
-        
-        <div class="d-flex align-items-end gap-3 flex-wrap">
-        <a routerLink="/track/contacts" class="btn btn-primary rounded-pill px-4 mb-2">
-          <mat-icon inline="true" class="me-1">people</mat-icon> {{ 'Contacts' | t }}
-        </a>
-        <!-- Search Bar -->
-        <mat-form-field appearance="outline" class="search-field bg-white rounded-3 shadow-sm mb-0">
-          <mat-icon matPrefix class="text-muted opacity-75">search</mat-icon>
-          <input matInput [placeholder]="'Search posters' | t" [value]="searchTerm" (input)="onSearchChange($event)">
-        </mat-form-field>
-        </div>
-      </div>
+<div class="al-page">
+  <app-track-tabs />
 
-      <!-- Loading State -->
-      <div *ngIf="loading" class="d-flex flex-column justify-content-center align-items-center py-5 animate-fade-in mt-5">
-        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
-          <span class="visually-hidden">{{ 'Loading tracking list...' | t }}</span>
-        </div>
-        <p class="mt-3 fw-medium text-muted">{{ 'Loading tracking list...' | t }}</p>
-      </div>
+  <h2>{{ 'Forms by poster' | t }}</h2>
+  @if (!loading() && !problem() && posters().length) {
+    <p class="al-soft">{{ '{forms} from {n} poster|{forms} from {n} posters' | t: { n: posters().length, forms: ('{n} form|{n} forms' | t: { n: forms() }) } }}</p>
+  } @else {
+    <p class="al-soft">{{ 'Forms people filled in to make your posters.' | t }}</p>
+  }
 
-      <!-- Error State -->
-      <div *ngIf="!loading && errorMessage" class="alert alert-danger d-flex align-items-center justify-content-between gap-3">
-        <span><mat-icon inline="true" class="me-1">error_outline</mat-icon>{{ errorMessage | t }}</span>
-        <button mat-stroked-button color="warn" (click)="loadPosters()"><mat-icon>refresh</mat-icon> {{ 'Try again' | t }}</button>
-      </div>
-
-      <!-- Material Table Card -->
-      <mat-card class="data-card border-0 shadow-lg rounded-4 overflow-hidden animate-slide-up" [hidden]="loading || !!errorMessage">
-        <mat-card-content class="p-0">
-          
-          <table mat-table [dataSource]="dataSource" matSort class="w-100">
-            
-            <!-- Identifier Column -->
-            <ng-container matColumnDef="img_id">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t" class="fw-bold text-uppercase text-secondary"> {{ 'Poster' | t }} </th>
-              <td mat-cell *matCellDef="let poster" class="py-3">
-                <div class="d-flex align-items-center gap-3">
-                  <div class="position-relative flex-shrink-0" style="width:52px;height:52px;">
-                    <img [src]="thumbUrl + poster.img_id" [alt]="poster.img_id"
-                         class="rounded-2 shadow-sm border w-100 h-100" style="object-fit:cover;"
-                         (error)="onThumbError($event, poster.img_id)">
-                    <div class="avatar shadow-sm rounded-2 bg-primary text-white d-none align-items-center justify-content-center fw-bold w-100 h-100 position-absolute top-0 start-0" style="font-size:1rem;">
-                      {{ poster.img_id ? poster.img_id.substring(0,2).toUpperCase() : '' }}
-                    </div>
-                  </div>
-                  <div>
-                    <h6 class="mb-0 fw-bold text-dark">{{ poster.title || poster.img_id }}</h6>
-                    <small class="text-muted">{{ poster.title ? poster.img_id : ('Poster no longer exists' | t) }}</small>
-                  </div>
-                </div>
-              </td>
-            </ng-container>
-
-            <!-- Downloads Column -->
-            <ng-container matColumnDef="total_downloads">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t" class="text-center fw-bold text-uppercase text-secondary"> {{ 'Submissions' | t }} </th>
-              <td mat-cell *matCellDef="let poster" class="text-center">
-                <div class="d-inline-flex flex-column align-items-center justify-content-center border rounded-3 px-3 py-1 bg-white shadow-sm">
-                  <span class="fs-4 fw-bold text-primary">{{ poster.total_downloads }}</span>
-                  <span class="text-muted" style="font-size: 0.75rem; text-transform: uppercase;">{{ 'Forms filled' | t }}</span>
-                </div>
-                <div class="small text-muted mt-1">{{ '{n} person|{n} people' | t: { n: poster.unique_contacts } }}</div>
-              </td>
-            </ng-container>
-
-            <!-- Latest Activity Column -->
-            <ng-container matColumnDef="latest_download">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t" class="text-center fw-bold text-uppercase text-secondary"> {{ 'Last form' | t }} </th>
-              <td mat-cell *matCellDef="let poster" class="text-center">
-                <div class="d-flex flex-column align-items-center">
-                  <span class="fw-semibold text-dark">{{ poster.latest_download ? (poster.latest_download | day) : '—' }}</span>
-                  <span class="text-muted small"><mat-icon inline="true" class="me-1 opacity-50">schedule</mat-icon>{{ poster.latest_download ? (poster.latest_download | day: 'clock') : ('No activity' | t) }}</span>
-                </div>
-              </td>
-            </ng-container>
-
-            <!-- Actions Column -->
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef class="text-center fw-bold text-uppercase text-secondary"> {{ 'Actions' | t }} </th>
-              <td mat-cell *matCellDef="let poster" class="text-center">
-                <button mat-flat-button color="primary" [routerLink]="['/track', poster.img_id]" class="rounded-pill px-4 me-2">
-                  <mat-icon>visibility</mat-icon> {{ 'View' | t }}
-                </button>
-                <button mat-icon-button color="warn" *ngIf="canManage()" (click)="confirmDelete(poster)" [disabled]="deleting === poster.img_id" [matTooltip]="'Delete tracking data' | t">
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </td>
-            </ng-container>
-
-            <tr mat-header-row *matHeaderRowDef="displayedColumns" class="bg-light"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row-hover transition-all"></tr>
-            
-            <!-- Empty State Row -->
-            <tr class="mat-row" *matNoDataRow>
-              <td class="mat-cell text-center py-5" colspan="4">
-                <div class="empty-state-icon mx-auto mb-4 bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
-                  <mat-icon class="text-primary" style="font-size: 2.5rem; width: 2.5rem; height: 2.5rem;">inbox</mat-icon>
-                </div>
-                <h4 class="fw-bold text-dark">{{ 'No tracking data found' | t }}</h4>
-                <p class="text-muted">{{ 'Adjust the search, or wait for people to fill in a poster form.' | t }}</p>
-              </td>
-            </tr>
-          </table>
-
-          <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons class="border-top bg-white"></mat-paginator>
-
-        </mat-card-content>
-      </mat-card>
-
+  @if (loading()) {
+    <p class="al-note" role="status">{{ 'Loading posters…' | t }}</p>
+  } @else if (problem()) {
+    <div class="al-note" role="alert">
+      <span class="al-error">{{ problem() | t }}</span>
+      <button type="button" class="al-btn" (click)="load()">{{ 'Try again' | t }}</button>
     </div>
-  </div>
+  } @else if (!posters().length) {
+    <p class="al-note">{{ 'No forms yet. They appear here when someone fills in a poster that has tracking switched on.' | t }}</p>
+  } @else {
+    <div class="al-bar">
+      <div class="al-field">
+        <label for="tl-search">{{ 'Search posters' | t }}</label>
+        <input id="tl-search" type="search" autocomplete="off" [ngModel]="search()" (ngModelChange)="find($event)" />
+      </div>
+      <div class="al-field">
+        <label for="tl-sort">{{ 'Sort by' | t }}</label>
+        <select id="tl-sort" [ngModel]="sort()" (ngModelChange)="order($event)">
+          @for (s of sorts; track s.code) {
+            <option [value]="s.code">{{ s.label | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (!found().length) {
+      <p class="al-note">{{ 'No posters match “{search}”.' | t: { search: search().trim() } }}</p>
+    } @else {
+      <ul class="tl-list" data-test="posters">
+        @for (p of shown(); track p.img_id) {
+          <li>
+            <a [routerLink]="['/track', p.img_id]">
+              <span class="tl-pic">
+                @if (noPicture().has(p.img_id) || p.state === 'gone') {
+                  <i class="fa fa-image" aria-hidden="true"></i>
+                } @else {
+                  <img [src]="thumbUrl + p.img_id" alt="" width="60" height="60" loading="lazy" (error)="pictureFailed(p.img_id)" />
+                }
+              </span>
+              <span class="tl-name">
+                <strong>{{ p.title || p.img_id }}</strong>
+                @if (p.state === 'off') {
+                  <span class="tl-state">{{ 'Not collecting forms' | t }}</span>
+                } @else if (p.state === 'deleted' || p.state === 'gone') {
+                  <span class="tl-state tl-gone">{{ 'Poster deleted' | t }}</span>
+                }
+              </span>
+              <span class="tl-forms">
+                <b>{{ '{n} form|{n} forms' | t: { n: p.total_downloads } }}</b>
+                <span class="al-soft">{{ '{n} person|{n} people' | t: { n: p.unique_contacts } }}</span>
+              </span>
+              <span class="tl-week">
+                @if (p.last_7_days || p.previous_7_days) {
+                  <b>{{ '{n} in the last 7 days' | t: { n: p.last_7_days } }}</b>
+                  <span class="al-soft" [class.tl-up]="p.last_7_days > p.previous_7_days">
+                    @if (p.last_7_days > p.previous_7_days) {
+                      <i class="fa fa-arrow-up" aria-hidden="true"></i>
+                    } @else if (p.previous_7_days > p.last_7_days) {
+                      <i class="fa fa-arrow-down" aria-hidden="true"></i>
+                    }
+                    {{ '{n} in the 7 days before' | t: { n: p.previous_7_days } }}
+                  </span>
+                } @else {
+                  <span class="al-soft">{{ 'None in the last 2 weeks' | t }}</span>
+                }
+              </span>
+              <span class="tl-last"><span class="al-soft">{{ 'Last form' | t }}</span> {{ p.latest_download ? (p.latest_download | day) : '—' }}</span>
+              <i class="fa fa-angle-right tl-go" aria-hidden="true"></i>
+            </a>
+          </li>
+        }
+      </ul>
+
+      @if (pages() > 1) {
+        <nav class="tl-pages" [attr.aria-label]="'Pages' | t">
+          <button type="button" class="al-btn" [disabled]="current() === 1" (click)="go(current() - 1)">{{ 'Previous' | t }}</button>
+          <span>{{ 'Page {page} of {total}' | t: { page: current(), total: pages() } }}</span>
+          <button type="button" class="al-btn" [disabled]="current() === pages()" (click)="go(current() + 1)">{{ 'Next' | t }}</button>
+        </nav>
+      }
+    }
+  }
 </div>

@@ -1,139 +1,169 @@
-<div class="dashboard-wrapper min-vh-100 py-5" style="background: linear-gradient(135deg, #f0f4fd 0%, #ffffff 100%);">
-  <div class="container pb-5">
-    
-    <!-- Top Nav/Back -->
-    <div class="mb-4 animate-slide-up">
-      <a routerLink="/track" class="btn btn-link text-decoration-none text-muted ps-0 fw-semibold hover-lift-text transition-all">
-        <mat-icon inline="true" class="me-1">arrow_back</mat-icon> {{ 'Back to Tracking' | t }}
-      </a>
+<div class="al-page">
+  <app-track-tabs />
+
+  <header class="tv-head">
+    <span class="tv-pic">
+      @if (noPicture()) {
+        <i class="fa fa-image" aria-hidden="true"></i>
+      } @else {
+        <img [src]="thumb" alt="" width="72" height="72" (error)="noPicture.set(true)" />
+      }
+    </span>
+    <div class="tv-title">
+      <h2>{{ title() }}</h2>
+      @if (poster(); as p) {
+        <p class="al-soft">
+          {{ '{n} form|{n} forms' | t: { n: p.total_downloads } }}, {{ '{n} person|{n} people' | t: { n: p.unique_contacts } }}.
+          {{ '{n} in the last 7 days' | t: { n: p.last_7_days } }}, {{ '{n} in the 7 days before' | t: { n: p.previous_7_days } }}.
+        </p>
+        @if (p.state === 'off') {
+          <p class="tv-off">{{ 'Tracking is switched off for this poster, so it collects no new forms.' | t }}</p>
+        } @else if (p.state !== 'on') {
+          <p class="tv-off">{{ 'This poster has been deleted. Its forms are still kept here.' | t }}</p>
+        }
+      }
     </div>
-
-    <!-- Header Card -->
-    <mat-card class="premium-card border-0 shadow-lg rounded-4 overflow-hidden mb-5 animate-slide-up" style="animation-delay: 100ms;">
-      <div class="card-body p-5 position-relative">
-        <div class="position-absolute end-0 top-0 mt-n4 me-n4 opacity-10 pointer-events-none">
-          <mat-icon style="font-size: 15rem; width: 15rem; height: 15rem;" color="primary">database</mat-icon>
-        </div>
-        
-        <div class="row align-items-center position-relative z-index-1">
-          <div class="col-md-7">
-            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 mb-3 fw-bold border border-primary border-opacity-25 shadow-sm">
-              <mat-icon inline="true" class="me-1">tag</mat-icon> {{ 'Tracked poster' | t }}
-            </span>
-            <div class="d-flex align-items-center gap-4 mt-2">
-              <div class="position-relative flex-shrink-0" style="width:90px;height:90px;">
-                <img *ngIf="imgParam" [src]="thumbUrl + imgParam"
-                     [alt]="imgParam"
-                     class="rounded-3 shadow-sm border object-fit-cover w-100 h-100"
-                     style="object-fit:cover;"
-                     (error)="onThumbError($event, imgParam)">
-                <div *ngIf="imgParam" class="avatar shadow-sm rounded-3 bg-primary text-white d-none align-items-center justify-content-center fw-bold w-100 h-100 position-absolute top-0 start-0" style="font-size:2rem;">
-                  {{ imgParam ? imgParam.substring(0,2).toUpperCase() : '' }}
-                </div>
-              </div>
-              <div>
-                <h1 class="fw-bolder mb-1 text-dark display-6" style="letter-spacing: -1px;">{{ posterTitle || imgParam }}</h1>
-                <p *ngIf="posterTitle" class="text-muted small mb-1">{{ imgParam }}</p>
-                <p class="text-muted fs-5 mb-0"><ng-container *ngIf="!loading && !errorMessage">{{ '{n} form|{n} forms' | t: { n: dataSource.data.length } }}</ng-container></p>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-5 text-md-end mt-4 mt-md-0">
-            <div class="btn-group shadow-lg rounded-pill p-1 bg-white border" role="group" *ngIf="canExport() && dataSource.filteredData.length > 0">
-              <button mat-button class="rounded-pill px-4 fw-bold text-success border-end border-success border-opacity-25" (click)="exportExcel()">
-                <mat-icon>table_chart</mat-icon> {{ 'Excel' | t }}
-              </button>
-              <button mat-button class="rounded-pill px-4 fw-bold text-danger" (click)="exportPdf()">
-                <mat-icon>print</mat-icon> {{ 'Print / PDF' | t }}
-              </button>
-            </div>
-          </div>
-        </div>
+    @if (rows().length) {
+      <div class="tv-tools">
+        @if (poster()?.state === 'on' || poster()?.state === 'off') {
+          <a class="al-btn" [routerLink]="['/poster', id]" target="_blank" rel="noopener">{{ 'Open poster' | t }}</a>
+        }
+        <button type="button" class="al-btn" [disabled]="!found().length" (click)="excel()" data-test="excel">{{ 'Excel' | t }}</button>
+        <button type="button" class="al-btn" [disabled]="!found().length" (click)="print()" data-test="print">{{ 'Print / PDF' | t }}</button>
       </div>
-    </mat-card>
+    }
+  </header>
 
-    <!-- Data Detail Table -->
-    <mat-card class="premium-card border-0 shadow-lg rounded-4 overflow-hidden animate-slide-up" style="animation-delay: 200ms;">
-      <mat-card-header class="border-bottom py-3 px-4 bg-light">
-        <mat-card-title class="m-0 pt-2 pb-2 d-flex align-items-center fs-5 text-dark">
-          <mat-icon color="primary" class="me-2">list_alt</mat-icon> {{ 'Submissions' | t }}
-        </mat-card-title>
-      </mat-card-header>
-      
-      <mat-card-content class="p-0">
-        <!-- Search and dates: the table and the exports show the same rows -->
-        <div *ngIf="!loading && !errorMessage && dataSource.data.length > 0" class="d-flex flex-wrap align-items-end gap-2 p-3 border-bottom">
-          <div class="flex-grow-1">
-            <label class="form-label small text-muted mb-0" for="v-search">{{ 'Search' | t }}</label>
-            <input id="v-search" type="search" class="form-control form-control-sm" [(ngModel)]="search" (ngModelChange)="applyFilter()"
-                   [placeholder]="'Any value, e.g. a name or village' | t">
+  @if (loading()) {
+    <p class="al-note" role="status">{{ 'Loading forms…' | t }}</p>
+  } @else if (problem()) {
+    <div class="al-note" role="alert">
+      <span class="al-error">{{ problem() | t }}</span>
+      <button type="button" class="al-btn" (click)="load()">{{ 'Try again' | t }}</button>
+    </div>
+  } @else if (!rows().length) {
+    <p class="al-note">{{ 'No forms yet. They appear here when someone fills in this poster’s form.' | t }}</p>
+  } @else {
+    <div class="tv-cols">
+      <section id="tv-forms" aria-labelledby="tv-forms-title">
+        <h3 id="tv-forms-title">{{ 'Forms' | t }}</h3>
+        <div class="tv-find" [class.tv-all]="moreFilters()">
+          <div class="tv-wide">
+            <label for="v-search">{{ 'Search' | t }}</label>
+            <input id="v-search" type="search" autocomplete="off" [placeholder]="'Any value, e.g. a name or village' | t" [ngModel]="search()" (ngModelChange)="set('search', $event)" />
+          </div>
+          <button type="button" class="al-btn tv-more-btn" [attr.aria-expanded]="moreFilters()" (click)="moreFilters.set(!moreFilters())" data-test="filters">{{ 'Filters' | t }}</button>
+          <div>
+            <label for="v-from">{{ 'From' | t }}</label>
+            <input id="v-from" type="date" [max]="to()" [ngModel]="from()" (ngModelChange)="set('from', $event)" />
           </div>
           <div>
-            <label class="form-label small text-muted mb-0" for="v-from">{{ 'From' | t }}</label>
-            <input id="v-from" type="date" class="form-control form-control-sm" [(ngModel)]="from" (change)="applyFilter()">
+            <label for="v-to">{{ 'To' | t }}</label>
+            <input id="v-to" type="date" [min]="from()" [ngModel]="to()" (ngModelChange)="set('to', $event)" />
           </div>
-          <div>
-            <label class="form-label small text-muted mb-0" for="v-to">{{ 'To' | t }}</label>
-            <input id="v-to" type="date" class="form-control form-control-sm" [(ngModel)]="to" [min]="from" (change)="applyFilter()">
+          <div class="tv-wide">
+            <label for="v-sort">{{ 'Sort by' | t }}</label>
+            <select id="v-sort" [ngModel]="sort()" (ngModelChange)="set('sort', $event)">
+              @for (s of sorts; track s.code) {
+                <option [value]="s.code">{{ s.label | t }}</option>
+              }
+            </select>
           </div>
-          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearFilter()" [disabled]="!filtered">{{ 'Clear' | t }}</button>
-          <span class="small text-muted ms-auto" *ngIf="filtered" data-test="shown">{{ '{n} of {total} shown' | t: { n: dataSource.filteredData.length, total: dataSource.data.length } }}</span>
         </div>
-        
-        <!-- Loading State -->
-        <div *ngIf="loading" class="text-center py-5">
-          <mat-spinner diameter="40" class="mx-auto mb-3 opacity-50"></mat-spinner>
-          <p class="text-muted fw-bold">{{ 'Loading tracking data...' | t }}</p>
-        </div>
+        @if (filtered()) {
+          <p class="tv-shown" role="status">
+            <span data-test="shown">{{ '{n} of {total} shown' | t: { n: found().length, total: rows().length } }}</span>
+            <button type="button" class="al-btn" (click)="clear()">{{ 'Clear' | t }}</button>
+          </p>
+        }
 
-        <!-- Error State -->
-        <div *ngIf="!loading && errorMessage" class="text-center py-5 px-3">
-          <mat-icon class="text-danger mb-2" style="font-size: 2.5rem; width: 2.5rem; height: 2.5rem;">error_outline</mat-icon>
-          <p class="fw-bold text-dark mb-1">{{ 'Could not load the tracking data' | t }}</p>
-          <p class="text-muted mb-3">{{ errorMessage | t }}</p>
-          <button mat-stroked-button color="primary" (click)="loadData()">
-            <mat-icon>refresh</mat-icon> {{ 'Try again' | t }}
-          </button>
-        </div>
+        <ul class="tv-list" data-test="forms">
+          @for (r of shown(); track r.id) {
+            <li>
+              <div class="tv-who">
+                @if (r.contact_id) {
+                  <a [routerLink]="['/track/contacts', r.contact_id]">{{ r.name || ('No name' | t) }}</a>
+                } @else {
+                  <strong>{{ r.name || ('No name' | t) }}</strong>
+                }
+                <span class="tv-num">{{ r.mobile ? formatMobile(r.mobile) : ('No mobile number' | t) }}</span>
+              </div>
+              <div class="tv-when">
+                <span>{{ r.village || '' }}</span>
+                <span class="al-soft">{{ r.at ? (r.at | day: 'time') : '—' }}</span>
+              </div>
+              <div class="tv-do">
+                @if (r.opted_out) {
+                  <span class="tv-stop">{{ 'Do not contact' | t }}</span>
+                } @else if (r.mobile) {
+                  <a class="al-btn" [href]="telLink(r.mobile)" [attr.aria-label]="'Call {name}' | t: { name: r.name || formatMobile(r.mobile) }"><i class="fa fa-phone" aria-hidden="true"></i></a>
+                  <a class="al-btn tv-wa" [href]="whatsapp(r)" target="_blank" rel="noopener" [attr.aria-label]="'WhatsApp {name}' | t: { name: r.name || formatMobile(r.mobile) }"><i class="fa fa-whatsapp" aria-hidden="true"></i></a>
+                }
+                <button type="button" class="al-btn" [attr.aria-expanded]="open().has(r.id)" (click)="toggle(r.id)">{{ (open().has(r.id) ? 'Close' : 'Full form') | t }}</button>
+              </div>
+              @if (open().has(r.id)) {
+                <dl>
+                  @for (a of r.answers; track a.label) {
+                    <div>
+                      <dt>{{ a.label === 'mobile' ? ('Mobile' | t) : a.label }}</dt>
+                      <dd>{{ a.value || '—' }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
+            </li>
+          } @empty {
+            <li>{{ 'No forms match. Change the search or the dates.' | t }}</li>
+          }
+        </ul>
 
-        <!-- Empty State -->
-        <div *ngIf="!loading && !errorMessage && dataSource.data.length === 0" class="text-center py-5 px-3">
-          <mat-icon class="text-primary opacity-50 mb-2" style="font-size: 2.5rem; width: 2.5rem; height: 2.5rem;">inbox</mat-icon>
-          <p class="fw-bold text-dark mb-1">{{ 'No submissions yet' | t }}</p>
-          <p class="text-muted mb-0">{{ 'Rows appear here when someone fills in this poster\'s form and generates it.' | t }}</p>
-        </div>
+        @if (pages() > 1) {
+          <nav class="tv-pages" [attr.aria-label]="'Pages' | t">
+            <button type="button" class="al-btn" [disabled]="page() === 1" (click)="go(page() - 1)">{{ 'Previous' | t }}</button>
+            <span>{{ 'Page {page} of {total}' | t: { page: page(), total: pages() } }}</span>
+            <button type="button" class="al-btn" [disabled]="page() === pages()" (click)="go(page() + 1)">{{ 'Next' | t }}</button>
+          </nav>
+        }
+      </section>
 
-        <div class="table-responsive" [hidden]="loading || !!errorMessage || dataSource.data.length === 0">
-          <table mat-table [dataSource]="dataSource" matSort class="w-100 custom-table">
-            
-            <!-- Dynamic Columns -->
-            <ng-container [matColumnDef]="header" *ngFor="let header of tableHeaders">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t" class="text-uppercase fw-bold text-secondary" style="font-size: 0.85rem; letter-spacing: 0.5px;">
-                {{ header === 'timestamp' ? ('Submitted' | t) : (header.split('_').join(' ') | titlecase) }}
-              </th>
-              <td mat-cell *matCellDef="let row" class="fw-medium text-dark py-3">
-                {{ row[header] }}
-              </td>
-            </ng-container>
-
-            <ng-container [matColumnDef]="contactKey">
-              <th mat-header-cell *matHeaderCellDef class="text-uppercase fw-bold text-secondary" style="font-size: 0.85rem; letter-spacing: 0.5px;">{{ 'Person' | t }}</th>
-              <td mat-cell *matCellDef="let row" class="py-3 text-nowrap">
-                <a *ngIf="row[contactKey]" [routerLink]="['/track/contacts', row[contactKey]]" class="text-decoration-none">
-                  <mat-icon inline="true">person</mat-icon> {{ 'Open' | t }}
-                </a>
-              </td>
-            </ng-container>
-
-            <tr mat-header-row *matHeaderRowDef="displayedColumns" class="bg-light"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row-hover transition-all"></tr>
-          </table>
-          
-          <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons class="border-top"></mat-paginator>
-        </div>
-
-      </mat-card-content>
-    </mat-card>
-    
-  </div>
+      <aside>
+        @if (insights(); as d) {
+          <section data-test="chart">
+            <h3>{{ 'Last 30 days' | t }}</h3>
+            @if (d.submissions) {
+              <p class="al-soft" aria-live="polite">
+                @if (day(); as x) {
+                  {{ x.day | day }}: {{ '{n} form|{n} forms' | t: { n: x.submissions } }}
+                } @else {
+                  {{ '{n} form|{n} forms' | t: { n: d.submissions } }}, {{ 'most in a day: {n}' | t: { n: busiest() } }}
+                }
+              </p>
+              <div class="tv-chart" role="img" [attr.aria-label]="'{n} form|{n} forms' | t: { n: d.submissions }" (mouseleave)="day.set(null)">
+                @for (x of d.days; track x.day) {
+                  <span [class.on]="day() === x" (mouseenter)="day.set(x)" (click)="day.set(x)"><i [style.height.%]="(x.submissions / busiest()) * 100"></i></span>
+                }
+              </div>
+              <div class="tv-axis al-soft"><span>{{ d.from | day }}</span><span>{{ 'Today' | t }}</span></div>
+            } @else {
+              <p class="al-soft">{{ 'No forms were filled in during this period.' | t }}</p>
+            }
+            @if (topVillages().length) {
+              <h4>{{ 'Top villages' | t }}</h4>
+              <ol data-test="villages">
+                @for (v of topVillages(); track v.label) {
+                  <li><span>{{ v.label }}</span> <span>{{ '{n} person|{n} people' | t: { n: v.count } }}</span></li>
+                }
+              </ol>
+            }
+            <a class="tv-more" routerLink="/track/insights" [queryParams]="{ poster: id }">{{ 'See more in Insights' | t }}</a>
+          </section>
+        }
+        <section>
+          <h3>{{ 'Delete these forms' | t }}</h3>
+          <p class="al-soft">{{ 'Removes every form saved for this poster. The poster itself stays.' | t }}</p>
+          <button type="button" class="al-btn al-danger" [disabled]="deleting()" (click)="deleteForms()" data-test="delete">{{ 'Delete all forms' | t }}</button>
+        </section>
+      </aside>
+    </div>
+  }
 </div>

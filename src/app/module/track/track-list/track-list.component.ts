@@ -1,220 +1,107 @@
-import { Component, OnInit, ViewChild, AfterViewInit, OnDestroy } from '@angular/core';
-import { TrackService } from 'src/app/common/services/track.service';
-import { AuthenticationService } from 'src/app/common/services/authentication.service';
-import { RoleService } from 'src/app/common/services/role.service';
-import { UserPublicInfo } from 'src/app/graphql/types/login.types';
-import { Role } from 'src/app/graphql/types/role.types';
-import { I18n } from 'src/app/common/i18n/i18n.service';
-import { ToastService } from 'src/app/common/services/toast.service';
-import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
-import { environment } from 'src/environments/environment';
-import { MatTableDataSource } from '@angular/material/table';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
-import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { Component, ElementRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { TrackedPoster, TrackService } from 'src/app/common/services/track.service';
+import { environment } from 'src/environments/environment';
 
-export interface TrackedPoster {
-  img_id: string;
-  title: string | null;
-  total_downloads: number;
-  unique_contacts: number;
-  latest_download: string | null;
-}
+type PosterSort = 'latest' | 'forms' | 'week' | 'name';
 
+const PAGE_SIZE = 25;
+const SORTS: { code: PosterSort; label: string }[] = [
+  { code: 'latest', label: 'Newest form first' },
+  { code: 'week', label: 'Busiest in the last 7 days' },
+  { code: 'forms', label: 'Most forms' },
+  { code: 'name', label: 'Poster name' },
+];
+
+const nameOf = (p: TrackedPoster) => p.title || p.img_id;
+const byLatest = (a: TrackedPoster, b: TrackedPoster) => (b.latest_download || '').localeCompare(a.latest_download || '');
+const ORDER: Record<PosterSort, (a: TrackedPoster, b: TrackedPoster) => number> = {
+  latest: byLatest,
+  forms: (a, b) => b.total_downloads - a.total_downloads || byLatest(a, b),
+  week: (a, b) => b.last_7_days - a.last_7_days || byLatest(a, b),
+  name: (a, b) => nameOf(a).localeCompare(nameOf(b)),
+};
+
+/** Every poster that has saved forms; a row opens the poster's forms. */
 @Component({
   selector: 'app-track-list',
   templateUrl: './track-list.component.html',
-  styleUrl: './track-list.component.scss'
+  styleUrl: './track-list.component.scss',
 })
-export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
-  displayedColumns: string[] = ['img_id', 'total_downloads', 'latest_download', 'actions'];
-  dataSource = new MatTableDataSource<TrackedPoster>([]);
-  loading: boolean = true;
-  errorMessage: string | null = null;
-  deleting: string | null = null;
-  user: UserPublicInfo | null = null;
-  roles: Role[] = [];
-  userRole: string | null = null;
-  thumbUrl = environment.MasterApi + '/thumb-images/';
-  searchTerm: string = '';
+export class TrackListComponent {
+  private readonly trackService = inject(TrackService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
 
-  private searchSubject = new Subject<string>();
-  private searchSubscription!: Subscription;
+  readonly thumbUrl = environment.MasterApi + '/thumb-images/';
+  readonly sorts = SORTS;
 
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
+  readonly posters = signal<TrackedPoster[]>([]);
+  readonly loading = signal(true);
+  readonly problem = signal('');
+  readonly noPicture = signal<ReadonlySet<string>>(new Set());
 
-  constructor(
-    private trackService: TrackService,
-    private authService: AuthenticationService,
-    private roleService: RoleService,
-    private toastService: ToastService,
-    private confirmDialog: ConfirmDialogService,
-    private route: ActivatedRoute,
-    private router: Router,
-    private i18n: I18n
-  ) {}
+  // Kept in the address, so Back returns to the same list.
+  private readonly params = this.route.snapshot.queryParamMap;
+  readonly search = signal(this.params.get('search') || '');
+  readonly sort = signal<PosterSort>(SORTS.find((s) => s.code === this.params.get('sort'))?.code || 'latest');
+  readonly page = signal(Math.max(1, Math.floor(Number(this.params.get('page'))) || 1));
 
-  ngOnInit(): void {
-    this.user = this.authService.getUser();
-    this.roleService.getRoles().subscribe(roles => {
-      this.roles = roles;
-      if (this.user) {
-        const role = this.roles.find(r => r.id === this.user?.role_id);
-        this.userRole = role ? role.code : null;
-      }
+  readonly found = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    return this.posters()
+      .filter((p) => !term || nameOf(p).toLowerCase().includes(term) || p.img_id.toLowerCase().includes(term))
+      .sort(ORDER[this.sort()]);
+  });
+  readonly pages = computed(() => Math.max(1, Math.ceil(this.found().length / PAGE_SIZE)));
+  readonly current = computed(() => Math.min(this.page(), this.pages()));
+  readonly shown = computed(() => this.found().slice((this.current() - 1) * PAGE_SIZE, this.current() * PAGE_SIZE));
+  readonly forms = computed(() => this.posters().reduce((n, p) => n + p.total_downloads, 0));
+
+  constructor() {
+    this.load();
+    effect(() => {
+      const queryParams = {
+        search: this.search().trim() || null,
+        sort: this.sort() === 'latest' ? null : this.sort(),
+        page: this.page() > 1 ? this.page() : null,
+      };
+      untracked(() => this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true }));
     });
-
-    // Search matches the poster's name as well as its id.
-    this.dataSource.filterPredicate = (p, term) =>
-      p.img_id.toLowerCase().includes(term) || (p.title || '').toLowerCase().includes(term);
-    this.searchSubscription = this.searchSubject.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    ).subscribe(term => {
-      this.applyFilter(term);
-    });
-
-    this.loadPosters();
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-    // The poster column shows the name, so sort by it.
-    this.dataSource.sortingDataAccessor = (p: any, column: string) =>
-      column === 'img_id' ? (p.title || p.img_id).toLowerCase() : p[column];
-    this.restoreStateFromQueryParams();
-
-    // Save paging and sort changes to Query Params safely
-    this.sort.sortChange.subscribe(() => {
-        // Reset to first page on sort
-        if (this.paginator) this.paginator.pageIndex = 0;
-        this.updateQueryParams();
-    });
-    this.paginator.page.subscribe(() => this.updateQueryParams());
-  }
-
-  ngOnDestroy(): void {
-    if (this.searchSubscription) {
-      this.searchSubscription.unsubscribe();
-    }
-  }
-
-  loadPosters(): void {
-    this.loading = true;
-    this.errorMessage = null;
+  load(): void {
+    this.loading.set(true);
+    this.problem.set('');
     this.trackService.getAllTrackedPosters().subscribe({
-      next: (data) => {
-        this.dataSource.data = (data || []).map((p) => {
-          const n = Number(p.latest_download);
-          const d = p.latest_download ? new Date(Number.isFinite(n) ? n : p.latest_download) : null;
-          return { ...p, latest_download: d && !isNaN(d.getTime()) ? d.toISOString() : null };
-        });
-        this.loading = false;
+      next: (list) => {
+        this.posters.set(list || []);
+        this.loading.set(false);
       },
       error: (err) => {
-        console.error('Error loading posters', err);
-        this.errorMessage = err?.message || 'Could not load the tracking list.';
-        this.dataSource.data = [];
-        this.loading = false;
+        this.problem.set(err?.message || 'Could not load the tracking list.');
+        this.loading.set(false);
       },
     });
   }
 
-  onSearchChange(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.searchSubject.next(target.value);
+  find(text: string): void {
+    this.search.set(text);
+    this.page.set(1);
   }
 
-  applyFilter(filterValue: string): void {
-    this.searchTerm = filterValue;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-    
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
-    this.updateQueryParams();
+  order(code: PosterSort): void {
+    this.sort.set(code);
+    this.page.set(1);
   }
 
-  private updateQueryParams(): void {
-    const queryParams: any = {};
-    if (this.searchTerm) queryParams.search = this.searchTerm;
-    if (this.paginator) {
-      queryParams.page = this.paginator.pageIndex;
-      queryParams.size = this.paginator.pageSize;
-    }
-    if (this.sort && this.sort.active && this.sort.direction) {
-      queryParams.sort = this.sort.active;
-      queryParams.dir = this.sort.direction;
-    }
-
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true
-    });
+  go(page: number): void {
+    this.page.set(page);
+    this.host.scrollIntoView();
   }
 
-  private restoreStateFromQueryParams(): void {
-    if (!this.sort || !this.paginator) return;
-
-    const params = this.route.snapshot.queryParams;
-    if (params['search']) {
-      this.searchTerm = params['search'];
-      this.dataSource.filter = this.searchTerm.trim().toLowerCase();
-    }
-    if (params['sort'] && params['dir']) {
-      this.sort.active = params['sort'];
-      this.sort.direction = params['dir'] as any;
-      this.sort.sortChange.emit({ active: this.sort.active, direction: this.sort.direction });
-    } else {
-        // Default sort
-        this.sort.active = 'latest_download';
-        this.sort.direction = 'desc';
-    }
-    if (params['page']) {
-      this.paginator.pageIndex = Number(params['page']);
-    }
-    if (params['size']) {
-      this.paginator.pageSize = Number(params['size']);
-    }
-  }
-
-  canManage(): boolean {
-    return this.userRole === 'OWNER' || this.userRole === 'ADMINISTRATOR';
-  }
-
-  onThumbError(event: Event, id: string): void {
-    const img = event.target as HTMLImageElement;
-    img.style.display = 'none';
-    const fallback = img.nextElementSibling as HTMLElement;
-    if (fallback) fallback.style.display = 'flex';
-  }
-
-  async confirmDelete(poster: TrackedPoster): Promise<void> {
-    if (this.deleting) return;
-    const count = poster.total_downloads;
-    const ok = await this.confirmDialog.ask({
-      title: 'Delete tracking data?',
-      message: this.i18n.t('{n} form saved for this poster will be removed for good. The poster itself is not affected.|All {n} forms saved for this poster will be removed for good. The poster itself is not affected.', { n: count }),
-      subject: poster.img_id,
-    });
-    if (!ok) return;
-    this.deleting = poster.img_id;
-    this.trackService.deleteTrackData(poster.img_id).subscribe({
-      next: (message) => {
-        this.deleting = null;
-        this.toastService.show(message, { class: 'bg-success', title: 'Deleted' });
-        this.loadPosters();
-      },
-      error: (err) => {
-        this.deleting = null;
-        this.toastService.show(err?.message || 'Failed to delete tracking data', { class: 'bg-danger', title: 'Error' });
-      },
-    });
+  pictureFailed(id: string): void {
+    this.noPicture.update((s) => new Set(s).add(id));
   }
 }

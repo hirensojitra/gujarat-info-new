@@ -1,225 +1,228 @@
-import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { AuthenticationService } from 'src/app/common/services/authentication.service';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { I18n } from 'src/app/common/i18n/i18n.service';
-import { TrackService } from 'src/app/common/services/track.service';
-import { UserPublicInfo } from 'src/app/graphql/types/login.types';
-import { RoleService } from 'src/app/common/services/role.service';
-import { Role } from 'src/app/graphql/types/role.types';
-import { exportExcel, printTable } from '../track-export';
+import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
+import { ToastService } from 'src/app/common/services/toast.service';
+import { TrackedPoster, TrackForm, TrackInsights, TrackService } from 'src/app/common/services/track.service';
 import { environment } from 'src/environments/environment';
-import { MatTableDataSource } from '@angular/material/table';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
+import { fillTemplate, formatMobile, telLink, whatsappLink, whatsappTemplate } from '../contact-utils';
+import { exportExcel, printTable } from '../track-export';
 
-/** Hidden per-row key holding the time in milliseconds, used for sorting by date. */
-const TS_KEY = '__ts';
-/** Hidden per-row key holding the contact id, for the link to the person. */
-const CONTACT_KEY = '__contact';
+type FormSort = 'newest' | 'oldest' | 'name';
 
+/** One saved form, ready to show. */
+interface FormRow extends TrackForm {
+  /** Milliseconds; 0 when the date is missing. */
+  at: number;
+  answers: { label: string; value: string }[];
+  text: string;
+}
+
+const PAGE_SIZE = 20;
+const SORTS: { code: FormSort; label: string }[] = [
+  { code: 'newest', label: 'Newest first' },
+  { code: 'oldest', label: 'Oldest first' },
+  { code: 'name', label: 'Person’s name' },
+];
+
+function answersOf(data: TrackForm['value_data']): { label: string; value: string }[] {
+  let values: unknown = data;
+  if (typeof values === 'string') {
+    try {
+      values = JSON.parse(values);
+    } catch {
+      values = {};
+    }
+  }
+  return Object.entries((values || {}) as Record<string, unknown>).map(([label, value]) => ({ label, value: String(value ?? '') }));
+}
+
+/** One poster: how it is doing, and the forms people filled in for it. */
 @Component({
   selector: 'app-track-view',
   templateUrl: './track-view.component.html',
-  styleUrls: ['./track-view.component.scss']
+  styleUrl: './track-view.component.scss',
 })
-export class TrackViewComponent implements OnInit, AfterViewInit {
-  imgParam: string | null = null;
-  tableHeaders: string[] = [];
-  /** The form's columns plus the link to the person. */
-  displayedColumns: string[] = [];
-  readonly contactKey = CONTACT_KEY;
-  posterTitle: string | null = null;
-  user: UserPublicInfo | null = null;
-  roles: Role[] = [];
-  userRole: string | null = null;
-  thumbUrl = environment.MasterApi + '/thumb-images/';
-  
-  dataSource = new MatTableDataSource<any>([]);
-  loading = true;
-  errorMessage: string | null = null;
+export class TrackViewComponent {
+  private readonly trackService = inject(TrackService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly i18n = inject(I18n);
 
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
+  readonly id = inject(ActivatedRoute).snapshot.paramMap.get('imgParam') || '';
+  readonly thumb = `${environment.MasterApi}/thumb-images/${this.id}`;
+  readonly sorts = SORTS;
+  readonly formatMobile = formatMobile;
+  readonly telLink = telLink;
 
-  constructor(
-    private route: ActivatedRoute,
-    private trackService: TrackService,
-    private authService: AuthenticationService,
-    private roleService: RoleService,
-    private i18n: I18n
-  ) { }
+  readonly rows = signal<FormRow[]>([]);
+  readonly loading = signal(true);
+  readonly problem = signal('');
+  readonly poster = signal<TrackedPoster | null>(null);
+  readonly insights = signal<TrackInsights | null>(null);
+  readonly noPicture = signal(false);
+  readonly deleting = signal(false);
+  readonly title = computed(() => this.poster()?.title || this.id);
 
-  ngOnInit(): void {
-    this.imgParam = this.route.snapshot.paramMap.get('imgParam');
-    this.user = this.authService.getUser();
+  readonly search = signal('');
+  readonly from = signal('');
+  readonly to = signal('');
+  readonly sort = signal<FormSort>('newest');
+  readonly page = signal(1);
+  /** On phones the dates and the order are behind a button. */
+  readonly moreFilters = signal(false);
+  readonly open = signal<ReadonlySet<string>>(new Set());
 
-    this.roleService.getRoles().subscribe(roles => {
-      this.roles = roles;
-      if (this.user) {
-        const role = this.roles.find(r => r.id === this.user?.role_id);
-        this.userRole = role ? role.code : null;
-      }
+  readonly filtered = computed(() => !!(this.search().trim() || this.from() || this.to()));
+  /** The rows after the search, dates and order; the exports use the same ones. */
+  readonly found = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    // The date boxes are days in this browser's time.
+    const start = this.from() ? new Date(this.from() + 'T00:00:00').getTime() : -Infinity;
+    const end = this.to() ? new Date(this.to() + 'T23:59:59.999').getTime() : Infinity;
+    const rows = this.rows().filter((r) => (!term || r.text.includes(term)) && r.at >= start && r.at <= end);
+    const sort = this.sort();
+    if (sort === 'newest') return rows;
+    if (sort === 'oldest') return rows.reverse();
+    // People without a name go last.
+    return rows.sort((a, b) => Number(!a.name) - Number(!b.name) || (a.name || '').localeCompare(b.name || ''));
+  });
+  readonly pages = computed(() => Math.max(1, Math.ceil(this.found().length / PAGE_SIZE)));
+  readonly shown = computed(() => this.found().slice((this.page() - 1) * PAGE_SIZE, this.page() * PAGE_SIZE));
+
+  /** The last 30 days, as columns. */
+  readonly busiest = computed(() => Math.max(0, ...(this.insights()?.days || []).map((d) => d.submissions)));
+  readonly day = signal<TrackInsights['days'][number] | null>(null);
+  readonly topVillages = computed(() => (this.insights()?.top_villages || []).slice(0, 5));
+
+  constructor() {
+    this.load();
+    // The rest of the page does not wait for these, nor fail with them.
+    this.trackService.getAllTrackedPosters().pipe(catchError(() => of([]))).subscribe((list) => {
+      this.poster.set((list || []).find((p) => p.img_id === this.id) || null);
     });
-
-    this.loadData();
-    // The poster's name for the heading.
-    if (this.imgParam) {
-      this.trackService.getSubmissions(this.imgParam, { limit: 1 }).subscribe({
-        next: (page) => (this.posterTitle = page.items[0]?.title || null),
-        error: () => {},
-      });
-    }
+    this.trackService.getInsights(undefined, undefined, this.id).pipe(catchError(() => of(null))).subscribe((d) => this.insights.set(d));
   }
 
-  loadData(): void {
-    if (!this.imgParam) {
-      this.loading = false;
-      this.errorMessage = 'No poster was given.';
-      return;
-    }
-    this.loading = true;
-    this.errorMessage = null;
-    this.trackService.getTrackData(this.imgParam).subscribe({
-      next: (data) => {
-        const rows = (data || []).map((d: any) => {
-          let valueData = d.value_data;
-          if (typeof valueData === 'string') {
-            try { valueData = JSON.parse(valueData); } catch { valueData = {}; }
-          }
-          const ts = this.parseTimestamp(d.timestamp);
-          // "timestamp" goes last in the spread so a form field with that name can't hide the date
-          return { ...(valueData || {}), timestamp: ts ? this.formatDate(ts) : '', [TS_KEY]: ts ? ts.getTime() : 0, [CONTACT_KEY]: d.contact_id || null };
-        }).sort((a: any, b: any) => b[TS_KEY] - a[TS_KEY]);
-
-        // Every field that appears in any row: forms can change over time.
-        const headers: string[] = ['timestamp'];
-        for (const row of rows) {
-          for (const key of Object.keys(row)) {
-            if (key !== TS_KEY && key !== CONTACT_KEY && !headers.includes(key)) headers.push(key);
-          }
-        }
-        this.tableHeaders = headers;
-        this.displayedColumns = [...headers, CONTACT_KEY];
-        this.dataSource.data = rows;
-        this.loading = false;
+  load(): void {
+    this.loading.set(true);
+    this.problem.set('');
+    this.trackService.getTrackData(this.id).subscribe({
+      next: (forms) => {
+        this.rows.set((forms || []).map((f) => this.toRow(f)).sort((a, b) => b.at - a.at));
+        this.loading.set(false);
       },
       error: (err) => {
-        console.error('Error loading tracking data', err);
-        this.errorMessage = err?.message || 'Could not load the tracking data.';
-        this.loading = false;
+        this.problem.set(err?.message || 'Could not load the tracking data.');
+        this.loading.set(false);
       },
     });
   }
 
-  private parseTimestamp(value: any): Date | null {
-    if (value === null || value === undefined || value === '') return null;
-    // Older API versions sent milliseconds as text; newer ones send ISO dates.
-    const asNumber = Number(value);
-    const d = new Date(Number.isFinite(asNumber) ? asNumber : value);
-    return isNaN(d.getTime()) ? null : d;
+  private toRow(f: TrackForm): FormRow {
+    const answers = answersOf(f.value_data);
+    // "98765 43210" and "9876543210" both find the number.
+    const text = [...answers.map((a) => a.value), f.mobile, formatMobile(f.mobile)].join('\n').toLowerCase();
+    return { ...f, answers, text, at: (f.timestamp && new Date(f.timestamp).getTime()) || 0 };
   }
 
-  private formatDate(ts: Date): string {
-    const day = String(ts.getDate()).padStart(2, '0');
-    const month = String(ts.getMonth() + 1).padStart(2, '0');
-    let hours = ts.getHours();
-    const minutes = String(ts.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12;
-    return `${day}/${month}/${ts.getFullYear()} ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+  // ---- Search, dates, order, pages ----
+
+  set(box: 'search' | 'from' | 'to' | 'sort', value: string): void {
+    (this[box] as { set(v: string): void }).set(value);
+    this.page.set(1);
   }
 
-  /** Rows as they will be exported: every column, without the hidden sort key. */
-  private exportRows(): Record<string, string>[] {
-    const source = this.dataSource.sortData(this.dataSource.filteredData.slice(), this.sort);
-    return source.map((row: any) =>
-      Object.fromEntries(this.tableHeaders.map((h) => [this.label(h), row[h] ?? '']))
-    );
+  clear(): void {
+    for (const box of ['search', 'from', 'to'] as const) this.set(box, '');
   }
 
-  private label(header: string): string {
-    return header === 'timestamp' ? this.i18n.t('Submitted') : header;
+  go(page: number): void {
+    this.page.set(page);
+    this.host.querySelector('#tv-forms')?.scrollIntoView();
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-    this.dataSource.filterPredicate = (row) => this.matches(row);
-    // Sort the date column by the real time, not by its dd/mm/yyyy text.
-    this.dataSource.sortingDataAccessor = (row: any, column: string) =>
-      column === 'timestamp' ? row[TS_KEY] : (row[column] ?? '').toString().toLowerCase();
+  toggle(id: string): void {
+    this.open.update((s) => {
+      const next = new Set(s);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
-  canExport(): boolean {
-    return this.userRole === 'OWNER' || this.userRole === 'ADMINISTRATOR';
+  whatsapp(row: FormRow): string {
+    return whatsappLink(row.mobile!, fillTemplate(whatsappTemplate(), row, this.poster()?.title));
   }
 
-  exportExcel(): void {
-    if (!this.imgParam || this.dataSource.filteredData.length === 0) return;
-    const labels = this.tableHeaders.map((h) => this.label(h));
+  // ---- Excel and print ----
+
+  /** The date column, then every answer that appears in any form: forms can change over time. */
+  private exportTable(): { headers: string[]; rows: Record<string, string>[] } {
+    const date = this.i18n.t('Submitted');
+    const headers = [date];
+    for (const row of this.rows()) for (const a of row.answers) if (!headers.includes(a.label)) headers.push(a.label);
+    const rows = this.found().map((row) => {
+      const out: Record<string, string> = Object.fromEntries(headers.map((h) => [h, '']));
+      for (const a of row.answers) out[a.label] = a.value;
+      // Last, so an answer with the same name can't hide the date.
+      out[date] = row.at ? this.i18n.day(row.at, 'time') : '';
+      return out;
+    });
+    return { headers, rows };
+  }
+
+  excel(): void {
+    const { headers, rows } = this.exportTable();
     // Named by the poster id: some browsers refuse Gujarati letters in file names.
-    const rows = this.exportRows();
-    exportExcel(`poster-${this.imgParam}-${new Date().toISOString().slice(0, 10)}`, labels, rows);
+    exportExcel(`poster-${this.id}-${new Date().toISOString().slice(0, 10)}`, headers, rows);
     this.logExport('excel', rows.length);
   }
 
   /** Print, or "Save as PDF" from the print window: the browser shows Gujarati correctly. */
-  exportPdf(): void {
-    if (!this.imgParam || this.dataSource.filteredData.length === 0) return;
-    const labels = this.tableHeaders.map((h) => this.label(h));
-    const rows = this.exportRows();
-    const filters = [this.search && `${this.i18n.t('Search')}: ${this.search}`, (this.from || this.to) && `${this.i18n.t('Filled in')}: ${this.i18n.day(this.from) || '…'} – ${this.i18n.day(this.to) || '…'}`].filter(Boolean);
+  print(): void {
+    const { headers, rows } = this.exportTable();
+    const t = this.i18n;
+    const about = [
+      t.t('{n} form|{n} forms', { n: rows.length }),
+      this.search().trim() && `${t.t('Search')}: ${this.search().trim()}`,
+      (this.from() || this.to()) && `${t.t('Filled in')}: ${t.day(this.from()) || '…'} – ${t.day(this.to()) || '…'}`,
+      t.t('printed {date}', { date: t.day(new Date(), 'time') }),
+    ];
     this.logExport('print', rows.length);
-    printTable(
-      this.posterTitle || this.imgParam,
-      [this.i18n.t('{n} form|{n} forms', { n: rows.length }), ...filters, this.i18n.t('printed {date}', { date: this.i18n.day(new Date(), 'time') })].join(' · '),
-      labels,
-      rows
-    );
+    printTable(this.title(), about.filter(Boolean).join(' · '), headers, rows);
   }
 
   /** Every export goes in the activity log; a failure to log never blocks the file. */
   private logExport(kind: 'excel' | 'print', rows: number): void {
-    if (this.imgParam) this.trackService.logExport(this.imgParam, kind, rows).subscribe({ error: () => {} });
+    this.trackService.logExport(this.id, kind, rows).subscribe({ error: () => {} });
   }
 
-  // ---- Search and dates (on this page; the exports use the same rows) ----
+  // ---- Delete ----
 
-  search = '';
-  from = '';
-  to = '';
-
-  applyFilter(): void {
-    // Any non-empty string makes the table call the filter below.
-    this.dataSource.filter = JSON.stringify([this.search.trim().toLowerCase(), this.from, this.to]);
-    this.paginator?.firstPage();
-  }
-
-  clearFilter(): void {
-    this.search = '';
-    this.from = '';
-    this.to = '';
-    this.applyFilter();
-  }
-
-  get filtered(): boolean {
-    return !!(this.search.trim() || this.from || this.to);
-  }
-
-  private matches(row: any): boolean {
-    const term = this.search.trim().toLowerCase();
-    if (term && !this.tableHeaders.some((h) => String(row[h] ?? '').toLowerCase().includes(term))) return false;
-    const ts = row[TS_KEY];
-    // The date inputs are days in this browser's time.
-    if (this.from && ts < new Date(this.from + 'T00:00:00').getTime()) return false;
-    if (this.to && ts >= new Date(this.to + 'T00:00:00').getTime() + 86400e3) return false;
-    return true;
-  }
-
-  onThumbError(event: Event, id: string): void {
-    const img = event.target as HTMLImageElement;
-    img.style.display = 'none';
-    const fallback = img.nextElementSibling as HTMLElement;
-    if (fallback) fallback.style.display = 'flex';
+  async deleteForms(): Promise<void> {
+    if (this.deleting()) return;
+    const ok = await this.confirmDialog.ask({
+      title: 'Delete tracking data?',
+      message: this.i18n.t(
+        '{n} form saved for this poster will be removed for good. The poster itself is not affected.|All {n} forms saved for this poster will be removed for good. The poster itself is not affected.',
+        { n: this.rows().length }
+      ),
+      subject: this.title(),
+    });
+    if (!ok) return;
+    this.deleting.set(true);
+    this.trackService.deleteTrackData(this.id).subscribe({
+      next: (message) => {
+        this.toast.show(message, { class: 'bg-success', title: 'Deleted' });
+        this.router.navigate(['/track']);
+      },
+      error: (err) => {
+        this.deleting.set(false);
+        this.toast.show(err?.message || 'Failed to delete tracking data', { class: 'bg-danger', title: 'Error' });
+      },
+    });
   }
 }

@@ -1,11 +1,9 @@
 <div class="insights-page min-vh-100 py-4">
   <div class="container-fluid px-3 px-lg-5">
+    <app-track-tabs />
 
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
       <div>
-        <a routerLink="/track/contacts" class="btn btn-link text-decoration-none text-muted ps-0 fw-semibold">
-          <mat-icon inline="true" class="me-1">arrow_back</mat-icon> {{ 'Contacts' | t }}
-        </a>
         <h2 class="fw-bold mb-1 text-dark">{{ 'Insights' | t }}</h2>
         <p class="text-muted mb-0">{{ 'Forms filled in on your tracked posters, by day in India time.' | t }}</p>
       </div>

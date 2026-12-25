@@ -1,82 +1,116 @@
-.dashboard-wrapper {
-  overflow-x: hidden;
-}
+@use '../../view/admin-list' as *;
 
-.premium-card {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-}
+.tl-list {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: #fff;
+  list-style: none;
 
-.table-row-hover {
-  animation: fadeSlideUp 0.5s ease-out forwards;
-  opacity: 0;
-  transform: translateY(10px);
-}
-
-.table-row-hover:hover {
-  background-color: #f8faff !important;
-  transform: translateY(-2px) !important;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-  z-index: 10;
-  position: relative;
-}
-
-.custom-table th {
-  background-color: transparent !important;
-}
-
-.transition-all {
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-}
-
-.hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-}
-
-.glass-badge {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(5px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-}
-
-.text-gradient {
-  background: linear-gradient(90deg, #1e3c72 0%, #2a5298 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Animations */
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.animate-fade-in {
-  animation: fade-in 0.8s ease-in-out forwards;
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+  li + li {
+    border-top: 1px solid $ground;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  a {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 0.8fr) 12px;
+    align-items: center;
+    gap: 4px 20px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: $ink;
+    text-decoration: none;
+
+    &:hover {
+      background: #f7f8fc;
+    }
+
+    > span > * {
+      display: block;
+    }
+
+    @media (max-width: 767.98px) {
+      grid-template-columns: 60px minmax(0, 1fr) 12px;
+      gap: 2px 14px;
+
+      .tl-pic {
+        grid-row: 1 / span 3;
+        align-self: start;
+      }
+
+      .tl-name,
+      .tl-forms,
+      .tl-week {
+        grid-column: 2;
+      }
+
+      .tl-forms > * {
+        display: inline;
+        margin-inline-end: 8px;
+      }
+
+      .tl-last {
+        display: none;
+      }
+
+      .tl-go {
+        grid-row: 1 / span 3;
+        grid-column: 3;
+      }
+    }
+  }
+
+  b {
+    font-weight: 600;
   }
 }
 
-.animate-slide-up {
-  animation: slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.tl-pic {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: $ground;
+  color: $ink-soft;
+  font-size: 22px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
-@keyframes fadeSlideUp {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.tl-name strong {
+  font: 600 17px/1.35 $display;
+  overflow-wrap: anywhere;
+}
+
+.tl-state {
+  color: #8a5300;
+  font-size: 15px;
+}
+
+.tl-gone {
+  color: $red;
+}
+
+.al-soft.tl-up {
+  color: $green;
+}
+
+.tl-go {
+  color: $ink-soft;
+  font-size: 22px;
+}
+
+.tl-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
 }
