@@ -22,7 +22,7 @@ export interface ConfirmRequest extends ConfirmOptions {
 
 /**
  * Ask the user to confirm an action in the page's own dialog (instead of the
- * browser's confirm()). Resolves true for the confirming button, false for
+ * browser's confirm()). Its texts are shown in the reader's language. Resolves true for the confirming button, false for
  * Cancel, Escape or a click outside.
  *
  *   if (!(await this.confirmDialog.ask({ title: 'Delete this party?', subject: party.name }))) return;

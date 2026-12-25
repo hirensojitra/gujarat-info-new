@@ -1,5 +1,5 @@
 <div *ngIf="loaderService.visible$ | async" @fade class="app-loader" role="status" aria-live="polite">
   <img class="app-loader-logo" src="assets/images/svg/logo.svg" alt="" />
   <span class="app-loader-spinner" aria-hidden="true"></span>
-  <span class="visually-hidden">Loading…</span>
+  <span class="visually-hidden">{{ 'Loading…' | t }}</span>
 </div>

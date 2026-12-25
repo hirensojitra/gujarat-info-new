@@ -16,16 +16,16 @@ import { ConfirmDialogService } from '../../services/confirm-dialog.service';
         <div class="cd-head">
           <h2 id="cdTitle" class="h6 mb-0">
             <i class="fa me-2" [class.fa-exclamation-triangle]="req.danger" [class.text-danger]="req.danger"
-              [class.fa-question-circle]="!req.danger" [class.text-primary]="!req.danger" aria-hidden="true"></i>{{ req.title }}
+              [class.fa-question-circle]="!req.danger" [class.text-primary]="!req.danger" aria-hidden="true"></i>{{ req.title | t }}
           </h2>
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t" (click)="dialog.answer(false)"></button>
         </div>
         <div class="cd-body" *ngIf="req.subject || req.message">
           <p class="mb-1 fw-semibold text-break" *ngIf="req.subject">{{ req.subject }}</p>
-          <p id="cdMessage" class="mb-0 small text-muted" *ngIf="req.message">{{ req.message }}</p>
+          <p id="cdMessage" class="mb-0 small text-muted" *ngIf="req.message">{{ req.message | t }}</p>
         </div>
         <div class="cd-foot">
-          <button #cancelBtn type="button" class="btn btn-outline-secondary" (click)="dialog.answer(false)">{{ req.cancelText || ('Cancel' | t) }}</button>
+          <button #cancelBtn type="button" class="btn btn-outline-secondary" (click)="dialog.answer(false)">{{ req.cancelText || 'Cancel' | t }}</button>
           <button #confirmBtn type="button" class="btn" [class.btn-danger]="req.danger" [class.btn-primary]="!req.danger"
             (click)="dialog.answer(true)">{{ req.confirmText || 'Delete' | t }}</button>
         </div>

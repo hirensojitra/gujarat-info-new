@@ -13,6 +13,7 @@ import {
   folderAbilities,
   uploadProblem,
 } from './image-manager.service';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 
 interface UploadItem {
   name: string;
@@ -79,7 +80,7 @@ export class ImageManagerComponent implements OnInit, OnDestroy {
   private subs = new Subscription();
   private imagesSub?: Subscription;
 
-  constructor(private api: ImageManagerService, private toast: ToastService) {}
+  constructor(private api: ImageManagerService, private toast: ToastService, private i18n: I18n) {}
 
   // ── Lifecycle ──────────────────────────────────────────────
   ngOnInit(): void {
@@ -167,7 +168,7 @@ export class ImageManagerComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (folder) => {
           this.newFolderName = '';
-          this.toast.show(`Folder "${folder.name}" created`, { class: 'bg-success' });
+          this.toast.show(this.i18n.t('Folder "{name}" created', { name: folder.name }), { class: 'bg-success' });
           this.selectedFolder = folder;
           this.loadFolders();
           this.loadImages();
@@ -184,18 +185,22 @@ export class ImageManagerComponent implements OnInit, OnDestroy {
     const count = folder.image_count;
     this.dialog = {
       kind: 'confirm',
-      title: `Delete folder "${folder.name}"?`,
+      title: this.i18n.t('Delete folder "{name}"?', { name: folder.name }),
       message:
-        (count
-          ? `Its ${count} image${count === 1 ? '' : 's'} will be deleted too, and any poster using them will lose that picture. `
-          : '') +
-        (folder.share_count ? `It is shared with ${folder.share_count} user(s), who will lose access. ` : '') +
-        'This cannot be undone.',
+        [
+          count
+            ? this.i18n.t('Its {n} image will be deleted too, and any poster using it will lose that picture.|Its {n} images will be deleted too, and any poster using them will lose that picture.', { n: count })
+            : '',
+          folder.share_count
+            ? this.i18n.t('It is shared with {n} person, who will lose access.|It is shared with {n} people, who will lose access.', { n: folder.share_count })
+            : '',
+          this.i18n.t('This cannot be undone.'),
+        ].filter(Boolean).join(' '),
       action: () =>
         this.api.deleteFolder(folder.id).subscribe({
           next: () => {
             this.closeDialog();
-            this.toast.show(`Folder "${folder.name}" deleted`, { class: 'bg-success' });
+            this.toast.show(this.i18n.t('Folder "{name}" deleted', { name: folder.name }), { class: 'bg-success' });
             if (this.selectedFolder?.id === folder.id) this.selectedFolder = null;
             this.loadFolders();
           },
@@ -371,13 +376,13 @@ export class ImageManagerComponent implements OnInit, OnDestroy {
     const one = n === 1 ? this.images.find((i) => i.id === imageIds[0]) : null;
     this.dialog = {
       kind: 'confirm',
-      title: one ? `Delete "${one.name}"?` : `Delete ${n} images?`,
-      message: `Any poster using ${n === 1 ? 'this image' : 'these images'} will lose that picture. This cannot be undone.`,
+      title: one ? this.i18n.t('Delete "{name}"?', { name: one.name }) : this.i18n.t('Delete {n} image?|Delete {n} images?', { n }),
+      message: this.i18n.t(n === 1 ? 'Any poster using this image will lose that picture. This cannot be undone.' : 'Any poster using these images will lose that picture. This cannot be undone.'),
       action: () =>
         this.api.deleteImages(imageIds).subscribe({
           next: (deleted) => {
             this.closeDialog();
-            this.toast.show(`${deleted} image${deleted === 1 ? '' : 's'} deleted`, { class: 'bg-success' });
+            this.toast.show(this.i18n.t('{n} image deleted|{n} images deleted', { n: deleted }), { class: 'bg-success' });
             imageIds.forEach((id) => this.selected.delete(id));
             if (this.images.length === imageIds.length && this.imagePage > 1) this.imagePage--;
             this.loadImages();
@@ -528,7 +533,7 @@ export class ImageManagerComponent implements OnInit, OnDestroy {
   get uploadSummary(): string {
     const done = this.uploads.filter((u) => u.status === 'done').length;
     const failed = this.uploads.filter((u) => u.status === 'error').length;
-    return `${done} of ${this.uploads.length} uploaded` + (failed ? `, ${failed} failed` : '');
+    return this.i18n.t('{done} of {total} uploaded', { done, total: this.uploads.length }) + (failed ? ', ' + this.i18n.t('{n} failed', { n: failed }) : '');
   }
   dismissUploads(): void {
     if (!this.uploadsActive) this.uploads = [];
@@ -568,7 +573,7 @@ export class ImageManagerComponent implements OnInit, OnDestroy {
       this.api.moveImages(d.imageIds, d.target).subscribe({
         next: (moved) => {
           this.closeDialog();
-          this.toast.show(`${moved} image${moved === 1 ? '' : 's'} moved to "${target?.name}"`, {
+          this.toast.show(this.i18n.t('{n} image moved to "{name}"|{n} images moved to "{name}"', { n: moved, name: target?.name }), {
             class: 'bg-success',
           });
           d.imageIds.forEach((id) => this.selected.delete(id));

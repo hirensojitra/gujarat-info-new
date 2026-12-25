@@ -48,6 +48,7 @@ import { IndianState, StateLanguage, StatesService } from 'src/app/common/servic
 import { CategoryService } from 'src/app/common/services/category.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { normalizeFontSizeAdjust, normalizePostTextData } from 'src/app/common/helpers/svg-text-attributes.helper';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 interface FontStyles {
   [fontFamily: string]: Set<string>;
 }
@@ -191,10 +192,10 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
         active: false,
       },
       { id: 'fill', title: 'Fill', icon: 'fa-x-fill', active: false },
-      { id: 'opacity', title: 'opacity', icon: 'fa-x-opacity', active: false },
-      { id: 'originX', title: 'originX', icon: 'fa-', active: false },
-      { id: 'originY', title: 'originY', icon: 'fa-', active: false },
-      { id: 'rotate', title: 'rotate', icon: 'fa-', active: false },
+      { id: 'opacity', title: 'Opacity', icon: 'fa-x-opacity', active: false },
+      { id: 'originX', title: 'Origin X', icon: 'fa-', active: false },
+      { id: 'originY', title: 'Origin Y', icon: 'fa-', active: false },
+      { id: 'rotate', title: 'Rotate', icon: 'fa-', active: false },
       { id: 'control', title: 'Control', icon: 'fa-x-control', active: false },
     ],
     line: [
@@ -211,10 +212,10 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
         active: false,
       },
       { id: 'fill', title: 'Fill', icon: 'fa-x-fill', active: false },
-      { id: 'opacity', title: 'opacity', icon: 'fa-x-opacity', active: false },
-      { id: 'originX', title: 'originX', icon: 'fa-', active: false },
-      { id: 'originY', title: 'originY', icon: 'fa-', active: false },
-      { id: 'rotate', title: 'rotate', icon: 'fa-', active: false },
+      { id: 'opacity', title: 'Opacity', icon: 'fa-x-opacity', active: false },
+      { id: 'originX', title: 'Origin X', icon: 'fa-', active: false },
+      { id: 'originY', title: 'Origin Y', icon: 'fa-', active: false },
+      { id: 'rotate', title: 'Rotate', icon: 'fa-', active: false },
       { id: 'control', title: 'Control', icon: 'fa-x-control', active: false },
     ],
     text: [
@@ -238,9 +239,9 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
         active: false,
       },
       { id: 'fill', title: 'Fill', icon: 'fa-x-fill', active: false },
-      { id: 'opacity', title: 'opacity', icon: 'fa-x-opacity', active: false },
+      { id: 'opacity', title: 'Opacity', icon: 'fa-x-opacity', active: false },
       { id: 'origin', title: 'Origin', icon: 'fa-x-origin', active: false },
-      { id: 'rotate', title: 'rotate', icon: 'fa-x-rotation', active: false },
+      { id: 'rotate', title: 'Rotate', icon: 'fa-x-rotation', active: false },
       { id: 'url', title: 'URL', icon: 'fa-link', active: false },
       { id: 'control', title: 'Control', icon: 'fa-x-control', active: false },
     ],
@@ -358,7 +359,8 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
     private categoryService: CategoryService,
     private postService: NewPostDetailService,
     private titleService: Title,
-    private statesService: StatesService
+    private statesService: StatesService,
+    readonly i18n: I18n
   ) {
     this.subs.add(
       this.route.queryParams.subscribe((params) => {
@@ -718,18 +720,14 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
       this.rebuild(this.postDetails.data);
       this.positionShuffle = false;
       this.toastService.show(
-        d.get('title')?.value + ' is deleted successfully.',
+        this.i18n.t('"{title}" was removed.', { title: d.get('title')?.value }),
         { class: 'bg-success' }
       );
     } else {
       this.toastService.show(
-        canDelete.join(', ') +
-          (canDelete.length > 1 ? ' are' : ' is') +
-          ' depend on ' +
-          d.get('title')?.value +
-          '.',
+        this.i18n.t('These layers use it: {layers}. Change them first.', { layers: canDelete.join(', ') }),
         {
-          title: d.get('title')?.value + " can't be deleted.",
+          title: this.i18n.t('"{title}" cannot be removed.', { title: d.get('title')?.value }),
           class: 'bg-danger',
         }
       );
@@ -784,8 +782,8 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
     this.positionShuffle = false;
 
     // 6) Notify the user
-    const title = newGroup.get('title')?.value || 'Item';
-    this.toastService.show(`"${title}" duplicated successfully.`, {
+    const title = newGroup.get('title')?.value || this.i18n.t('Layer');
+    this.toastService.show(this.i18n.t('"{title}" was copied.', { title }), {
       class: 'bg-success',
     });
     this.selectedElement = this.postDetails.data.length;
@@ -1580,7 +1578,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
           this.submitAttempted = false;
           this.markClean();
           this.toastService.show(
-            `Post ${isCopy ? 'copied' : 'saved'} successfully`,
+            isCopy ? 'Post copied' : 'Post saved',
             {
               class: 'bg-success text-light',
               delay: 3000,
@@ -1592,7 +1590,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
             })
             .catch((error) => {
               console.error('Thumbnail generation failed:', error);
-              this.toastService.show('Error generating thumbnail', {
+              this.toastService.show('The preview picture could not be made.', {
                 class: 'bg-warning text-dark',
                 delay: 5000,
               });
@@ -1602,7 +1600,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
           console.error('Post operation failed:', err);
           // Say why when the server does (deleted post, signed out, not allowed...).
           const reason = err?.graphQLErrors?.[0]?.message;
-          this.toastService.show(reason || `Failed to ${isCopy ? 'copy' : 'save'} post`, {
+          this.toastService.show(reason || (isCopy ? 'The post could not be copied.' : 'The post could not be saved.'), {
             class: 'bg-danger text-light',
             delay: 5000,
           });
@@ -1612,6 +1610,8 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
       this.showMissingFields();
     }
   }
+
+  readonly placeName = placeName;
 
   private static readonly FIELD_LABELS: Record<string, string> = {
     title: 'Post name',
@@ -1640,17 +1640,17 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
     if (names.includes('category_id') && !names.includes('subcategory_id')) {
       names.push('subcategory_id');
     }
-    const labels = names.map((n) => PostGenerateComponent.FIELD_LABELS[n] || n);
+    const labels = names.map((n) => this.i18n.t(PostGenerateComponent.FIELD_LABELS[n] || n));
     const layerIndex = this.dataArray?.controls.findIndex((c) => c.invalid) ?? -1;
 
     let message: string;
     if (labels.length) {
-      message = `Can't save yet. Fill in: ${labels.join(', ')}.`;
+      message = this.i18n.t('Cannot save yet. Fill in: {fields}.', { fields: labels.join(', ') });
     } else if (layerIndex >= 0) {
       const info = this.layerInfo((this.dataArray.at(layerIndex) as FormGroup).getRawValue());
-      message = `Can't save yet. The layer "${info.label}" has a missing value.`;
+      message = this.i18n.t('Cannot save yet. The layer "{layer}" has a missing value.', { layer: info.label });
     } else {
-      message = "Can't save yet. Some details are missing.";
+      message = 'Cannot save yet. Some details are missing.';
     }
     this.toastService.show(message, { class: 'bg-warning text-dark', delay: 6000 });
 
@@ -1677,7 +1677,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
 
   /** Load another post in place, asking first if there are unsaved changes. */
   private switchToPost(id: string, previous: string | undefined): void {
-    if (this.isDirty && !confirm('You have unsaved changes. Leave without saving?')) {
+    if (this.isDirty && !confirm(this.i18n.t('You have unsaved changes. Leave without saving?'))) {
       // Stay: put the address back to the post on screen.
       this.imgParam = previous;
       this.router.navigate([], {
@@ -1907,14 +1907,14 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
 
     this.postThumb.uploadPostThumbs(postId, [file]).subscribe({
       next: () => {
-        this.toastService.show('Thumbnail saved successfully', {
+        this.toastService.show('Preview picture saved', {
           class: 'bg-success text-light',
           delay: 3000,
         });
       },
       error: (err) => {
         console.error('Thumbnail upload failed:', err);
-        this.toastService.show('Failed to save thumbnail', {
+        this.toastService.show('The preview picture could not be saved.', {
           class: 'bg-danger text-light',
           delay: 5000,
         });
@@ -1994,7 +1994,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
   }
   /** Used by the route: ask before leaving with unsaved changes. */
   canLeave(): boolean {
-    return !this.isDirty || confirm('You have unsaved changes. Leave without saving?');
+    return !this.isDirty || confirm(this.i18n.t('You have unsaved changes. Leave without saving?'));
   }
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
@@ -2022,7 +2022,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
     this.selectedElement = -1;
   }
   private setPageTitle(title: string | null | undefined): void {
-    this.titleService.setTitle(`${(title || 'Untitled post').trim()} · Post editor | PostNew`);
+    this.titleService.setTitle(`${(title || this.i18n.t('Untitled post')).trim()} · ${this.i18n.t('Post editor')} | PostNew`);
   }
   @HostListener('window:resize')
   scheduleSelectionBox(): void {
@@ -2068,7 +2068,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
         }
       }
       label = label.replace(/\s+/g, ' ').trim();
-      return { icon: 'fa-font', label: label || title || 'Text', title: label && label !== title ? title : '' };
+      return { icon: 'fa-font', label: label || title || this.i18n.t('Text'), title: label && label !== title ? title : '' };
     }
     const kinds: [keyof Data, string, string][] = [
       ['image', 'fa-image', 'Photo'],
@@ -2078,7 +2078,7 @@ export class PostGenerateComponent implements OnInit, OnDestroy {
       ['line', 'fa-minus', 'Line'],
     ];
     const kind = kinds.find(([key]) => item?.[key]);
-    return { icon: kind ? kind[1] : 'fa-question', label: title || (kind ? kind[2] : 'Layer'), title: '' };
+    return { icon: kind ? kind[1] : 'fa-question', label: title || this.i18n.t(kind ? kind[2] : 'Layer'), title: '' };
   }
   ngOnDestroy(): void {
     if (typeof cancelAnimationFrame !== 'undefined') {

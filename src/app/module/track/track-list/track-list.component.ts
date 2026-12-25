@@ -4,6 +4,7 @@ import { AuthenticationService } from 'src/app/common/services/authentication.se
 import { RoleService } from 'src/app/common/services/role.service';
 import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { Role } from 'src/app/graphql/types/role.types';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 import { environment } from 'src/environments/environment';
@@ -52,7 +53,8 @@ export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
     private toastService: ToastService,
     private confirmDialog: ConfirmDialogService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private i18n: I18n
   ) {}
 
   ngOnInit(): void {
@@ -198,7 +200,7 @@ export class TrackListComponent implements OnInit, AfterViewInit, OnDestroy {
     const count = poster.total_downloads;
     const ok = await this.confirmDialog.ask({
       title: 'Delete tracking data?',
-      message: `All ${count} form submission${count === 1 ? '' : 's'} saved for this poster will be removed for good. The poster itself is not affected.`,
+      message: this.i18n.t('{n} form saved for this poster will be removed for good. The poster itself is not affected.|All {n} forms saved for this poster will be removed for good. The poster itself is not affected.', { n: count }),
       subject: poster.img_id,
     });
     if (!ok) return;

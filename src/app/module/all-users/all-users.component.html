@@ -3,11 +3,11 @@
   <div class="p-4 bg-white shadow-sm mb-4">
     <div class="d-flex justify-content-between align-items-center">
       <div>
-        <h2 class="mb-1 fw-bold text-dark">User Management</h2>
-        <p class="text-muted mb-0">View and manage all registered users in the system.</p>
+        <h2 class="mb-1 fw-bold text-dark">{{ 'Users' | t }}</h2>
+        <p class="text-muted mb-0">{{ 'Everyone with an account.' | t }}</p>
       </div>
       <div class="badge bg-primary px-3 py-2 rounded-pill fs-6">
-        Total Users: {{ totalUsers }}
+        {{ '{n} user|{n} users' | t: { n: totalUsers } }}
       </div>
     </div>
   </div>
@@ -21,9 +21,9 @@
             <div class="col-md-4">
               <div class="input-group">
                 <span class="input-group-text bg-light border-0"><i class="fa fa-search text-muted"></i></span>
-                <input type="text" class="form-control border-0 bg-light" placeholder="Search by name, email..." 
+                <input type="text" class="form-control border-0 bg-light" [placeholder]="'Search by name, email...' | t" 
                        [(ngModel)]="pagination.search" (keyup.enter)="onSearch()">
-                <button class="btn btn-primary px-4" (click)="onSearch()">Search</button>
+                <button class="btn btn-primary px-4" (click)="onSearch()">{{ 'Search' | t }}</button>
               </div>
             </div>
           </div>
@@ -36,15 +36,15 @@
               <tr>
                 <th class="px-4 py-3 border-0 text-uppercase small fw-bold text-muted">#</th>
                 <th class="py-3 border-0 text-uppercase small fw-bold text-muted" (click)="onSort('username')" style="cursor: pointer;">
-                  User <i class="fa fa-sort ms-1 opacity-50"></i>
+                  {{ 'User' | t }} <i class="fa fa-sort ms-1 opacity-50"></i>
                 </th>
                 <th class="py-3 border-0 text-uppercase small fw-bold text-muted" (click)="onSort('email')" style="cursor: pointer;">
-                  Email <i class="fa fa-sort ms-1 opacity-50"></i>
+                  {{ 'Email' | t }} <i class="fa fa-sort ms-1 opacity-50"></i>
                 </th>
-                <th class="py-3 border-0 text-uppercase small fw-bold text-muted">Mobile</th>
-                <th class="py-3 border-0 text-uppercase small fw-bold text-muted">Role</th>
+                <th class="py-3 border-0 text-uppercase small fw-bold text-muted">{{ 'Mobile' | t }}</th>
+                <th class="py-3 border-0 text-uppercase small fw-bold text-muted">{{ 'Role' | t }}</th>
                 <th class="py-3 border-0 text-uppercase small fw-bold text-muted" (click)="onSort('created_at')" style="cursor: pointer;">
-                  Joined <i class="fa fa-sort ms-1 opacity-50"></i>
+                  {{ 'Joined' | t }} <i class="fa fa-sort ms-1 opacity-50"></i>
                 </th>
               </tr>
             </thead>
@@ -52,13 +52,13 @@
               <tr *ngFor="let user of users; let i = index">
                 <td class="px-4 small text-muted">{{ (pagination.page - 1) * pagination.limit + i + 1 }}</td>
                 <td>
-                  <div class="fw-bold text-dark">{{ user['fullname'] || user['username'] || 'User' }}</div>
+                  <div class="fw-bold text-dark">{{ user['fullname'] || user['username'] || ('User' | t) }}</div>
                   <div class="small text-muted" *ngIf="user['username']">&#64;{{ user['username'] }}</div>
                 </td>
                 <td>
                   <div class="d-flex align-items-center">
                     <span class="small">{{ user['email'] }}</span>
-                    <i *ngIf="user['email_verified']" class="fa fa-check-circle text-success ms-1" title="Verified"></i>
+                    <i *ngIf="user['email_verified']" class="fa fa-check-circle text-success ms-1" [title]="'Verified' | t"></i>
                   </div>
                 </td>
                 <td>
@@ -71,11 +71,11 @@
                     'bg-info text-white': user['role_code'] === 'USER',
                     'bg-secondary': !user['role_code']
                   }">
-                    {{ user['role_name'] || user['role_code'] || 'No role' }}
+                    {{ (user['role_name'] || user['role_code'] || 'No role') | t }}
                   </span>
                 </td>
                 <td>
-                  <span class="small text-muted">{{ user['created_at'] | date:'mediumDate' }}</span>
+                  <span class="small text-muted">{{ user['created_at'] | day }}</span>
                 </td>
               </tr>
               <!-- Empty State -->
@@ -84,8 +84,8 @@
                   <div class="my-3">
                     <i class="fa fa-users fa-4x text-light"></i>
                   </div>
-                  <h4 class="text-muted">No users found</h4>
-                  <p class="text-muted small">Try adjusting your search criteria</p>
+                  <h4 class="text-muted">{{ 'No users found' | t }}</h4>
+                  <p class="text-muted small">{{ 'Try another search.' | t }}</p>
                 </td>
               </tr>
             </tbody>
@@ -107,7 +107,7 @@
   <div *ngIf="loading" class="position-absolute w-100 h-100 top-0 start-0 d-flex justify-content-center align-items-center bg-white bg-opacity-75" style="z-index: 1000;">
     <div class="text-center">
       <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 fw-medium">Loading user data...</p>
+      <p class="mt-2 fw-medium">{{ 'Loading users…' | t }}</p>
     </div>
   </div>
 </div>

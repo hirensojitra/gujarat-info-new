@@ -7,6 +7,17 @@ import { DEFAULT_LANGUAGE, HOME_STATE, LANGUAGE_COOKIE, STATE_COOKIE, wantedLang
 export type Texts = Record<string, string>;
 export type TextValues = Record<string, string | number>;
 
+/** How much of a date to show. */
+export type DayStyle = 'day' | 'short' | 'time' | 'clock';
+const DAY: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' };
+const CLOCK: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: true };
+const DAY_STYLES: Record<DayStyle, Intl.DateTimeFormatOptions> = {
+  day: DAY,
+  short: { day: 'numeric', month: 'short' },
+  time: { ...DAY, ...CLOCK },
+  clock: CLOCK,
+};
+
 /** The visitor's language, given by the web server, which reads it from the request. */
 export const REQUEST_LANGUAGE = new InjectionToken<string>('REQUEST_LANGUAGE');
 /** The same for the code of their state. */
@@ -79,6 +90,26 @@ export class I18n {
       const value = values[name] ?? '';
       return typeof value === 'number' ? value.toLocaleString('en-IN') : value;
     });
+  }
+
+  /** A date in this language, with 0-9 digits. Empty for no date. */
+  day(value: string | number | Date | null | undefined, style: DayStyle = 'day', timeZone?: string): string {
+    if (value === null || value === undefined || value === '') return '';
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return '';
+    return this.dayFormat(style, timeZone).format(date);
+  }
+
+  /** Making a formatter is slow and lists show many dates, so each is kept. */
+  private readonly dayFormats = new Map<string, Intl.DateTimeFormat>();
+  private dayFormat(style: DayStyle, timeZone?: string): Intl.DateTimeFormat {
+    const key = [this.lang(), style, timeZone].join();
+    let format = this.dayFormats.get(key);
+    if (!format) {
+      format = new Intl.DateTimeFormat(`${this.lang()}-IN-u-nu-latn`, { ...DAY_STYLES[style], timeZone });
+      this.dayFormats.set(key, format);
+    }
+    return format;
   }
 
   /** For links people send each other: opens in this language for someone who has not chosen one. */

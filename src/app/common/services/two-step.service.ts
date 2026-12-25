@@ -180,15 +180,15 @@ export class TwoStepService {
 /** Plain words for a sign-in log entry. */
 export function describeSignIn(e: SignInEntry): { what: string; ok: boolean } {
   const how: Record<string, string> = {
-    password: 'with password',
-    google: 'with Google',
-    reset: 'after a password reset',
-    'email-code': 'after confirming the email',
+    password: 'Signed in with password',
+    google: 'Signed in with Google',
+    reset: 'Signed in after a password reset',
+    'email-code': 'Signed in after confirming the email',
   };
-  const by = how[e.method] || '';
+  const by = how[e.method] || 'Signed in';
   switch (e.outcome) {
-    case 'success': return { what: `Signed in ${by}`.trim(), ok: true };
-    case 'two-step-needed': return { what: `Password OK, asked for the app code`, ok: true };
+    case 'success': return { what: by, ok: true };
+    case 'two-step-needed': return { what: 'Password OK, asked for the app code', ok: true };
     case 'wrong-password': return { what: 'Wrong password', ok: false };
     case 'wrong-code': return { what: 'Wrong two-step code', ok: false };
     case 'locked': return { what: 'Paused after too many wrong passwords', ok: false };

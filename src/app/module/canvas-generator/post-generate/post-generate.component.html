@@ -1,5 +1,5 @@
 <div class="position-absolute h-100 w-100">
-    <div class="pg-skeleton" *ngIf="!postDetailsForm && !loadError" aria-busy="true" aria-label="Loading post">
+    <div class="pg-skeleton" *ngIf="!postDetailsForm && !loadError" aria-busy="true" [attr.aria-label]="'Loading post' | t">
         <div class="pg-skeleton-top"><div class="pg-shimmer pg-skeleton-title"></div></div>
         <div class="pg-skeleton-body">
             <div class="pg-skeleton-stage"><div class="pg-shimmer pg-skeleton-poster"></div></div>
@@ -10,43 +10,43 @@
     </div>
     <div class="pg-load-error" *ngIf="loadError" role="alert">
         <i class="fa fa-exclamation-circle fa-2x text-secondary mb-3"></i>
-        <p class="mb-3">{{ loadError }}</p>
-        <a class="btn btn-outline-secondary" routerLink="/images/list">Back to posts</a>
+        <p class="mb-3">{{ loadError | t }}</p>
+        <a class="btn btn-outline-secondary" routerLink="/images/list">{{ 'Back to posts' | t }}</a>
     </div>
     <!-- <pre *ngIf="postDetailsForm.value">{{postDetailsForm.value | json}}</pre> -->
     <form class="container-fluid p-0 h-100 d-flex flex-column" [formGroup]="postDetailsForm" *ngIf="postDetailsForm"
         (ngSubmit)="onSubmit()">
         <div class="pg-toolbar d-flex align-items-center w-100 px-3 py-2 gap-2 shadow-sm border-bottom bg-white">
-            <button type="button" class="btn btn-light btn-sm" (click)="close()" title="Back to posts">
-                <i class="fa fa-arrow-left"></i><span class="d-none d-sm-inline ms-1">Posts</span>
+            <button type="button" class="btn btn-light btn-sm" (click)="close()" [title]="'Back to posts' | t">
+                <i class="fa fa-arrow-left"></i><span class="d-none d-sm-inline ms-1">{{ 'Posts' | t }}</span>
             </button>
             <div class="d-flex align-items-center flex-grow-1 min-w-0">
                 <input type="text" id="title" class="form-control form-control-sm pg-title" formControlName="title"
-                    placeholder="Post name" aria-label="Post name" [class.is-invalid]="showError('title')"
-                    [attr.aria-invalid]="showError('title')" [title]="showError('title') ? 'Give the post a name' : ''">
-                <span class="badge rounded-pill text-bg-warning ms-2 text-nowrap" *ngIf="isDirty">Unsaved changes</span>
+                    [placeholder]="'Post name' | t" [attr.aria-label]="'Post name' | t" [class.is-invalid]="showError('title')"
+                    [attr.aria-invalid]="showError('title')" [title]="showError('title') ? ('Give the post a name' | t) : ''">
+                <span class="badge rounded-pill text-bg-warning ms-2 text-nowrap" *ngIf="isDirty">{{ 'Unsaved changes' | t }}</span>
             </div>
             <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" (click)="openPostSettings()"
-                [class.active]="selectedElement === -1" title="Category, visibility and size">
-                <i class="fa fa-cog"></i><span class="d-none d-md-inline ms-1">Post settings</span>
+                [class.active]="selectedElement === -1" [title]="'Category, visibility and size' | t">
+                <i class="fa fa-cog"></i><span class="d-none d-md-inline ms-1">{{ 'Post settings' | t }}</span>
             </button>
-            <button type="submit" class="btn btn-success btn-sm text-nowrap" title="Save (Ctrl+S)"
+            <button type="submit" class="btn btn-success btn-sm text-nowrap" [title]="'Save (Ctrl+S)' | t"
                 [disabled]="saving" [attr.aria-busy]="saving">
                 <span class="spinner-border spinner-border-sm" *ngIf="saving" aria-hidden="true"></span>
-                <i class="fa fa-save" *ngIf="!saving"></i><span class="ms-1">{{ saving ? 'Saving…' : 'Save' }}</span>
+                <i class="fa fa-save" *ngIf="!saving"></i><span class="ms-1">{{ (saving ? 'Saving…' : 'Save') | t }}</span>
             </button>
             <div class="dropdown" *ngIf="postDetailsForm.get('id')?.value">
                 <button type="button" class="btn btn-light btn-sm" data-bs-toggle="dropdown" aria-expanded="false"
-                    aria-label="More actions" title="More actions">
+                    [attr.aria-label]="'More actions' | t" [title]="'More actions' | t">
                     <i class="fa fa-ellipsis-v px-1"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><button type="button" class="dropdown-item" (click)="onSubmit(true)" [disabled]="saving"
-                            title="Saves a new draft with this design and 0 downloads">
-                            <i class="fa fa-copy fa-fw me-2"></i>Save as copy (draft)</button></li>
+                            [title]="'Saves a new draft with this design and 0 downloads' | t">
+                            <i class="fa fa-copy fa-fw me-2"></i>{{ 'Save as copy (draft)' | t }}</button></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><button type="button" class="dropdown-item text-danger" (click)="askDelete()">
-                            <i class="fa fa-trash fa-fw me-2"></i>Delete post…</button></li>
+                            <i class="fa fa-trash fa-fw me-2"></i>{{ 'Delete post…' | t }}</button></li>
                 </ul>
             </div>
         </div>
@@ -74,14 +74,14 @@
                                     <input type="hidden" id="id" class="form-control" formControlName="id">
                                     <input type="hidden" id="deleted" class="form-control" formControlName="deleted">
                                     <div class="col-12" *ngIf="selectedElement === -1">
-                                        <h2 class="h6 mb-0">Post settings</h2>
-                                        <small class="text-muted">Category, visibility and size of this post.</small>
+                                        <h2 class="h6 mb-0">{{ 'Post settings' | t }}</h2>
+                                        <small class="text-muted">{{ 'Category, visibility and size of this post.' | t }}</small>
                                     </div>
                                     <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
-                                        <label for="info" class="form-label">Info</label>
+                                        <label for="info" class="form-label">{{ 'Info' | t }}</label>
                                         <textarea id="info" class="form-control" formControlName="info"
                                             [class.is-invalid]="showError('info')"></textarea>
-                                        <div class="invalid-feedback">Add the info text shown with this post.</div>
+                                        <div class="invalid-feedback">{{ 'Add the info text shown with this post.' | t }}</div>
                                     </div>
                                     <!-- <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
                                 <label class="form-label">Personal Info</label>
@@ -89,83 +89,83 @@
                             </div> -->
                                     <div class="col-4" [class.d-none]="selectedElement!==-1">
                                         <div class="form-group form-check form-switch">
-                                            <label class="form-check-label form-label">Published</label>
+                                            <label class="form-check-label form-label">{{ 'Published' | t }}</label>
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 formControlName="published">
                                         </div>
                                     </div>
                                     <div class="col-4" [class.d-none]="selectedElement!==-1">
                                         <div class="form-group form-check form-switch">
-                                            <label class="form-check-label form-label">Personal Info</label>
+                                            <label class="form-check-label form-label">{{ 'Personal Info' | t }}</label>
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 formControlName="info_show">
                                         </div>
                                     </div>
                                     <div class="col-4" [class.d-none]="selectedElement!==-1">
                                         <div class="form-group form-check form-switch">
-                                            <label class="form-check-label form-label">Track</label>
+                                            <label class="form-check-label form-label">{{ 'Track' | t }}</label>
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 formControlName="track">
                                         </div>
                                     </div>
                                     <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
-                                        <label for="state" class="form-label">State</label>
+                                        <label for="state" class="form-label">{{ 'State' | t }}</label>
                                         <select id="state" class="form-select" formControlName="state_id"
                                             aria-describedby="stateHelp" *ngIf="states.length; else noStates">
-                                            <option *ngFor="let state of states" [value]="state.id">{{ state.name }}{{ state.is_active ? '' : ' (off)' }}</option>
-                                            <option value="">All states</option>
+                                            <option *ngFor="let state of states" [value]="state.id">{{ placeName(state, i18n.lang()) }}{{ state.is_active ? '' : ' (' + ('off' | t) + ')' }}</option>
+                                            <option value="">{{ 'All states' | t }}</option>
                                         </select>
                                         <ng-template #noStates>
-                                            <p class="mb-0 text-muted">{{ statesFailed ? 'The states did not load. Saving keeps the state as it is.' : 'Loading states…' }}</p>
+                                            <p class="mb-0 text-muted">{{ (statesFailed ? 'The states did not load. Saving keeps the state as it is.' : 'Loading states…') | t }}</p>
                                         </ng-template>
-                                        <small id="stateHelp" class="text-muted" *ngIf="states.length">{{ postDetailsForm.get('state_id')?.value === '' ? 'Visitors from every state see the poster in their list.' : 'Only visitors who chose this state see the poster in their list. Its link works for everyone.' }}</small>
+                                        <small id="stateHelp" class="text-muted" *ngIf="states.length">{{ (postDetailsForm.get('state_id')?.value === '' ? 'Visitors from every state see the poster in their list.' : 'Only visitors who chose this state see the poster in their list. Its link works for everyone.') | t }}</small>
                                     </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
-                                        <label for="category" class="form-label">Category</label>
+                                        <label for="category" class="form-label">{{ 'Category' | t }}</label>
                                         <select id="category" class="form-select" formControlName="category_id"
                                             [class.is-invalid]="showError('category_id')">
-                                            <option [ngValue]="null" disabled>Select a Category</option>
+                                            <option [ngValue]="null" disabled>{{ 'Select a Category' | t }}</option>
                                             <option *ngFor="let category of categories$ | async" [value]="category.id">
                                                 {{category.name}}
                                             </option>
                                         </select>
-                                        <div class="invalid-feedback">Choose a category.</div>
+                                        <div class="invalid-feedback">{{ 'Choose a category.' | t }}</div>
                                     </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
-                                        <label for="subcategory" class="form-label">Subcategory</label>
+                                        <label for="subcategory" class="form-label">{{ 'Subcategory' | t }}</label>
                                         <select id="subcategory" class="form-select" formControlName="subcategory_id"
                                             [class.is-invalid]="showError('subcategory_id') || (submitAttempted && showError('category_id'))">
-                                            <option [ngValue]="null" disabled>Select a Subcategory</option>
+                                            <option [ngValue]="null" disabled>{{ 'Select a Subcategory' | t }}</option>
                                             <option *ngFor="let subcategory of subcategories$ | async"
                                                 [value]="subcategory.id">
                                                 {{subcategory.name}}
                                             </option>
                                         </select>
-                                        <div class="invalid-feedback">{{ postDetailsForm.get('category_id')?.value ? 'Choose a subcategory.' : 'Choose a category first.' }}</div>
+                                        <div class="invalid-feedback">{{ (postDetailsForm.get('category_id')?.value ? 'Choose a subcategory.' : 'Choose a category first.') | t }}</div>
                                     </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
-                                        <label for="h" class="form-label">Height</label>
+                                        <label for="h" class="form-label">{{ 'Height' | t }}</label>
                                         <input type="number" id="h" class="form-control" formControlName="h"
                                             [class.is-invalid]="showError('h')">
-                                        <div class="invalid-feedback">Enter the height in pixels.</div>
+                                        <div class="invalid-feedback">{{ 'Enter the height in pixels.' | t }}</div>
                                     </div>
                                     <div class="form-group col-6" [class.d-none]="selectedElement!==-1">
-                                        <label for="w" class="form-label">Width</label>
+                                        <label for="w" class="form-label">{{ 'Width' | t }}</label>
                                         <input type="number" id="w" class="form-control" formControlName="w"
                                             [class.is-invalid]="showError('w')">
-                                        <div class="invalid-feedback">Enter the width in pixels.</div>
+                                        <div class="invalid-feedback">{{ 'Enter the width in pixels.' | t }}</div>
                                     </div>
                                     <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
-                                        <label for="backgroundurl" class="form-label">Background URL</label>
+                                        <label for="backgroundurl" class="form-label">{{ 'Background URL' | t }}</label>
                                         <input type="text" id="backgroundurl" class="form-control"
                                             formControlName="backgroundurl" [class.is-invalid]="showError('backgroundurl')">
-                                        <div class="invalid-feedback">Add the background image address.</div>
+                                        <div class="invalid-feedback">{{ 'Add the background image address.' | t }}</div>
                                     </div>
                                     <div class="form-group col-12" [class.d-none]="selectedElement!==-1">
-                                        <label for="download_counter" class="form-label">Downloads</label>
+                                        <label for="download_counter" class="form-label">{{ 'Downloads' | t }}</label>
                                         <input type="number" id="download_counter" class="form-control"
                                             formControlName="download_counter" readonly>
-                                        <div class="form-text">Counted automatically when people download this post.</div>
+                                        <div class="form-text">{{ 'Counted automatically when people download this post.' | t }}</div>
                                     </div>
                                     <div formArrayName="data" class="col-12">
                                         <!-- Use ngFor to iterate over each element in the data form array -->
@@ -175,7 +175,7 @@
                                                 <div class="col-12 bg-light p-3 rounded-2">
                                                     <div class="row g-3 align-items-center">
                                                         <div class="form-group col-12">
-                                                            <label class="form-label">Title</label>
+                                                            <label class="form-label">{{ 'Title' | t }}</label>
                                                             <input type="text" class="form-control"
                                                                 formControlName="title">
                                                         </div>
@@ -184,14 +184,13 @@
                                                                 <input class="form-check-input" type="checkbox"
                                                                     [id]="'boxed-'+i" formControlName="boxed">
                                                                 <label class="form-check-label"
-                                                                    [for]="'boxed-'+i">Boxed</label>
+                                                                    [for]="'boxed-'+i">{{ 'Boxed' | t }}</label>
                                                             </div>
                                                             <div class="form-check form-switch  ms-4">
                                                                 <input class="form-check-input" type="checkbox"
                                                                     [id]="'can-edit-'+i" formControlName="editable">
                                                                 <label class="form-check-label"
-                                                                    [for]="'can-edit-'+i">Can
-                                                                    Edit</label>
+                                                                    [for]="'can-edit-'+i">{{ 'Can Edit' | t }}</label>
                                                             </div>
                                                         </div>
                                                         <div class="col-4 d-flex">
@@ -210,7 +209,7 @@
                                                                 type="button" (click)="i>0&&moveDown(i)"
                                                                 [class.disabled]="i==0">
                                                                 <i class="fa fa-x-layer-backward fa-2x me-2"></i>
-                                                                Backward
+                                                                {{ 'Backward' | t }}
                                                             </button>
                                                         </div>
                                                         <div class="col-6">
@@ -220,7 +219,7 @@
                                                                 (click)="i<dataArray.controls.length-1&&moveUp(i)"
                                                                 [class.disabled]="i==dataArray.controls.length-1">
                                                                 <i class="fa fa-x-layer-forward fa-2x me-2"></i>
-                                                                Forward
+                                                                {{ 'Forward' | t }}
                                                             </button>
                                                         </div>
                                                         <div class="col-6">
@@ -228,7 +227,7 @@
                                                                 class="btn btn-flat d-flex align-items-center text-decoration-none text-dark d-block rounded-2 border-dark border-1 border p-2 w-100"
                                                                 type="button" (click)="i>0&&moveToBack(i)"
                                                                 [class.disabled]="i==0">
-                                                                <i class="fa fa-x-back fa-2x me-2"></i> To Back
+                                                                <i class="fa fa-x-back fa-2x me-2"></i> {{ 'To Back' | t }}
                                                             </button>
                                                         </div>
                                                         <div class="col-6">
@@ -237,7 +236,7 @@
                                                                 type="button"
                                                                 (click)="i<dataArray.controls.length-1&&moveToTop(i)"
                                                                 [class.disabled]="i==dataArray.controls.length-1">
-                                                                <i class="fa fa-x-front fa-2x me-2"></i> To Top
+                                                                <i class="fa fa-x-front fa-2x me-2"></i> {{ 'To Top' | t }}
                                                             </button>
                                                         </div>
                                                     </div>
@@ -259,26 +258,26 @@
                                                     <div class="row g-3"
                                                         [class.d-none]="!getActiveControl(i,'dimension')">
                                                         <div class="form-group col-6">
-                                                            <label for="width" class="form-label">Width</label>
+                                                            <label for="width" class="form-label">{{ 'Width' | t }}</label>
                                                             <input type="text" id="width" class="form-control"
                                                                 formControlName="width">
                                                         </div>
                                                         <div class="form-group col-6">
-                                                            <label for="height" class="form-label">Height</label>
+                                                            <label for="height" class="form-label">{{ 'Height' | t }}</label>
                                                             <input type="text" id="height" class="form-control"
                                                                 formControlName="height">
                                                         </div>
                                                     </div>
                                                     <div class="row g-3" [class.d-none]="!getActiveControl(i,'fill')">
                                                         <div class="col-12 form-group">
-                                                            <label class="form-label d-block">Fill</label>
+                                                            <label class="form-label d-block">{{ 'Fill' | t }}</label>
                                                             <color-picker [colorSet]="colorSet"
                                                                 [getActiveControl]="getActiveControl"
                                                                 formControlName="fill"></color-picker>
                                                         </div>
                                                         <div class="form-group col-12">
                                                             <label [for]="'fillOpacity'+i"
-                                                                class="form-label">Opacity</label>
+                                                                class="form-label">{{ 'Opacity' | t }}</label>
                                                             <input type="range" [id]="'fillOpacity'+i"
                                                                 class="form-range" min="0" max="1" step="0.01"
                                                                 formControlName="fillOpacity">
@@ -288,26 +287,26 @@
                                                         [class.d-none]="!getActiveControl(i,'opacity')">
                                                         <div class="form-group col-12">
                                                             <label [for]="'opacity'+i"
-                                                                class="form-label">Opacity</label>
+                                                                class="form-label">{{ 'Opacity' | t }}</label>
                                                             <input type="range" [id]="'opacity'+i" class="form-range"
                                                                 min="0" max="1" step="0.01" formControlName="opacity">
                                                         </div>
                                                     </div>
                                                     <div class="row g-3" [class.d-none]="!getActiveControl(i,'origin')">
                                                         <div class="form-group col-12">
-                                                            <label for="originX" class="form-label">Origin X</label>
+                                                            <label for="originX" class="form-label">{{ 'Origin X' | t }}</label>
                                                             <input type="text" id="originX" class="form-control"
                                                                 formControlName="originX">
                                                         </div>
                                                         <div class="form-group col-12">
-                                                            <label for="originY" class="form-label">Origin Y</label>
+                                                            <label for="originY" class="form-label">{{ 'Origin Y' | t }}</label>
                                                             <input type="text" id="originY" class="form-control"
                                                                 formControlName="originY">
                                                         </div>
                                                     </div>
                                                     <div class="row g-3" [class.d-none]="!activeMap[i]?.has('rotate')">
                                                         <div class="form-group col-6">
-                                                            <label [for]="'rotate'+i" class="form-label">Rotate</label>
+                                                            <label [for]="'rotate'+i" class="form-label">{{ 'Rotate' | t }}</label>
                                                             <input type="range" [id]="'rotate'+i" class="form-range"
                                                                 min="0" max="360" step="1" formControlName="rotate">
                                                         </div>
@@ -315,45 +314,43 @@
                                                     <!-- Border Properties -->
                                                     <div class="row g-3" [class.d-none]="!getActiveControl(i,'border')">
                                                         <div class="form-group col-12">
-                                                            <label [for]="'stroke'+i" class="form-label">Stroke</label>
+                                                            <label [for]="'stroke'+i" class="form-label">{{ 'Stroke' | t }}</label>
                                                             <color-picker [colorSet]="colorSet"
                                                                 [getActiveControl]="getActiveControl"
                                                                 formControlName="stroke"></color-picker>
                                                         </div>
                                                         <div class="form-group col-6">
-                                                            <label [for]="'strokeWidth'+i" class="form-label">Stroke
-                                                                Width</label>
+                                                            <label [for]="'strokeWidth'+i" class="form-label">{{ 'Stroke Width' | t }}</label>
                                                             <input type="text" [id]="'strokeWidth'+i"
                                                                 class="form-control" formControlName="strokeWidth">
                                                         </div>
                                                         <div class="form-group col-6">
                                                             <label [for]="'rx-'+i"
-                                                                class="form-label">RX({{item.get('rect')?.get('rx')?.value}})</label>
+                                                                class="form-label">{{ 'RX' | t }} ({{item.get('rect')?.get('rx')?.value}})</label>
                                                             <input type="range" [id]="'rx-'+i" class="form-range"
                                                                 min="0" [max]="item.get('rect')?.get('width')?.value"
                                                                 step="0.01" formControlName="rx">
                                                         </div>
                                                         <div class="form-group col-6">
-                                                            <label [for]="'ry-'+i" class="form-label">RY</label>
+                                                            <label [for]="'ry-'+i" class="form-label">{{ 'RY' | t }}</label>
                                                             <input type="range" [id]="'ry-'+i" class="form-range"
                                                                 min="0" [max]="item.get('rect')?.get('height')?.value"
                                                                 step="0.01" formControlName="ry">
                                                         </div>
                                                         <div class="form-group col-6">
                                                             <label [for]="'strokeOpacity'+i"
-                                                                class="form-label">Opacity</label>
+                                                                class="form-label">{{ 'Opacity' | t }}</label>
                                                             <input type="range" [id]="'strokeOpacity'+i"
                                                                 class="form-range" min="0" max="1" step="0.01"
                                                                 formControlName="strokeOpacity">
                                                         </div>
                                                         <div class="form-group col-6">
-                                                            <label [for]="'strokeAlignment'+i" class="form-label">Stroke
-                                                                Width</label>
+                                                            <label [for]="'strokeAlignment'+i" class="form-label">{{ 'Stroke Width' | t }}</label>
                                                             <select [id]="'strokeAlignment'+i" class="form-select"
                                                                 formControlName="strokeAlignment">
-                                                                <option value="inside">Inside</option>
-                                                                <option value="outside">Outside</option>
-                                                                <option value="center">Center</option>
+                                                                <option value="inside">{{ 'Inside' | t }}</option>
+                                                                <option value="outside">{{ 'Outside' | t }}</option>
+                                                                <option value="center">{{ 'Center' | t }}</option>
                                                             </select>
                                                         </div>
                                                     </div>
@@ -362,25 +359,25 @@
                                                 <ng-container formGroupName="circle" *ngIf="item.get('circle')">
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'position')">
-                                                        <label for="cx" class="form-label">CX</label>
+                                                        <label for="cx" class="form-label">{{ 'CX' | t }}</label>
                                                         <input type="text" id="cx" class="form-control"
                                                             formControlName="cx">
                                                     </div>
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'position')">
-                                                        <label for="cy" class="form-label">CY</label>
+                                                        <label for="cy" class="form-label">{{ 'CY' | t }}</label>
                                                         <input type="text" id="cy" class="form-control"
                                                             formControlName="cy">
                                                     </div>
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'dimension')">
-                                                        <label for="r" class="form-label">Size</label>
+                                                        <label for="r" class="form-label">{{ 'Size' | t }}</label>
                                                         <input type="range" class="form-range" min="0" max="1024"
                                                             step="0.5" formControlName="r">
                                                     </div>
                                                     <div class="col-12" [class.d-none]="!getActiveControl(i,'fill')">
                                                         <div class="form-group">
-                                                            <label class="form-label d-block">Fill</label>
+                                                            <label class="form-label d-block">{{ 'Fill' | t }}</label>
                                                             <color-picker [colorSet]="colorSet"
                                                                 [getActiveControl]="getActiveControl"
                                                                 formControlName="fill"></color-picker>
@@ -389,39 +386,39 @@
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'fill')">
                                                         <label [for]="'fillOpacity-'+i"
-                                                            class="form-label">Opacity</label>
+                                                            class="form-label">{{ 'Opacity' | t }}</label>
                                                         <input type="range" [id]="'fillOpacity-'+i" class="form-range"
                                                             min="0" max="1" step="0.01" formControlName="fillOpacity">
                                                     </div>
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'opacity')">
-                                                        <label [for]="'opacity'+i" class="form-label">Opacity</label>
+                                                        <label [for]="'opacity'+i" class="form-label">{{ 'Opacity' | t }}</label>
                                                         <input type="range" [id]="'opacity'+i" class="form-range"
                                                             min="0" max="1" step="0.01" formControlName="opacity">
                                                     </div>
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'origin')">
-                                                        <label for="originX" class="form-label">Origin X</label>
+                                                        <label for="originX" class="form-label">{{ 'Origin X' | t }}</label>
                                                         <input type="text" id="originX" class="form-control"
                                                             formControlName="originX">
                                                     </div>
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'origin')">
-                                                        <label for="originY" class="form-label">Origin Y</label>
+                                                        <label for="originY" class="form-label">{{ 'Origin Y' | t }}</label>
                                                         <input type="text" id="originY" class="form-control"
                                                             formControlName="originY">
                                                     </div>
                                                     <!-- Stroke Properties -->
                                                     <div class="form-group col-12"
                                                         [class.d-none]="!getActiveControl(i,'border')">
-                                                        <label [for]="'stroke'+i" class="form-label">Color</label>
+                                                        <label [for]="'stroke'+i" class="form-label">{{ 'Color' | t }}</label>
                                                         <color-picker [colorSet]="colorSet"
                                                             [getActiveControl]="getActiveControl"
                                                             formControlName="stroke"></color-picker>
                                                     </div>
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'border')">
-                                                        <label [for]="'strokeWidth-'+i" class="form-label">Width</label>
+                                                        <label [for]="'strokeWidth-'+i" class="form-label">{{ 'Width' | t }}</label>
                                                         <input type="range" [id]="'strokeWidth-'+i" class="form-range"
                                                             min="0" [max]="item.get('circle')?.get('r')?.value"
                                                             step="0.1" formControlName="strokeWidth">
@@ -429,47 +426,47 @@
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'border')">
                                                         <label [for]="'strokeOpacity'+i"
-                                                            class="form-label">Opacity</label>
+                                                            class="form-label">{{ 'Opacity' | t }}</label>
                                                         <input type="range" [id]="'strokeOpacity'+i" class="form-range"
                                                             min="0" max="1" step="0.01" formControlName="strokeOpacity">
                                                     </div>
                                                     <div class="form-group col-6"
                                                         [class.d-none]="!getActiveControl(i,'border')">
                                                         <label [for]="'strokeAlignment'+i"
-                                                            class="form-label">Width</label>
+                                                            class="form-label">{{ 'Width' | t }}</label>
                                                         <select [id]="'strokeAlignment'+i" class="form-select"
                                                             formControlName="strokeAlignment">
-                                                            <option value="inside">Inside</option>
-                                                            <option value="outside">Outside</option>
-                                                            <option value="center">Center</option>
+                                                            <option value="inside">{{ 'Inside' | t }}</option>
+                                                            <option value="outside">{{ 'Outside' | t }}</option>
+                                                            <option value="center">{{ 'Center' | t }}</option>
                                                         </select>
                                                     </div>
                                                 </ng-container>
 
                                                 <ng-container formGroupName="ellipse" *ngIf="item.get('ellipse')">
                                                     <div class="form-group col-6">
-                                                        <label for="cx" class="form-label">CX</label>
+                                                        <label for="cx" class="form-label">{{ 'CX' | t }}</label>
                                                         <input type="text" id="cx" class="form-control"
                                                             formControlName="cx">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="cy" class="form-label">CY</label>
+                                                        <label for="cy" class="form-label">{{ 'CY' | t }}</label>
                                                         <input type="text" id="cy" class="form-control"
                                                             formControlName="cy">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="rx" class="form-label">RX</label>
+                                                        <label for="rx" class="form-label">{{ 'RX' | t }}</label>
                                                         <input type="text" id="rx" class="form-control"
                                                             formControlName="rx">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="ry" class="form-label">RY</label>
+                                                        <label for="ry" class="form-label">{{ 'RY' | t }}</label>
                                                         <input type="text" id="ry" class="form-control"
                                                             formControlName="ry">
                                                     </div>
                                                     <div class="col-12">
                                                         <div class="form-group">
-                                                            <label class="form-label d-block">Fill</label>
+                                                            <label class="form-label d-block">{{ 'Fill' | t }}</label>
                                                             <color-picker [colorSet]="colorSet"
                                                                 [getActiveControl]="getActiveControl"
                                                                 formControlName="fill"></color-picker>
@@ -477,22 +474,22 @@
                                                     </div>
 
                                                     <div class="form-group col-12">
-                                                        <label [for]="'opacity'+i" class="form-label">Opacity</label>
+                                                        <label [for]="'opacity'+i" class="form-label">{{ 'Opacity' | t }}</label>
                                                         <input type="range" [id]="'opacity'+i" class="form-range"
                                                             min="0" max="1" step="0.01" formControlName="opacity">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="originX" class="form-label">Origin X</label>
+                                                        <label for="originX" class="form-label">{{ 'Origin X' | t }}</label>
                                                         <input type="text" id="originX" class="form-control"
                                                             formControlName="originX">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="originY" class="form-label">Origin Y</label>
+                                                        <label for="originY" class="form-label">{{ 'Origin Y' | t }}</label>
                                                         <input type="text" id="originY" class="form-control"
                                                             formControlName="originY">
                                                     </div>
                                                     <div class="form-group col-12">
-                                                        <label [for]="'rotate'+i" class="form-label">Rotation</label>
+                                                        <label [for]="'rotate'+i" class="form-label">{{ 'Rotation' | t }}</label>
                                                         <input type="range" [id]="'rotate'+i" class="form-range" min="0"
                                                             max="360" step="0.5" formControlName="rotate">
                                                     </div>
@@ -519,33 +516,32 @@
                                                             formControlName="y2">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="stroke" class="form-label">Stroke</label>
+                                                        <label for="stroke" class="form-label">{{ 'Stroke' | t }}</label>
                                                         <input type="text" id="stroke" class="form-control"
                                                             formControlName="stroke">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="strokeWidth" class="form-label">Stroke
-                                                            Width</label>
+                                                        <label for="strokeWidth" class="form-label">{{ 'Stroke Width' | t }}</label>
                                                         <input type="text" id="strokeWidth" class="form-control"
                                                             formControlName="strokeWidth">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label [for]="'opacity'+i" class="form-label">Opacity</label>
+                                                        <label [for]="'opacity'+i" class="form-label">{{ 'Opacity' | t }}</label>
                                                         <input type="range" [id]="'opacity'+i" class="form-range"
                                                             min="0" max="1" step="0.01" formControlName="opacity">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="originX" class="form-label">Origin X</label>
+                                                        <label for="originX" class="form-label">{{ 'Origin X' | t }}</label>
                                                         <input type="text" id="originX" class="form-control"
                                                             formControlName="originX">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="originY" class="form-label">Origin Y</label>
+                                                        <label for="originY" class="form-label">{{ 'Origin Y' | t }}</label>
                                                         <input type="text" id="originY" class="form-control"
                                                             formControlName="originY">
                                                     </div>
                                                     <div class="form-group col-6">
-                                                        <label for="rotate" class="form-label">Rotation</label>
+                                                        <label for="rotate" class="form-label">{{ 'Rotation' | t }}</label>
                                                         <input type="text" id="rotate" class="form-control"
                                                             formControlName="rotate">
                                                     </div>
@@ -586,11 +582,11 @@
                                         </button>
                                         <button type="button"
                                             class="btn btn-sm border-0 btn-outline-danger mx-1 my-auto"
-                                            (click)="removeData(i)" remSize [wPX]="30" [hPX]="30" title="Delete layer" aria-label="Delete layer">
+                                            (click)="removeData(i)" remSize [wPX]="30" [hPX]="30" [title]="'Delete layer' | t" [attr.aria-label]="'Delete layer' | t">
                                             <i class="fa fa-trash"></i></button>
                                         <button type="button"
                                             class="btn btn-sm border-0 btn-outline-secondary mx-1 my-auto"
-                                            (click)="duplicateData(i)" remSize [wPX]="30" [hPX]="30" title="Duplicate layer" aria-label="Duplicate layer">
+                                            (click)="duplicateData(i)" remSize [wPX]="30" [hPX]="30" [title]="'Duplicate layer' | t" [attr.aria-label]="'Duplicate layer' | t">
                                             <i class="fa fa-copy"></i></button>
                                     </div>
                                 </div>
@@ -625,7 +621,7 @@
                                                 [ngClass]="{'pe-none': control.active}">
                                                 <label
                                                     class="d-flex flex-column align-items-center justify-content-center px-2 py-1 link"
-                                                    [for]="'control-' + i + '-' + j" [title]="control.id">
+                                                    [for]="'control-' + i + '-' + j" [title]="control.title | t">
                                                     <i [class]="'d-flex align-items-center justify-content-center rounded-2 mt-1 w-25-px h-25-px fa ' + control.icon"
                                                         [ngClass]="{
                                             'bg-secondary': control.active,
@@ -633,7 +629,7 @@
                                             }"></i>
 
                                                     <small
-                                                        class="d-block text-nowrap mt-1">{{control.title}}</small></label>
+                                                        class="d-block text-nowrap mt-1">{{ control.title | t }}</small></label>
                                             </span>
                                         </ng-template>
                                     </mat-tab>
@@ -650,7 +646,7 @@
                                                         [checked]="control.active" (change)="setActiveControl(i, j);">
                                                     <label
                                                         class="d-flex flex-column align-items-center justify-content-center px-2 py-1 link"
-                                                        [for]="'control-' + i + '-' + j" [title]="control.id">
+                                                        [for]="'control-' + i + '-' + j" [title]="control.title | t">
                                                         <i [class]="'d-flex align-items-center justify-content-center rounded-2 mt-1 w-25-px h-25-px fa ' + control.icon"
                                                             [ngClass]="{
                                             'bg-secondary': control.active,
@@ -658,7 +654,7 @@
                                             }"></i>
 
                                                         <small
-                                                            class="d-block text-nowrap mt-1">{{control.title}}</small></label>
+                                                            class="d-block text-nowrap mt-1">{{ control.title | t }}</small></label>
                                                 </span>
                                             </ng-container>
                                         </div>
@@ -673,32 +669,32 @@
         <div class="fab-container" [class.expanded]="isExpanded" (click)="toggleExpand($event)">
             <div class="sub-button">
                 <a href="#" class="shadow" (click)="addData('rect');false;">
-                    <i class="fa fa-square"></i><span class="shadow">Rect</span>
+                    <i class="fa fa-square"></i><span class="shadow">{{ 'Rect' | t }}</span>
                 </a>
             </div>
             <div class="sub-button">
                 <a href="#" class="shadow" (click)="addData('circle');false;">
-                    <i class="fa fa-circle"></i><span class="shadow">Circle</span>
+                    <i class="fa fa-circle"></i><span class="shadow">{{ 'Circle' | t }}</span>
                 </a>
             </div>
             <div class="sub-button">
                 <a href="#" class="shadow" (click)="addData('ellipse');false;">
-                    <i class="fa fa-circle"></i><span class="shadow">Ellipse</span>
+                    <i class="fa fa-circle"></i><span class="shadow">{{ 'Ellipse' | t }}</span>
                 </a>
             </div>
             <div class="sub-button">
                 <a href="#" class="shadow" (click)="addData('line');false;">
-                    <i class="fa fa-minus"></i><span class="shadow">Line</span>
+                    <i class="fa fa-minus"></i><span class="shadow">{{ 'Line' | t }}</span>
                 </a>
             </div>
             <div class="sub-button">
                 <a href="#" class="shadow" (click)="addData('text');false;">
-                    <i class="fa fa-font"></i><span class="shadow">Text</span>
+                    <i class="fa fa-font"></i><span class="shadow">{{ 'Text' | t }}</span>
                 </a>
             </div>
             <div class="sub-button">
                 <a href="#" class="shadow" (click)="addData('image');false;">
-                    <i class="fa fa-image"></i><span class="shadow">Image</span>
+                    <i class="fa fa-image"></i><span class="shadow">{{ 'Image' | t }}</span>
                 </a>
             </div>
         </div>
@@ -709,18 +705,18 @@
     <div class="pg-dialog-backdrop" (click)="closeDelete()"></div>
     <div class="pg-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
         <div class="pg-dialog-head">
-            <h2 id="deleteTitle" class="h6 mb-0"><i class="fa fa-trash me-2 text-danger"></i>Delete this post?</h2>
-            <button type="button" class="btn-close" aria-label="Close" (click)="closeDelete()" [disabled]="deleting"></button>
+            <h2 id="deleteTitle" class="h6 mb-0"><i class="fa fa-trash me-2 text-danger"></i>{{ 'Delete this post?' | t }}</h2>
+            <button type="button" class="btn-close" [attr.aria-label]="'Close' | t" (click)="closeDelete()" [disabled]="deleting"></button>
         </div>
         <div class="pg-dialog-body">
-            <p class="mb-1 fw-semibold">{{ postDetailsForm?.get('title')?.value || 'Untitled post' }}</p>
-            <p class="mb-0 small text-muted">It moves to Deleted posts, where you can restore it.</p>
-            <div class="alert alert-danger py-2 small mt-3 mb-0" *ngIf="deleteError" role="alert">{{ deleteError }}</div>
+            <p class="mb-1 fw-semibold">{{ postDetailsForm?.get('title')?.value || ('Untitled post' | t) }}</p>
+            <p class="mb-0 small text-muted">{{ 'It moves to Deleted posts, where you can restore it.' | t }}</p>
+            <div class="alert alert-danger py-2 small mt-3 mb-0" *ngIf="deleteError" role="alert">{{ deleteError | t }}</div>
         </div>
         <div class="pg-dialog-foot">
-            <button type="button" class="btn btn-outline-secondary" (click)="closeDelete()" [disabled]="deleting">Cancel</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="closeDelete()" [disabled]="deleting">{{ 'Cancel' | t }}</button>
             <button type="button" class="btn btn-danger" id="btnDelete" (click)="softDelete()" [disabled]="deleting">
-                <span class="spinner-border spinner-border-sm me-1" *ngIf="deleting" aria-hidden="true"></span>{{ deleting ? 'Deleting…' : 'Delete' }}
+                <span class="spinner-border spinner-border-sm me-1" *ngIf="deleting" aria-hidden="true"></span>{{ (deleting ? 'Deleting…' : 'Delete') | t }}
             </button>
         </div>
     </div>

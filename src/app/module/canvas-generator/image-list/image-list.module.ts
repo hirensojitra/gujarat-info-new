@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 import { ImageListRoutingModule } from './image-list-routing.module';
 import { ImageListComponent } from './image-list.component';
@@ -13,6 +14,7 @@ import { FormsModule } from '@angular/forms';
   ],
   imports: [
     CommonModule,
+    I18nModule,
     ImageListRoutingModule,
     SharedModule,
     FormsModule

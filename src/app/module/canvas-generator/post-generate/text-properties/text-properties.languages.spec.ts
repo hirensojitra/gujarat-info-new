@@ -9,7 +9,7 @@ describe('text languages of a poster', () => {
     const component = new TextPropertiesComponent({} as any, { fontFamilies: [] } as any);
     component.formGroupData = new FormGroup({ lang: new FormControl(now) });
     component.languages = languages;
-    return component.languageChoices.map((choice) => choice.name);
+    return component.languageChoices.map((choice) => choice.name + (choice.unused ? ' (not used)' : ''));
   };
 
   it("offers the state's languages", () => {
@@ -18,7 +18,7 @@ describe('text languages of a poster', () => {
   });
 
   it('keeps a language the text already has', () => {
-    expect(panel('gu')).toEqual(['English', 'Marathi', 'Hindi', 'Gujarati (not used in this state)']);
+    expect(panel('gu')).toEqual(['English', 'Marathi', 'Hindi', 'Gujarati (not used)']);
   });
 });
 

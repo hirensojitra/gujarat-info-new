@@ -5,6 +5,7 @@ import { UserImgRoutingModule } from './user-img-routing.module';
 import { UserImgComponent } from './user-img.component';
 import { SharedModule } from '../../common/shared/shared.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 
 @NgModule({
@@ -12,6 +13,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
     UserImgComponent
   ],
   imports: [
+    I18nModule,
     CommonModule,
     UserImgRoutingModule,
     SharedModule,

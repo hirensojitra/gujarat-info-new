@@ -1,5 +1,6 @@
 import { Directive, Input, Output, EventEmitter, OnInit, OnDestroy, Renderer2, ElementRef } from '@angular/core';
 import { BehaviorSubject, Subscription } from 'rxjs';
+import { I18n } from '../i18n/i18n.service';
 
 @Directive({
   selector: '[pagination]'
@@ -25,7 +26,9 @@ export class PaginationDirective implements OnInit, OnDestroy {
   @Input() sticky: boolean | undefined;
   @Input() pageSizes: number[] = [10, 25, 50, 100];
   totalPages: number = 0;
-  constructor(private renderer: Renderer2, private el: ElementRef) {
+  constructor(private renderer: Renderer2, private el: ElementRef, private i18n: I18n) {
+    // Drawn by hand, so draw it again in the new language.
+    this.subscriptions.push(this.i18n.changed.subscribe(() => this.updatePagination()));
     if (this.pageSize === undefined) {
       this.pageSize = 10;
     } else {
@@ -109,19 +112,19 @@ export class PaginationDirective implements OnInit, OnDestroy {
       this.renderer.addClass(a, 'align-items-center');
       switch (page) {
         case '<<':
-          this.renderer.setAttribute(a, 'title', 'First Page');
+          this.renderer.setAttribute(a, 'title', this.i18n.t('First page'));
           break;
 
         case '<':
-          this.renderer.setAttribute(a, 'title', 'Previous Page');
+          this.renderer.setAttribute(a, 'title', this.i18n.t('Previous page'));
           break;
 
         case '>':
-          this.renderer.setAttribute(a, 'title', 'Next Page');
+          this.renderer.setAttribute(a, 'title', this.i18n.t('Next page'));
           break;
 
         case '>>':
-          this.renderer.setAttribute(a, 'title', 'Last Page');
+          this.renderer.setAttribute(a, 'title', this.i18n.t('Last page'));
           break;
 
         case '...':
@@ -129,7 +132,7 @@ export class PaginationDirective implements OnInit, OnDestroy {
           break;
 
         default:
-          this.renderer.setAttribute(a, 'title', 'Page ' + page);
+          this.renderer.setAttribute(a, 'title', this.i18n.t('Page {page}', { page }));
           break;
       }
       this.renderer.listen(a, 'click', () => {
@@ -250,7 +253,7 @@ export class PaginationDirective implements OnInit, OnDestroy {
     this.renderer.addClass(itemRangeText, 'my-1');
     const startItem = totalItems ? ((currentPage - 1) * this.pageSize + 1) : 0;
     const endItem = Math.min(currentPage * this.pageSize, totalItems);
-    const itemRangeTextContent = this.renderer.createText(`Showing ${startItem} - ${endItem} of ${totalItems} items`);
+    const itemRangeTextContent = this.renderer.createText(this.i18n.t('{from} – {to} of {total}', { from: startItem, to: endItem, total: totalItems }));
     this.renderer.appendChild(itemRangeText, itemRangeTextContent);
     this.renderer.appendChild(paginationContainer, itemRangeText);
   }

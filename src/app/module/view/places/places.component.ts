@@ -14,6 +14,9 @@ import {
   errorText,
 } from 'src/app/common/services/states.service';
 import { ToastService } from 'src/app/common/services/toast.service';
+import { I18n } from 'src/app/common/i18n/i18n.service';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
+import { placeName } from 'src/app/common/helpers/place.helper';
 
 const PAGE_SIZE = 20;
 const EMPTY: PlacePage = { items: [], total: 0, active_count: 0, deleted_count: 0 };
@@ -41,7 +44,7 @@ interface Row {
 @Component({
   selector: 'app-places',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, I18nModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './places.component.html',
   styleUrl: './places.component.scss',
@@ -53,6 +56,8 @@ export class PlacesComponent implements OnInit {
   private toast = inject(ToastService);
   private confirm = inject(ConfirmDialogService);
   private destroyRef = inject(DestroyRef);
+  readonly i18n = inject(I18n);
+  readonly placeName = placeName;
 
   readonly kind = signal<PlaceKind>('district');
   readonly status = signal<'loading' | 'ready' | 'failed'>('loading');
@@ -73,8 +78,8 @@ export class PlacesComponent implements OnInit {
   readonly sort = signal('name');
   readonly chosen = signal<ReadonlySet<string>>(new Set());
 
-  readonly one = computed(() => WORDS[this.kind()][0]);
-  readonly many = computed(() => WORDS[this.kind()][1]);
+  readonly one = computed(() => this.i18n.t(WORDS[this.kind()][0]));
+  readonly many = computed(() => this.i18n.t(WORDS[this.kind()][1]));
   /** The languages names are written in, besides English. */
   readonly languages = computed(() => (this.state()?.languages || []).filter((lang) => lang.code !== 'en'));
   readonly pages = computed(() => Math.max(1, Math.ceil(this.list().total / PAGE_SIZE)));
@@ -268,7 +273,7 @@ export class PlacesComponent implements OnInit {
         await firstValueFrom(this.service.movePlaces(this.kind(), rows.map((row) => row.id!), this.moveTo));
       }
       this.dialog().nativeElement.close();
-      this.toast.show(rows.length === 1 ? `${rows[0].name.trim()} saved` : `${rows.length} ${this.many()} saved`, {
+      this.toast.show(rows.length === 1 ? this.i18n.t('{name} saved', { name: rows[0].name.trim() }) : this.i18n.t('{n} {places} saved', { n: rows.length, places: this.many() }), {
         class: 'bg-success',
         title: 'Saved',
       });
@@ -284,9 +289,9 @@ export class PlacesComponent implements OnInit {
   async setDeleted(places: Place[], deleted: boolean): Promise<void> {
     if (deleted) {
       const sure = await this.confirm.ask({
-        title: places.length === 1 ? `Delete this ${this.one()}?` : `Delete ${places.length} ${this.many()}?`,
+        title: places.length === 1 ? this.i18n.t('Delete this {place}?', { place: this.one() }) : this.i18n.t('Delete {n} {places}?', { n: places.length, places: this.many() }),
         subject: places.length === 1 ? places[0].name : undefined,
-        message: 'You can bring it back from the Deleted list.',
+        message: 'You can bring it back from Deleted items.',
       });
       if (!sure) return;
     }

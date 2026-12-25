@@ -4,26 +4,26 @@
     <section class="tes-section" formGroupName="textShadow" *ngIf="group.get('textShadow')">
         <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" formControlName="enable" [id]="idPrefix + '-sh'">
-            <label class="form-check-label fw-semibold" [for]="idPrefix + '-sh'">Shadow</label>
+            <label class="form-check-label fw-semibold" [for]="idPrefix + '-sh'">{{ 'Shadow' | t }}</label>
         </div>
         <div class="row g-2 mt-1" *ngIf="on('textShadow.enable')">
             <div class="col-12">
-                <label class="form-label">Colour</label>
+                <label class="form-label">{{ 'Colour' | t }}</label>
                 <div class="d-flex gap-2">
-                    <input type="color" class="form-control form-control-color" formControlName="color" aria-label="Shadow colour">
-                    <input type="text" class="form-control form-control-sm" formControlName="color" aria-label="Shadow colour code">
+                    <input type="color" class="form-control form-control-color" formControlName="color" [attr.aria-label]="'Shadow colour' | t">
+                    <input type="text" class="form-control form-control-sm" formControlName="color" [attr.aria-label]="'Shadow colour code' | t">
                 </div>
             </div>
             <div class="col-4">
-                <label class="form-label" [for]="idPrefix + '-shb'">Blur</label>
+                <label class="form-label" [for]="idPrefix + '-shb'">{{ 'Blur' | t }}</label>
                 <input type="number" class="form-control form-control-sm" min="0" formControlName="blur" [id]="idPrefix + '-shb'">
             </div>
             <div class="col-4">
-                <label class="form-label" [for]="idPrefix + '-shx'">Across</label>
+                <label class="form-label" [for]="idPrefix + '-shx'">{{ 'Across' | t }}</label>
                 <input type="number" class="form-control form-control-sm" formControlName="offsetX" [id]="idPrefix + '-shx'">
             </div>
             <div class="col-4">
-                <label class="form-label" [for]="idPrefix + '-shy'">Down</label>
+                <label class="form-label" [for]="idPrefix + '-shy'">{{ 'Down' | t }}</label>
                 <input type="number" class="form-control form-control-sm" formControlName="offsetY" [id]="idPrefix + '-shy'">
             </div>
         </div>
@@ -34,27 +34,27 @@
         <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" formControlName="bgEnable" [id]="idPrefix + '-bg'"
                 (change)="contrastOnEnable('bgEnable', 'backgroundColor')">
-            <label class="form-check-label fw-semibold" [for]="idPrefix + '-bg'">Background box</label>
+            <label class="form-check-label fw-semibold" [for]="idPrefix + '-bg'">{{ 'Background box' | t }}</label>
         </div>
         <div class="row g-2 mt-1" *ngIf="on('bgEnable')">
             <div class="col-12">
-                <label class="form-label">Colour</label>
+                <label class="form-label">{{ 'Colour' | t }}</label>
                 <div class="d-flex gap-2">
-                    <input type="color" class="form-control form-control-color" formControlName="backgroundColor" aria-label="Background colour">
-                    <input type="text" class="form-control form-control-sm" formControlName="backgroundColor" aria-label="Background colour code">
+                    <input type="color" class="form-control form-control-color" formControlName="backgroundColor" [attr.aria-label]="'Background colour' | t">
+                    <input type="text" class="form-control form-control-sm" formControlName="backgroundColor" [attr.aria-label]="'Background colour code' | t">
                 </div>
             </div>
             <div class="col-4">
-                <label class="form-label" [for]="idPrefix + '-bgo'">Opacity %</label>
+                <label class="form-label" [for]="idPrefix + '-bgo'">{{ 'Opacity %' | t }}</label>
                 <input type="number" class="form-control form-control-sm" min="0" max="100" formControlName="bgOpacity" [id]="idPrefix + '-bgo'">
             </div>
             <div class="col-4">
-                <label class="form-label" [for]="idPrefix + '-bgr'">Corners</label>
+                <label class="form-label" [for]="idPrefix + '-bgr'">{{ 'Corners' | t }}</label>
                 <input type="number" class="form-control form-control-sm" min="0" formControlName="bgRadius" [id]="idPrefix + '-bgr'">
             </div>
             <div class="col-4">
-                <label class="form-label" [for]="idPrefix + '-bgp'">Padding</label>
-                <input type="number" class="form-control form-control-sm" min="0" placeholder="Auto" formControlName="bgPadding" [id]="idPrefix + '-bgp'">
+                <label class="form-label" [for]="idPrefix + '-bgp'">{{ 'Padding' | t }}</label>
+                <input type="number" class="form-control form-control-sm" min="0" [placeholder]="'Auto' | t" formControlName="bgPadding" [id]="idPrefix + '-bgp'">
             </div>
         </div>
     </section>
@@ -64,18 +64,18 @@
         <section class="tes-section" formGroupName="outline">
             <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" formControlName="enable" [id]="idPrefix + '-ol'" (change)="syncEffects(); contrastOnEnable('textEffects.outline.enable', 'textEffects.outline.color')">
-                <label class="form-check-label fw-semibold" [for]="idPrefix + '-ol'">Outline</label>
+                <label class="form-check-label fw-semibold" [for]="idPrefix + '-ol'">{{ 'Outline' | t }}</label>
             </div>
             <div class="row g-2 mt-1" *ngIf="on('textEffects.outline.enable')">
                 <div class="col-8">
-                    <label class="form-label">Colour</label>
+                    <label class="form-label">{{ 'Colour' | t }}</label>
                     <div class="d-flex gap-2">
-                        <input type="color" class="form-control form-control-color" formControlName="color" aria-label="Outline colour">
-                        <input type="text" class="form-control form-control-sm" formControlName="color" aria-label="Outline colour code">
+                        <input type="color" class="form-control form-control-color" formControlName="color" [attr.aria-label]="'Outline colour' | t">
+                        <input type="text" class="form-control form-control-sm" formControlName="color" [attr.aria-label]="'Outline colour code' | t">
                     </div>
                 </div>
                 <div class="col-4">
-                    <label class="form-label" [for]="idPrefix + '-olw'">Thickness</label>
+                    <label class="form-label" [for]="idPrefix + '-olw'">{{ 'Thickness' | t }}</label>
                     <input type="number" class="form-control form-control-sm" min="0" formControlName="width" [id]="idPrefix + '-olw'">
                 </div>
             </div>
@@ -85,18 +85,18 @@
         <section class="tes-section" formGroupName="glow">
             <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" formControlName="enable" [id]="idPrefix + '-gl'" (change)="syncEffects()">
-                <label class="form-check-label fw-semibold" [for]="idPrefix + '-gl'">Glow</label>
+                <label class="form-check-label fw-semibold" [for]="idPrefix + '-gl'">{{ 'Glow' | t }}</label>
             </div>
             <div class="row g-2 mt-1" *ngIf="on('textEffects.glow.enable')">
                 <div class="col-8">
-                    <label class="form-label">Colour</label>
+                    <label class="form-label">{{ 'Colour' | t }}</label>
                     <div class="d-flex gap-2">
-                        <input type="color" class="form-control form-control-color" formControlName="color" aria-label="Glow colour">
-                        <input type="text" class="form-control form-control-sm" formControlName="color" aria-label="Glow colour code">
+                        <input type="color" class="form-control form-control-color" formControlName="color" [attr.aria-label]="'Glow colour' | t">
+                        <input type="text" class="form-control form-control-sm" formControlName="color" [attr.aria-label]="'Glow colour code' | t">
                     </div>
                 </div>
                 <div class="col-4">
-                    <label class="form-label" [for]="idPrefix + '-glb'">Size</label>
+                    <label class="form-label" [for]="idPrefix + '-glb'">{{ 'Size' | t }}</label>
                     <input type="number" class="form-control form-control-sm" min="0" formControlName="blur" [id]="idPrefix + '-glb'">
                 </div>
             </div>
@@ -106,23 +106,23 @@
         <section class="tes-section" formGroupName="gradient">
             <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" formControlName="enable" [id]="idPrefix + '-gr'" (change)="syncEffects()">
-                <label class="form-check-label fw-semibold" [for]="idPrefix + '-gr'">Gradient fill</label>
+                <label class="form-check-label fw-semibold" [for]="idPrefix + '-gr'">{{ 'Gradient fill' | t }}</label>
             </div>
             <div class="row g-2 mt-1" *ngIf="on('textEffects.gradient.enable')">
                 <div class="col-6">
-                    <label class="form-label">From</label>
-                    <input type="color" class="form-control form-control-color w-100" formControlName="startColor" aria-label="Gradient start colour">
+                    <label class="form-label">{{ 'Start' | t }}</label>
+                    <input type="color" class="form-control form-control-color w-100" formControlName="startColor" [attr.aria-label]="'Gradient start colour' | t">
                 </div>
                 <div class="col-6">
-                    <label class="form-label">To</label>
-                    <input type="color" class="form-control form-control-color w-100" formControlName="endColor" aria-label="Gradient end colour">
+                    <label class="form-label">{{ 'End' | t }}</label>
+                    <input type="color" class="form-control form-control-color w-100" formControlName="endColor" [attr.aria-label]="'Gradient end colour' | t">
                 </div>
                 <div class="col-12">
-                    <label class="form-label" [for]="idPrefix + '-grd'">Direction</label>
+                    <label class="form-label" [for]="idPrefix + '-grd'">{{ 'Direction' | t }}</label>
                     <select class="form-select form-select-sm" formControlName="direction" [id]="idPrefix + '-grd'">
-                        <option value="horizontal">Left to right</option>
-                        <option value="vertical">Top to bottom</option>
-                        <option value="diagonal">Diagonal</option>
+                        <option value="horizontal">{{ 'Left to right' | t }}</option>
+                        <option value="vertical">{{ 'Top to bottom' | t }}</option>
+                        <option value="diagonal">{{ 'Diagonal' | t }}</option>
                     </select>
                 </div>
             </div>

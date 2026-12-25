@@ -5,58 +5,58 @@
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
       <div>
         <a routerLink="/track" class="btn btn-link text-decoration-none text-muted ps-0 fw-semibold">
-          <mat-icon inline="true" class="me-1">arrow_back</mat-icon> Tracking
+          <mat-icon inline="true" class="me-1">arrow_back</mat-icon> {{ 'Tracking' | t }}
         </a>
-        <h2 class="fw-bold mb-1 text-dark">Contacts</h2>
+        <h2 class="fw-bold mb-1 text-dark">{{ 'Contacts' | t }}</h2>
         <p class="text-muted mb-0">
-          People who filled in your tracked posters, one row per mobile number.
-          <ng-container *ngIf="!loading && !errorMessage"> {{ total }} {{ total === 1 ? 'person' : 'people' }}{{ filtersActive ? ' match' : '' }}.</ng-container>
+          {{ 'People who filled in your tracked posters, one row per mobile number.' | t }}
+          <ng-container *ngIf="!loading && !errorMessage"> {{ (filtersActive ? '{n} person matches.|{n} people match.' : '{n} person.|{n} people.') | t: { n: total } }}</ng-container>
         </p>
       </div>
       <div class="d-flex flex-wrap gap-2">
         <a routerLink="/track/insights" class="btn btn-outline-primary rounded-pill px-3">
-          <mat-icon inline="true" class="me-1">insights</mat-icon> Insights
+          <mat-icon inline="true" class="me-1">insights</mat-icon> {{ 'Insights' | t }}
         </a>
         <a routerLink="/track/privacy" class="btn btn-outline-secondary rounded-pill px-3">
-          <mat-icon inline="true" class="me-1">shield</mat-icon> Privacy
-          <span *ngIf="deletionCount" class="badge text-bg-danger ms-1" data-test="deletion-count">{{ deletionCount }} to delete</span>
+          <mat-icon inline="true" class="me-1">shield</mat-icon> {{ 'Privacy' | t }}
+          <span *ngIf="deletionCount" class="badge text-bg-danger ms-1" data-test="deletion-count">{{ '{n} to delete' | t: { n: deletionCount } }}</span>
         </a>
         <button type="button" class="btn rounded-pill px-3" [class.btn-danger]="dueCount > 0" [class.btn-outline-secondary]="!dueCount"
                 (click)="showDue()" [disabled]="!dueCount" data-test="due">
           <mat-icon inline="true" class="me-1">event</mat-icon>
-          {{ dueCount }} follow-up{{ dueCount === 1 ? '' : 's' }} due
+          {{ '{n} follow-up due|{n} follow-ups due' | t: { n: dueCount } }}
         </button>
       </div>
     </div>
 
     <!-- Saved views and export -->
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-      <label class="small text-muted" for="c-view">Saved view</label>
+      <label class="small text-muted" for="c-view">{{ 'Saved view' | t }}</label>
       <select id="c-view" class="form-select form-select-sm w-auto" [ngModel]="activeView?.id || ''"
               (ngModelChange)="$event ? openView($event) : clearFilters()" data-test="views">
-        <option value="">{{ views.length ? 'Choose a view…' : 'No saved views yet' }}</option>
+        <option value="">{{ (views.length ? 'Choose a view…' : 'No saved views yet') | t }}</option>
         <option *ngFor="let v of views" [value]="v.id">{{ v.name }}</option>
       </select>
-      <button *ngIf="activeView" type="button" class="btn btn-link btn-sm text-danger p-0" (click)="deleteView(activeView!)">Delete view</button>
+      <button *ngIf="activeView" type="button" class="btn btn-link btn-sm text-danger p-0" (click)="deleteView(activeView!)">{{ 'Delete view' | t }}</button>
       <ng-container *ngIf="filtersActive && !activeView">
         <button *ngIf="!showSaveView" type="button" class="btn btn-outline-primary btn-sm" (click)="showSaveView = true" data-test="save-view">
-          Save these filters
+          {{ 'Save these filters' | t }}
         </button>
         <form *ngIf="showSaveView" class="d-flex gap-1" (ngSubmit)="saveView()">
           <input name="viewName" class="form-control form-control-sm" [(ngModel)]="viewName" maxlength="60"
-                 placeholder="Name, e.g. Supporters in Lathi" aria-label="View name" autofocus>
-          <button type="submit" class="btn btn-primary btn-sm" [disabled]="!viewName.trim() || savingView">Save</button>
-          <button type="button" class="btn btn-link btn-sm" (click)="showSaveView = false">Cancel</button>
+                 [placeholder]="'Name, e.g. Supporters in Lathi' | t" [attr.aria-label]="'View name' | t" autofocus>
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="!viewName.trim() || savingView">{{ 'Save' | t }}</button>
+          <button type="button" class="btn btn-link btn-sm" (click)="showSaveView = false">{{ 'Cancel' | t }}</button>
         </form>
       </ng-container>
       <div class="ms-auto d-flex gap-2">
         <button type="button" class="btn btn-outline-success btn-sm" (click)="export('excel')" [disabled]="!total || !!exporting" data-test="excel">
           <span *ngIf="exporting === 'excel'" class="spinner-border spinner-border-sm me-1"></span>
-          <mat-icon *ngIf="exporting !== 'excel'" inline="true" class="me-1">table_chart</mat-icon>Excel
+          <mat-icon *ngIf="exporting !== 'excel'" inline="true" class="me-1">table_chart</mat-icon>{{ 'Excel' | t }}
         </button>
         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="export('print')" [disabled]="!total || !!exporting" data-test="print">
           <span *ngIf="exporting === 'print'" class="spinner-border spinner-border-sm me-1"></span>
-          <mat-icon *ngIf="exporting !== 'print'" inline="true" class="me-1">print</mat-icon>Print / PDF
+          <mat-icon *ngIf="exporting !== 'print'" inline="true" class="me-1">print</mat-icon>{{ 'Print / PDF' | t }}
         </button>
       </div>
     </div>
@@ -66,13 +66,13 @@
       <div class="card-body">
         <div class="row g-2 align-items-end">
           <div class="col-12 col-lg-3">
-            <label class="form-label small text-muted mb-1" for="c-search">Search</label>
+            <label class="form-label small text-muted mb-1" for="c-search">{{ 'Search' | t }}</label>
             <div class="d-flex gap-2">
-              <input id="c-search" type="search" class="form-control" placeholder="Name, mobile or village"
+              <input id="c-search" type="search" class="form-control" [placeholder]="'Name, mobile or village' | t"
                      [value]="search" (input)="onSearchInput($event)">
               <button type="button" class="btn btn-outline-primary d-lg-none text-nowrap" (click)="showFilters = !showFilters"
                       [attr.aria-expanded]="showFilters" aria-controls="c-more" data-test="filters-toggle">
-                Filters<span *ngIf="moreFiltersActive" class="badge text-bg-primary ms-1">{{ moreFiltersActive }}</span>
+                {{ 'Filters' | t }}<span *ngIf="moreFiltersActive" class="badge text-bg-primary ms-1">{{ moreFiltersActive }}</span>
               </button>
             </div>
           </div>
@@ -80,68 +80,68 @@
           <div id="c-more" class="col-12 col-lg-9 more-filters" [class.open]="showFilters">
           <div class="row g-2 align-items-end">
           <div class="col-6 col-md-4 col-lg-2">
-            <label class="form-label small text-muted mb-1" for="c-status">Status</label>
+            <label class="form-label small text-muted mb-1" for="c-status">{{ 'Status' | t }}</label>
             <select id="c-status" class="form-select" [(ngModel)]="status" (ngModelChange)="applyFilters()">
-              <option value="">Any status</option>
-              <option *ngFor="let s of statuses" [value]="s.code">{{ s.label }}</option>
+              <option value="">{{ 'Any status' | t }}</option>
+              <option *ngFor="let s of statuses" [value]="s.code">{{ s.label | t }}</option>
             </select>
           </div>
           <div class="col-6 col-md-4 col-lg-2">
-            <label class="form-label small text-muted mb-1" for="c-tag">Tag</label>
+            <label class="form-label small text-muted mb-1" for="c-tag">{{ 'Tag' | t }}</label>
             <select id="c-tag" class="form-select" [(ngModel)]="tag" (ngModelChange)="applyFilters()">
-              <option value="">Any tag</option>
+              <option value="">{{ 'Any tag' | t }}</option>
               <option *ngFor="let t of tags" [value]="t">{{ t }}</option>
             </select>
           </div>
           <div class="col-12 col-md-4 col-lg-4">
-            <label class="form-label small text-muted mb-1" for="c-poster">Poster</label>
+            <label class="form-label small text-muted mb-1" for="c-poster">{{ 'Poster' | t }}</label>
             <select id="c-poster" class="form-select" [(ngModel)]="posterId" (ngModelChange)="applyFilters()">
-              <option value="">Any poster</option>
+              <option value="">{{ 'Any poster' | t }}</option>
               <option *ngFor="let p of posters" [value]="p.id">{{ p.title }}</option>
             </select>
           </div>
           <div class="col-6 col-md-4 col-lg-2">
-            <label class="form-label small text-muted mb-1" for="c-follow">Follow-up</label>
+            <label class="form-label small text-muted mb-1" for="c-follow">{{ 'Follow-up' | t }}</label>
             <select id="c-follow" class="form-select" [(ngModel)]="followUp" (ngModelChange)="applyFilters()">
-              <option value="">Any</option>
-              <option value="due">Due today or earlier</option>
-              <option value="upcoming">Coming up</option>
-              <option value="set">Has a follow-up</option>
-              <option value="none">No follow-up</option>
+              <option value="">{{ 'Any' | t }}</option>
+              <option value="due">{{ 'Due today or earlier' | t }}</option>
+              <option value="upcoming">{{ 'Coming up' | t }}</option>
+              <option value="set">{{ 'Has a follow-up' | t }}</option>
+              <option value="none">{{ 'No follow-up' | t }}</option>
             </select>
           </div>
           <div class="col-6 col-md-4 col-lg-2">
-            <label class="form-label small text-muted mb-1" for="c-reach">Contact</label>
+            <label class="form-label small text-muted mb-1" for="c-reach">{{ 'Contact' | t }}</label>
             <select id="c-reach" class="form-select" [(ngModel)]="reach" (ngModelChange)="applyFilters()">
-              <option value="">Anyone</option>
-              <option value="ok">Can be contacted</option>
-              <option value="out">Opted out</option>
+              <option value="">{{ 'Anyone' | t }}</option>
+              <option value="ok">{{ 'Can be contacted' | t }}</option>
+              <option value="out">{{ 'Opted out' | t }}</option>
             </select>
           </div>
           <div class="col-6 col-md-4 col-lg-2">
-            <label class="form-label small text-muted mb-1" for="c-village">Village</label>
-            <input id="c-village" class="form-control" placeholder="Exact village" [(ngModel)]="village"
+            <label class="form-label small text-muted mb-1" for="c-village">{{ 'Village' | t }}</label>
+            <input id="c-village" class="form-control" [placeholder]="'Exact village' | t" [(ngModel)]="village"
                    (keyup.enter)="applyFilters()" (blur)="applyFilters()">
           </div>
           <div class="col-6 col-md-4 col-lg-2">
-            <label class="form-label small text-muted mb-1" for="c-assigned">Assigned to</label>
+            <label class="form-label small text-muted mb-1" for="c-assigned">{{ 'Assigned to' | t }}</label>
             <select id="c-assigned" class="form-select" [(ngModel)]="assignedTo" (ngModelChange)="applyFilters()">
-              <option value="">Anyone</option>
-              <option value="none">Nobody</option>
+              <option value="">{{ 'Anyone' | t }}</option>
+              <option value="none">{{ 'Nobody' | t }}</option>
               <option *ngFor="let a of assignees" [value]="a.id">{{ a.name }}</option>
             </select>
           </div>
           <div class="col-6 col-md-4 col-lg-2">
-            <label class="form-label small text-muted mb-1" for="c-from">Filled in from</label>
+            <label class="form-label small text-muted mb-1" for="c-from">{{ 'Filled in from' | t }}</label>
             <input id="c-from" type="date" class="form-control" [(ngModel)]="from" (change)="applyFilters()">
           </div>
           <div class="col-6 col-md-4 col-lg-2">
-            <label class="form-label small text-muted mb-1" for="c-to">to</label>
+            <label class="form-label small text-muted mb-1" for="c-to">{{ 'to' | t }}</label>
             <input id="c-to" type="date" class="form-control" [(ngModel)]="to" [min]="from" (change)="applyFilters()">
           </div>
           <div class="col-6 col-md-4 col-lg-2">
             <button type="button" class="btn btn-outline-secondary w-100" (click)="clearFilters()" [disabled]="!filtersActive">
-              Clear filters
+              {{ 'Clear filters' | t }}
             </button>
           </div>
           </div>
@@ -155,36 +155,36 @@
       <div class="card-body py-2">
         <div class="row g-2 align-items-center">
           <div class="col-12 col-lg-auto fw-semibold">
-            {{ selected.size }} selected
-            <button type="button" class="btn btn-link btn-sm" (click)="selected.clear()">Clear</button>
+            {{ '{n} selected' | t: { n: selected.size } }}
+            <button type="button" class="btn btn-link btn-sm" (click)="selected.clear()">{{ 'Clear' | t }}</button>
           </div>
           <div class="col-6 col-md-3 col-lg-2">
-            <select class="form-select form-select-sm" [(ngModel)]="bulkStatus" aria-label="Set status">
-              <option value="">Set status…</option>
-              <option *ngFor="let s of statuses" [value]="s.code">{{ s.label }}</option>
+            <select class="form-select form-select-sm" [(ngModel)]="bulkStatus" [attr.aria-label]="'Set status' | t">
+              <option value="">{{ 'Set status…' | t }}</option>
+              <option *ngFor="let s of statuses" [value]="s.code">{{ s.label | t }}</option>
             </select>
           </div>
           <div class="col-6 col-md-3 col-lg-2">
-            <input class="form-control form-control-sm" [(ngModel)]="bulkAddTag" placeholder="Add a tag" maxlength="40"
-                   aria-label="Add a tag" list="c-tag-list">
+            <input class="form-control form-control-sm" [(ngModel)]="bulkAddTag" [placeholder]="'Add a tag' | t" maxlength="40"
+                   [attr.aria-label]="'Add a tag' | t" list="c-tag-list">
             <datalist id="c-tag-list"><option *ngFor="let t of tags" [value]="t"></option></datalist>
           </div>
           <div class="col-6 col-md-3 col-lg-2">
-            <select class="form-select form-select-sm" [(ngModel)]="bulkRemoveTag" aria-label="Remove a tag">
-              <option value="">Remove a tag…</option>
+            <select class="form-select form-select-sm" [(ngModel)]="bulkRemoveTag" [attr.aria-label]="'Remove a tag' | t">
+              <option value="">{{ 'Remove a tag…' | t }}</option>
               <option *ngFor="let t of tags" [value]="t">{{ t }}</option>
             </select>
           </div>
           <div class="col-6 col-md-3 col-lg-2">
-            <select class="form-select form-select-sm" [(ngModel)]="bulkAssign" aria-label="Assign to">
-              <option value="">Assign to…</option>
-              <option value="none">Nobody</option>
+            <select class="form-select form-select-sm" [(ngModel)]="bulkAssign" [attr.aria-label]="'Assign to' | t">
+              <option value="">{{ 'Assign to…' | t }}</option>
+              <option value="none">{{ 'Nobody' | t }}</option>
               <option *ngFor="let a of assignees" [value]="a.id">{{ a.name }}</option>
             </select>
           </div>
           <div class="col-12 col-lg-auto">
             <button type="button" class="btn btn-primary btn-sm px-3" (click)="applyBulk()" [disabled]="applying">
-              <span *ngIf="applying" class="spinner-border spinner-border-sm me-1"></span>Apply to {{ selected.size }}
+              <span *ngIf="applying" class="spinner-border spinner-border-sm me-1"></span>{{ 'Apply to {n}' | t: { n: selected.size } }}
             </button>
           </div>
         </div>
@@ -194,21 +194,21 @@
     <!-- List -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
       <div *ngIf="errorMessage" class="alert alert-danger m-3 d-flex justify-content-between align-items-center gap-3">
-        <span>{{ errorMessage }}</span>
-        <button type="button" class="btn btn-outline-danger btn-sm" (click)="load()">Try again</button>
+        <span>{{ errorMessage | t }}</span>
+        <button type="button" class="btn btn-outline-danger btn-sm" (click)="load()">{{ 'Try again' | t }}</button>
       </div>
 
       <div *ngIf="!errorMessage && !loading && !contacts.length" class="text-center py-5 px-3" data-test="empty">
         <mat-icon class="text-primary opacity-50 mb-2 big-icon">people_outline</mat-icon>
-        <p class="fw-bold text-dark mb-1">{{ filtersActive ? 'Nobody matches these filters' : 'No contacts yet' }}</p>
+        <p class="fw-bold text-dark mb-1">{{ (filtersActive ? 'Nobody matches these filters' : 'No contacts yet') | t }}</p>
         <p class="text-muted mb-0">
-          {{ filtersActive ? 'Try fewer filters.' : 'People appear here when they fill in a poster with tracking on and agree to be contacted.' }}
+          {{ (filtersActive ? 'Try fewer filters.' : 'People appear here when they fill in a poster with tracking on and agree to be contacted.') | t }}
         </p>
       </div>
 
       <div class="table-responsive position-relative" [hidden]="!!errorMessage || (!loading && !contacts.length)">
         <div *ngIf="loading" class="loading-veil d-flex justify-content-center align-items-start pt-5">
-          <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading contacts</span></div>
+          <div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ 'Loading contacts' | t }}</span></div>
         </div>
         <table mat-table [dataSource]="contacts" [trackBy]="trackById" matSort [matSortActive]="sortBy"
                [matSortDirection]="order" (matSortChange)="onSort($event)" class="w-100">
@@ -216,37 +216,37 @@
           <ng-container matColumnDef="select">
             <th mat-header-cell *matHeaderCellDef class="ps-3">
               <input type="checkbox" class="form-check-input" [checked]="allOnPageSelected"
-                     (change)="toggleAll($any($event.target).checked)" aria-label="Select everyone on this page">
+                     (change)="toggleAll($any($event.target).checked)" [attr.aria-label]="'Select everyone on this page' | t">
             </th>
             <td mat-cell *matCellDef="let c" class="ps-3">
               <input type="checkbox" class="form-check-input" [checked]="selected.has(c.id)"
-                     (change)="toggle(c.id, $any($event.target).checked)" [attr.aria-label]="'Select ' + (c.name || c.mobile)">
+                     (change)="toggle(c.id, $any($event.target).checked)" [attr.aria-label]="'Select {name}' | t: { name: c.name || c.mobile }">
             </td>
           </ng-container>
 
           <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Person</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t">{{ 'Person' | t }}</th>
             <td mat-cell *matCellDef="let c" class="py-2">
-              <a [routerLink]="['/track/contacts', c.id]" class="fw-semibold text-decoration-none d-block">{{ c.name || 'No name' }}</a>
+              <a [routerLink]="['/track/contacts', c.id]" class="fw-semibold text-decoration-none d-block">{{ c.name || ('No name' | t) }}</a>
               <span class="text-muted small text-nowrap">{{ formatMobile(c.mobile) }}</span>
-              <span *ngIf="c.opted_out" class="badge text-bg-dark ms-1">Opted out</span>
+              <span *ngIf="c.opted_out" class="badge text-bg-dark ms-1">{{ 'Opted out' | t }}</span>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="village">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Village</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t">{{ 'Village' | t }}</th>
             <td mat-cell *matCellDef="let c">{{ c.village || '—' }}</td>
           </ng-container>
 
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t">{{ 'Status' | t }}</th>
             <td mat-cell *matCellDef="let c">
-              <span class="badge rounded-pill border fw-semibold" [ngClass]="statusClass(c.status)">{{ statusLabel(c.status) }}</span>
+              <span class="badge rounded-pill border fw-semibold" [ngClass]="statusClass(c.status)">{{ statusLabel(c.status) | t }}</span>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="tags">
-            <th mat-header-cell *matHeaderCellDef>Tags</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'Tags' | t }}</th>
             <td mat-cell *matCellDef="let c">
               <span *ngFor="let t of c.tags.slice(0, 3)" class="badge text-bg-light border me-1">{{ t }}</span>
               <span *ngIf="c.tags.length > 3" class="small text-muted">+{{ c.tags.length - 3 }}</span>
@@ -254,41 +254,41 @@
           </ng-container>
 
           <ng-container matColumnDef="assigned">
-            <th mat-header-cell *matHeaderCellDef>Assigned</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'Assigned' | t }}</th>
             <td mat-cell *matCellDef="let c" class="small">{{ c.assigned_name || '—' }}</td>
           </ng-container>
 
           <ng-container matColumnDef="last_seen">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Last poster</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t">{{ 'Last poster' | t }}</th>
             <td mat-cell *matCellDef="let c" class="small text-nowrap">
-              {{ c.last_seen | date: 'dd MMM yyyy' }}
-              <div class="text-muted">{{ c.submissions }} form{{ c.submissions === 1 ? '' : 's' }}, {{ c.posters }} poster{{ c.posters === 1 ? '' : 's' }}</div>
+              {{ c.last_seen | day }}
+              <div class="text-muted">{{ '{n} form|{n} forms' | t: { n: c.submissions } }}, {{ '{n} poster|{n} posters' | t: { n: c.posters } }}</div>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="follow_up_at">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Follow-up</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t">{{ 'Follow-up' | t }}</th>
             <td mat-cell *matCellDef="let c" class="small text-nowrap">
               <span *ngIf="c.follow_up_at" [class.text-danger]="isDue(c.follow_up_at)" [class.fw-semibold]="isDue(c.follow_up_at)">
-                {{ c.follow_up_at | date: 'dd MMM yyyy' }}
+                {{ c.follow_up_at | day }}
               </span>
               <span *ngIf="!c.follow_up_at" class="text-muted">—</span>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="text-end pe-3">Contact</th>
+            <th mat-header-cell *matHeaderCellDef class="text-end pe-3">{{ 'Contact' | t }}</th>
             <td mat-cell *matCellDef="let c" class="text-end pe-3 text-nowrap">
               <ng-container *ngIf="!c.opted_out">
-                <a mat-icon-button [href]="telLink(c.mobile)" matTooltip="Call" [attr.aria-label]="'Call ' + (c.name || c.mobile)">
+                <a mat-icon-button [href]="telLink(c.mobile)" [matTooltip]="'Call' | t" [attr.aria-label]="'Call {name}' | t: { name: c.name || c.mobile }">
                   <mat-icon>call</mat-icon>
                 </a>
-                <a mat-icon-button class="text-success" [href]="whatsapp(c)" target="_blank" rel="noopener" matTooltip="WhatsApp"
-                   [attr.aria-label]="'WhatsApp ' + (c.name || c.mobile)">
+                <a mat-icon-button class="text-success" [href]="whatsapp(c)" target="_blank" rel="noopener" [matTooltip]="'WhatsApp' | t"
+                   [attr.aria-label]="'WhatsApp {name}' | t: { name: c.name || c.mobile }">
                   <mat-icon>chat</mat-icon>
                 </a>
               </ng-container>
-              <a mat-icon-button class="open-link" [routerLink]="['/track/contacts', c.id]" matTooltip="Open" [attr.aria-label]="'Open ' + (c.name || c.mobile)">
+              <a mat-icon-button class="open-link" [routerLink]="['/track/contacts', c.id]" [matTooltip]="'Open' | t" [attr.aria-label]="'Open {name}' | t: { name: c.name || c.mobile }">
                 <mat-icon>chevron_right</mat-icon>
               </a>
             </td>

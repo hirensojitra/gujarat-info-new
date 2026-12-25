@@ -5,7 +5,7 @@ import { ImageDeletedComponent } from './image-deleted.component';
 const routes: Routes = [{
   path: '',
   component: ImageDeletedComponent,
-  data: { title: 'Deleted Images', breadcrumb: 'Deleted Images' }
+  data: { title: 'Deleted posters', breadcrumb: 'Deleted posters' }
 }]
 
 @NgModule({

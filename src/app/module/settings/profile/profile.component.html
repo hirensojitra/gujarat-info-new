@@ -1,34 +1,34 @@
 <input #photoInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPhotoChosen(photoInput)" />
 
 <div *ngIf="loading" class="acct-card acct-empty" role="status">
-  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading your profile…
+  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'Loading your profile…' | t }}
 </div>
 
 <div *ngIf="loadError" class="acct-card acct-empty" role="alert">
-  <p class="mb-2">{{ loadError }}</p>
-  <button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">Try again</button>
+  <p class="mb-2">{{ loadError | t }}</p>
+  <button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">{{ 'Try again' | t }}</button>
 </div>
 
 <ng-container *ngIf="account && user">
   <!-- Who you are -->
   <section class="acct-card acct-hero">
     <div class="acct-avatar">
-      <img *ngIf="photoUrl && !photoBroken; else initialsTpl" [src]="photoUrl" alt="Your profile photo" (error)="photoBroken = true" />
+      <img *ngIf="photoUrl && !photoBroken; else initialsTpl" [src]="photoUrl" [alt]="'Your profile photo' | t" (error)="photoBroken = true" />
       <ng-template #initialsTpl><span aria-hidden="true">{{ initials }}</span></ng-template>
-      <span *ngIf="photoBusy" class="acct-avatar__busy"><span class="spinner-border spinner-border-sm" aria-label="Saving photo"></span></span>
+      <span *ngIf="photoBusy" class="acct-avatar__busy"><span class="spinner-border spinner-border-sm" [attr.aria-label]="'Saving photo' | t"></span></span>
     </div>
     <div class="acct-hero__text">
-      <h2 class="acct-hero__name">{{ fullName || 'Add your name' }}</h2>
+      <h2 class="acct-hero__name">{{ fullName || ('Add your name' | t) }}</h2>
       <div class="acct-muted">
         <span *ngIf="user.username">&#64;{{ user.username }} · </span>{{ user.email }}
       </div>
-      <span *ngIf="account.role_name" class="acct-badge acct-badge--role">{{ account.role_name }}</span>
+      <span *ngIf="account.role_name" class="acct-badge acct-badge--role">{{ account.role_name | t }}</span>
       <div class="acct-hero__actions">
         <button type="button" class="btn btn-outline-primary btn-sm" (click)="choosePhoto()" [disabled]="photoBusy">
-          <i class="fa fa-camera me-1" aria-hidden="true"></i>{{ account.has_photo ? 'Change photo' : 'Add photo' }}
+          <i class="fa fa-camera me-1" aria-hidden="true"></i>{{ (account.has_photo ? 'Change photo' : 'Add photo') | t }}
         </button>
         <button *ngIf="account.has_photo" type="button" class="btn btn-link btn-sm text-danger" (click)="confirmRemovePhoto = true" [disabled]="photoBusy">
-          Remove photo
+          {{ 'Remove photo' | t }}
         </button>
       </div>
     </div>
@@ -37,17 +37,17 @@
   <!-- Completion -->
   <section *ngIf="missing.length" class="acct-card">
     <div class="acct-row-head">
-      <h3 class="acct-h">Complete your profile</h3>
-      <span class="acct-muted">{{ completion }}% done</span>
+      <h3 class="acct-h">{{ 'Complete your profile' | t }}</h3>
+      <span class="acct-muted">{{ '{n}% done' | t: { n: completion } }}</span>
     </div>
-    <div class="progress acct-progress" role="progressbar" aria-label="Profile completion"
+    <div class="progress acct-progress" role="progressbar" [attr.aria-label]="'Profile completion' | t"
          [attr.aria-valuenow]="completion" aria-valuemin="0" aria-valuemax="100">
       <div class="progress-bar" [style.width.%]="completion"></div>
     </div>
-    <p class="acct-muted mb-2">Still missing:</p>
+    <p class="acct-muted mb-2">{{ 'Still missing:' | t }}</p>
     <div class="acct-chips">
       <button *ngFor="let item of missing" type="button" class="acct-chip" (click)="fixMissing(item)">
-        <i class="fa fa-plus" aria-hidden="true"></i>{{ item.label }}
+        <i class="fa fa-plus" aria-hidden="true"></i>{{ item.label | t }}
       </button>
     </div>
   </section>
@@ -55,91 +55,90 @@
   <!-- About you -->
   <section class="acct-card">
     <div class="acct-row-head">
-      <h3 class="acct-h">About you</h3>
+      <h3 class="acct-h">{{ 'About you' | t }}</h3>
       <button *ngIf="!editing" type="button" class="btn btn-outline-secondary btn-sm" (click)="startEdit()">
-        <i class="fa fa-pencil me-1" aria-hidden="true"></i>Edit
+        <i class="fa fa-pencil me-1" aria-hidden="true"></i>{{ 'Edit' | t }}
       </button>
     </div>
 
     <dl *ngIf="!editing" class="acct-list">
-      <div><dt>Full name</dt><dd>{{ fullName || '—' }}</dd></div>
-      <div><dt>Birthday</dt><dd>{{ user.birthday ? (user.birthday | date: 'd MMMM y') : '—' }}</dd></div>
-      <div><dt>Gender</dt><dd>{{ labelOf(genders, user.gender) || '—' }}</dd></div>
-      <div><dt>Marital status</dt><dd>{{ labelOf(maritalStatuses, user.marital_status) || '—' }}</dd></div>
-      <div><dt>Language</dt><dd>{{ user.language?.name || '—' }}</dd></div>
+      <div><dt>{{ 'Full name' | t }}</dt><dd>{{ fullName || '—' }}</dd></div>
+      <div><dt>{{ 'Birthday' | t }}</dt><dd>{{ user.birthday ? (user.birthday | day) : '—' }}</dd></div>
+      <div><dt>{{ 'Gender' | t }}</dt><dd>{{ (labelOf(genders, user.gender) || '—') | t }}</dd></div>
+      <div><dt>{{ 'Marital status' | t }}</dt><dd>{{ (labelOf(maritalStatuses, user.marital_status) || '—') | t }}</dd></div>
+      <div><dt>{{ 'Language' | t }}</dt><dd>{{ (user.language?.name || '—') | t }}</dd></div>
     </dl>
 
     <form *ngIf="editing" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <div class="row g-3">
         <div class="col-sm-4">
-          <label class="form-label" for="pf-first">First name <span class="text-danger">*</span></label>
+          <label class="form-label" for="pf-first">{{ 'First name' | t }} <span class="text-danger">*</span></label>
           <input id="pf-first" class="form-control" formControlName="firstname" autocomplete="given-name" [class.is-invalid]="invalid('firstname')" />
-          <div class="invalid-feedback">Enter your first name.</div>
+          <div class="invalid-feedback">{{ 'Enter your first name.' | t }}</div>
         </div>
         <div class="col-sm-4">
-          <label class="form-label" for="pf-middle">Middle name</label>
+          <label class="form-label" for="pf-middle">{{ 'Middle name' | t }}</label>
           <input id="pf-middle" class="form-control" formControlName="middlename" autocomplete="additional-name" />
         </div>
         <div class="col-sm-4">
-          <label class="form-label" for="pf-last">Last name <span class="text-danger">*</span></label>
+          <label class="form-label" for="pf-last">{{ 'Last name' | t }} <span class="text-danger">*</span></label>
           <input id="pf-last" class="form-control" formControlName="lastname" autocomplete="family-name" [class.is-invalid]="invalid('lastname')" />
-          <div class="invalid-feedback">Enter your last name.</div>
+          <div class="invalid-feedback">{{ 'Enter your last name.' | t }}</div>
         </div>
         <div class="col-sm-6">
-          <label class="form-label" for="pf-birthday">Birthday</label>
+          <label class="form-label" for="pf-birthday">{{ 'Birthday' | t }}</label>
           <input id="pf-birthday" type="date" class="form-control" formControlName="birthday" min="1900-01-01" [max]="today" [class.is-invalid]="!!birthdayProblem" />
-          <div class="invalid-feedback">{{ birthdayProblem }}</div>
+          <div class="invalid-feedback">{{ birthdayProblem | t }}</div>
         </div>
         <div class="col-sm-6">
-          <label class="form-label" for="pf-gender">Gender</label>
+          <label class="form-label" for="pf-gender">{{ 'Gender' | t }}</label>
           <select id="pf-gender" class="form-select" formControlName="gender">
-            <option value="">Prefer not to say</option>
-            <option *ngFor="let g of genders" [value]="g.value">{{ g.label }}</option>
+            <option value="">{{ 'Prefer not to say' | t }}</option>
+            <option *ngFor="let g of genders" [value]="g.value">{{ g.label | t }}</option>
           </select>
         </div>
         <div class="col-sm-6">
-          <label class="form-label" for="pf-marital">Marital status</label>
+          <label class="form-label" for="pf-marital">{{ 'Marital status' | t }}</label>
           <select id="pf-marital" class="form-select" formControlName="marital_status">
-            <option value="">Prefer not to say</option>
-            <option *ngFor="let m of maritalStatuses" [value]="m.value">{{ m.label }}</option>
+            <option value="">{{ 'Prefer not to say' | t }}</option>
+            <option *ngFor="let m of maritalStatuses" [value]="m.value">{{ m.label | t }}</option>
           </select>
         </div>
         <div class="col-sm-6">
-          <label class="form-label" for="pf-language">Language</label>
+          <label class="form-label" for="pf-language">{{ 'Language' | t }}</label>
           <select id="pf-language" class="form-select" formControlName="language_id">
-            <option value="" disabled>Choose a language</option>
-            <option *ngFor="let l of languages" [value]="'' + l.id">{{ l.name }}</option>
+            <option value="" disabled>{{ 'Choose a language' | t }}</option>
+            <option *ngFor="let l of languages" [value]="'' + l.id">{{ l.name | t }}</option>
           </select>
         </div>
       </div>
       <div class="acct-form-actions">
-        <button type="button" class="btn btn-light" (click)="cancelEdit()" [disabled]="saving">Cancel</button>
+        <button type="button" class="btn btn-light" (click)="cancelEdit()" [disabled]="saving">{{ 'Cancel' | t }}</button>
         <button type="submit" class="btn btn-primary" [disabled]="saving">
-          <span *ngIf="saving" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Save
+          <span *ngIf="saving" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'Save' | t }}
         </button>
       </div>
     </form>
   </section>
 
   <p class="acct-muted acct-note">
-    Your email, mobile number, username and password are under
-    <a routerLink="/settings/security">Login &amp; security</a>.
+    {{ 'To change your email, mobile number, username or password, open:' | t }} <a routerLink="/settings/security">{{ 'Login & security' | t }}</a>
   </p>
 </ng-container>
 
 <!-- Crop the new photo -->
 <div *ngIf="cropSource" class="acct-modal" role="dialog" aria-modal="true" aria-labelledby="crop-title">
   <div class="acct-modal__box">
-    <h3 id="crop-title" class="acct-h">Adjust your photo</h3>
-    <p class="acct-muted">Drag to move it, scroll or pinch to zoom.</p>
-    <div class="acct-crop"><img #cropImage [src]="cropSource" alt="Photo to crop" /></div>
+    <h3 id="crop-title" class="acct-h">{{ 'Adjust your photo' | t }}</h3>
+    <p class="acct-muted">{{ 'Drag to move it, scroll or pinch to zoom.' | t }}</p>
+    <div class="acct-crop"><img #cropImage [src]="cropSource" [alt]="'Photo to crop' | t" /></div>
     <div class="acct-form-actions">
       <button type="button" class="btn btn-light me-auto" (click)="rotate(90)" [disabled]="photoBusy">
-        <i class="fa fa-repeat me-1" aria-hidden="true"></i>Rotate
+        <i class="fa fa-repeat me-1" aria-hidden="true"></i>{{ 'Rotate' | t }}
       </button>
-      <button type="button" class="btn btn-light" (click)="closeCrop()" [disabled]="photoBusy">Cancel</button>
+      <button type="button" class="btn btn-light" (click)="closeCrop()" [disabled]="photoBusy">{{ 'Cancel' | t }}</button>
       <button type="button" class="btn btn-primary" (click)="saveCrop()" [disabled]="photoBusy">
-        <span *ngIf="photoBusy" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Save photo
+        <span *ngIf="photoBusy" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'Save photo' | t }}
       </button>
     </div>
   </div>
@@ -148,11 +147,11 @@
 <!-- Confirm photo removal -->
 <div *ngIf="confirmRemovePhoto" class="acct-modal" role="alertdialog" aria-modal="true" aria-labelledby="rm-title">
   <div class="acct-modal__box acct-modal__box--small">
-    <h3 id="rm-title" class="acct-h">Remove your photo?</h3>
-    <p class="acct-muted">Your initials will be shown instead.</p>
+    <h3 id="rm-title" class="acct-h">{{ 'Remove your photo?' | t }}</h3>
+    <p class="acct-muted">{{ 'Your initials will be shown instead.' | t }}</p>
     <div class="acct-form-actions">
-      <button type="button" class="btn btn-light" (click)="confirmRemovePhoto = false">Cancel</button>
-      <button type="button" class="btn btn-danger" (click)="removePhoto()">Remove photo</button>
+      <button type="button" class="btn btn-light" (click)="confirmRemovePhoto = false">{{ 'Cancel' | t }}</button>
+      <button type="button" class="btn btn-danger" (click)="removePhoto()">{{ 'Remove photo' | t }}</button>
     </div>
   </div>
 </div>

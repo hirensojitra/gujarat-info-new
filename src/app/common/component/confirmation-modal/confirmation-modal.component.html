@@ -2,15 +2,15 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">{{ title }}</h5> <!-- Use the custom title here -->
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title">{{ title | t }}</h5> <!-- Use the custom title here -->
+                <button type="button" class="btn-close" data-bs-dismiss="modal" [attr.aria-label]="'Close' | t"></button>
             </div>
             <div class="modal-body">
-                {{ message }} <!-- Use the custom message here -->
+                {{ message | t }} <!-- Use the custom message here -->
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" (click)="onConfirm()" data-bs-dismiss="modal">Delete</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'Cancel' | t }}</button>
+                <button type="button" class="btn btn-danger" (click)="onConfirm()" data-bs-dismiss="modal">{{ 'Delete' | t }}</button>
             </div>
         </div>
     </div>

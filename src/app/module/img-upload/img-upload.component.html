@@ -1,15 +1,15 @@
 <div class="container d-flex justify-content-center align-items-center min-vh-100">
     <div class="row">
 
-        <h2 class="text-center mb-4">Mobile Back Cover Skin Editor</h2>
+        <h2 class="text-center mb-4">{{ 'Mobile back cover' | t }}</h2>
 
         <!-- File Upload Button -->
         <div class="text-center mb-3">
             <input type="file" id="upload" (change)="onImageUpload($event)" accept="image/*" class="form-control" />
         </div>
         <div class="controls">
-            <button class="btn" (click)="undo()" [disabled]="currentStateIndex <= 0">Undo</button>
-            <button class="btn" (click)="redo()" [disabled]="currentStateIndex >= history.length - 1">Redo</button>
+            <button class="btn" (click)="undo()" [disabled]="currentStateIndex <= 0">{{ 'Undo' | t }}</button>
+            <button class="btn" (click)="redo()" [disabled]="currentStateIndex >= history.length - 1">{{ 'Redo' | t }}</button>
             
             <div class="zoom-controls">
               <button (click)="adjustZoom(zoomLevel - 0.1)">-</button>
@@ -22,13 +22,13 @@
             <label>
               <input type="checkbox" [(ngModel)]="preserveAspectRatio"
                      (change)="fitImageInsideSVG()">
-              Preserve Aspect Ratio
+              {{ 'Keep the photo\'s shape' | t }}
             </label>
           </div>
         <!-- Export Button -->
         <div class="text-center mb-4">
             <button class="btn btn-primary" (click)="exportDesign()">
-                <i class="fa fa-download"></i> Export Design
+                <i class="fa fa-download"></i> {{ 'Download design' | t }}
             </button>
         </div>
 

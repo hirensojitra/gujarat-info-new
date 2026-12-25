@@ -1,6 +1,8 @@
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { TrackInsights, TrackService } from 'src/app/common/services/track.service';
 import { statusLabel } from '../contact-utils';
 
@@ -33,10 +35,6 @@ const RANGES = [
 /** yyyy-mm-dd for today plus n days, in India. */
 function istDay(offset = 0): string {
   return new Date(Date.now() + 5.5 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10);
-}
-
-function shortDay(day: string): string {
-  return new Date(day + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 @Component({
@@ -88,8 +86,12 @@ export class InsightsComponent implements OnInit, AfterViewInit, OnDestroy {
     private trackService: TrackService,
     private route: ActivatedRoute,
     public router: Router,
-    private zone: NgZone
-  ) {}
+    private zone: NgZone,
+    private i18n: I18n
+  ) {
+    // The chart's dates are drawn once, so draw them again in the new language.
+    this.i18n.changed.pipe(takeUntilDestroyed()).subscribe(() => this.data && this.buildChart(this.data));
+  }
 
   ngAfterViewInit(): void {
     this.fitWidth();
@@ -205,12 +207,14 @@ export class InsightsComponent implements OnInit, AfterViewInit, OnDestroy {
   private buildChart(d: TrackInsights): void {
     // Over 92 days, one column per week keeps the columns readable.
     this.weekly = d.days.length > 92;
+    // The server's days are India's; read as UTC so no time zone moves them.
+    const shortDay = (day: string) => this.i18n.day(day, 'short', 'UTC');
     const raw: Omit<Column, 'x' | 'y' | 'w' | 'h' | 'path'>[] = [];
     if (this.weekly) {
       for (let i = 0; i < d.days.length; i += 7) {
         const chunk = d.days.slice(i, i + 7);
         raw.push({
-          label: 'Week of ' + shortDay(chunk[0].day),
+          label: this.i18n.t('Week of {date}', { date: shortDay(chunk[0].day) }),
           from: chunk[0].day,
           to: chunk[chunk.length - 1].day,
           submissions: chunk.reduce((a, x) => a + x.submissions, 0),
@@ -245,7 +249,7 @@ export class InsightsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.xLabels = this.columns
       .map((c, i) => ({ c, i }))
       .filter(({ i }) => i % every === 0)
-      .map(({ c }) => ({ x: c.x + c.w / 2, label: this.weekly ? c.label.replace('Week of ', '') : c.label }));
+      .map(({ c }) => ({ x: c.x + c.w / 2, label: this.weekly ? shortDay(c.from) : c.label }));
   }
 
   /** Where the tooltip sits, as a share of the chart's width (so it scales with the SVG). */

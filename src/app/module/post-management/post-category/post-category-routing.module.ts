@@ -5,7 +5,7 @@ import { PostCategoryComponent } from './post-category.component';
 const routes: Routes = [{
   path: '',
   component: PostCategoryComponent,
-  data: { title: 'Post Category', breadcrumb:'Post Category' }
+  data: { title: 'Categories' }
 }];
 
 @NgModule({

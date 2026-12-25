@@ -11,7 +11,7 @@ const routes: Routes = [
     canActivate: [AuthGuard, RoleGuard],
     data: { 
       roleCode: ['OWNER'],
-      title: 'All Users | PostNew'
+      title: 'All users'
     }
   }
 ];

@@ -44,7 +44,7 @@ export function printTable(title: string, subtitle: string, headers: string[], r
   @font-face { font-family: 'Noto Sans Gujarati'; src: url('${font}') format('truetype'); font-weight: 400; }
   @font-face { font-family: 'Noto Sans Gujarati'; src: url('${bold}') format('truetype'); font-weight: 600; }
   @page { size: A4 landscape; margin: 12mm; }
-  body { font-family: 'Noto Sans Gujarati', system-ui, sans-serif; color: #191919; margin: 0; }
+  body { font-family: 'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, sans-serif; color: #191919; margin: 0; }
   h1 { font-size: 16pt; margin: 0 0 2mm; font-weight: 600; }
   p { margin: 0 0 4mm; color: #555; font-size: 9pt; }
   table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
@@ -83,19 +83,4 @@ export function printTable(title: string, subtitle: string, headers: string[], r
   } else {
     setTimeout(go, 500);
   }
-}
-
-/** "24 Dec 2026, 10:05 AM" in the reader's time. */
-export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
-}
-
-export function formatDay(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }

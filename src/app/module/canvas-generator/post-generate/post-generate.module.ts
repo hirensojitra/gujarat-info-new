@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 
 import { PostGenerateRoutingModule } from './post-generate-routing.module';
@@ -25,6 +26,7 @@ import { ImagePropertiesComponent } from './image-properties/image-properties.co
   declarations: [PostGenerateComponent, TextPropertiesComponent, ImagePropertiesComponent],
   imports: [
     CommonModule,
+    I18nModule,
     PostGenerateRoutingModule,
     FormsModule,
     ReactiveFormsModule,

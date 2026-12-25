@@ -11,31 +11,33 @@ const routes: Routes = [
   {
     path: '',
     component: TrackListComponent,
+    data: { title: 'Tracking' },
   },
   {
     path: 'privacy',
     component: PrivacyComponent,
-    title: 'Privacy and data',
+    data: { title: 'Privacy and data' },
   },
   {
     path: 'insights',
     component: InsightsComponent,
-    title: 'Insights',
+    data: { title: 'Insights' },
   },
   {
     path: 'contacts',
     component: ContactListComponent,
-    title: 'Contacts',
+    data: { title: 'Contacts' },
   },
   {
     path: 'contacts/:id',
     component: ContactDetailComponent,
-    title: 'Contact',
+    data: { title: 'Contact' },
     canDeactivate: [(c: ContactDetailComponent) => c.canLeave()],
   },
   {
     path: ':imgParam',
     component: TrackViewComponent,
+    data: { title: 'Tracking' },
   },
 ];
 

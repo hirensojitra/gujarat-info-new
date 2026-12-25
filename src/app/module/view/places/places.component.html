@@ -1,33 +1,33 @@
 <div class="al-page">
   <h2 class="pl-title">{{ many() }}</h2>
   @if (status() === 'loading') {
-    <p class="al-note" role="status">Loading {{ many() }}…</p>
+    <p class="al-note" role="status">{{ 'Loading {places}…' | t: { places: many() } }}</p>
   } @else if (status() === 'failed') {
     <div class="al-note" role="alert">
-      <p>The {{ many() }} did not load. Check the internet and try again.</p>
-      <button type="button" class="al-btn" (click)="load()">Try again</button>
+      <p>{{ 'The {places} did not load. Check the internet and try again.' | t: { places: many() } }}</p>
+      <button type="button" class="al-btn" (click)="load()">{{ 'Try again' | t }}</button>
     </div>
   } @else {
     <div class="al-bar pl-where">
       <div class="al-field">
-        <label for="plState">State</label>
+        <label for="plState">{{ 'State' | t }}</label>
         <select id="plState" [ngModel]="state()!.code" (ngModelChange)="chooseState($event)">
-          @for (s of states(); track s.id) { <option [value]="s.code">{{ s.name }}</option> }
+          @for (s of states(); track s.id) { <option [value]="s.code">{{ placeName(s, i18n.lang()) }}</option> }
         </select>
       </div>
       @if (kind() === 'taluka' || kind() === 'village') {
         <div class="al-field">
-          <label for="plDistrict">District</label>
+          <label for="plDistrict">{{ 'District' | t }}</label>
           <select id="plDistrict" [ngModel]="districtId()" (ngModelChange)="chooseDistrict($event)" [disabled]="!districts().length">
-            @for (d of districts(); track d.id) { <option [value]="d.id">{{ d.name }}</option> } @empty { <option value="">No districts yet</option> }
+            @for (d of districts(); track d.id) { <option [value]="d.id">{{ placeName(d, i18n.lang()) }}</option> } @empty { <option value="">{{ 'No districts yet' | t }}</option> }
           </select>
         </div>
       }
       @if (kind() === 'village') {
         <div class="al-field">
-          <label for="plTaluka">Taluka</label>
+          <label for="plTaluka">{{ 'Taluka' | t }}</label>
           <select id="plTaluka" [ngModel]="talukaId()" (ngModelChange)="chooseTaluka($event)" [disabled]="!talukas().length">
-            @for (t of talukas(); track t.id) { <option [value]="t.id">{{ t.name }}</option> } @empty { <option value="">No talukas yet</option> }
+            @for (t of talukas(); track t.id) { <option [value]="t.id">{{ placeName(t, i18n.lang()) }}</option> } @empty { <option value="">{{ 'No talukas yet' | t }}</option> }
           </select>
         </div>
       }
@@ -36,39 +36,39 @@
     @if (parentId()) {
       <div class="al-bar">
         <div class="al-field">
-          <label for="plSearch">Search {{ many() }}</label>
+          <label for="plSearch">{{ 'Search {places}' | t: { places: many() } }}</label>
           <input id="plSearch" type="search" [ngModel]="search()" (ngModelChange)="type($event)" autocomplete="off" />
         </div>
         <div class="pl-sort">
-          <label for="plSort">Order</label>
+          <label for="plSort">{{ 'Order' | t }}</label>
           <select id="plSort" [ngModel]="sort()" (ngModelChange)="go({ sort: $event === 'name' ? null : $event })">
-            <option value="name">A to Z</option>
-            <option value="-name">Z to A</option>
-            <option value="-id">Newest first</option>
+            <option value="name">{{ 'A to Z' | t }}</option>
+            <option value="-name">{{ 'Z to A' | t }}</option>
+            <option value="-id">{{ 'Newest first' | t }}</option>
           </select>
         </div>
         @if (!deleted()) {
-          <button type="button" class="al-btn al-main" (click)="open([])"><i class="fa fa-plus" aria-hidden="true"></i>Add {{ many() }}</button>
+          <button type="button" class="al-btn al-main" (click)="open([])"><i class="fa fa-plus" aria-hidden="true"></i>{{ 'Add {places}' | t: { places: many() } }}</button>
         }
       </div>
 
       <div class="pl-tabs">
-        <button type="button" [attr.aria-pressed]="!deleted()" (click)="go({ deleted: null })">In use <span>{{ list().active_count }}</span></button>
-        <button type="button" [attr.aria-pressed]="deleted()" (click)="go({ deleted: 1 })">Deleted <span>{{ list().deleted_count }}</span></button>
+        <button type="button" [attr.aria-pressed]="!deleted()" (click)="go({ deleted: null })">{{ 'In use' | t }} <span>{{ list().active_count }}</span></button>
+        <button type="button" [attr.aria-pressed]="deleted()" (click)="go({ deleted: 1 })">{{ 'Deleted items' | t }} <span>{{ list().deleted_count }}</span></button>
       </div>
 
       @if (list().items.length) {
         <div class="pl-chosen">
           <label class="al-check">
             <input type="checkbox" [checked]="allChosen()" (change)="chooseAll($any($event.target).checked)" />
-            <span>{{ chosen().size ? chosen().size + ' chosen' : 'Choose all on this page' }}</span>
+            <span>{{ chosen().size ? ('{n} chosen' | t: { n: chosen().size }) : ('Choose all on this page' | t) }}</span>
           </label>
           @if (chosen().size) {
             @if (deleted()) {
-              <button type="button" class="al-btn" (click)="setChosenDeleted(false)">Bring back</button>
+              <button type="button" class="al-btn" (click)="setChosenDeleted(false)">{{ 'Bring back' | t }}</button>
             } @else {
-              <button type="button" class="al-btn" (click)="openChosen()">Edit chosen</button>
-              <button type="button" class="al-btn al-danger" (click)="setChosenDeleted(true)">Delete chosen</button>
+              <button type="button" class="al-btn" (click)="openChosen()">{{ 'Edit chosen' | t }}</button>
+              <button type="button" class="al-btn al-danger" (click)="setChosenDeleted(true)">{{ 'Delete chosen' | t }}</button>
             }
           }
         </div>
@@ -79,24 +79,24 @@
               <label class="al-check">
                 <input type="checkbox" [checked]="chosen().has(place.id)" (change)="choose(place.id, $any($event.target).checked)" />
                 <span class="pl-name">{{ place.name }}
-                  @if (place.is_metro) { <span class="al-soft">Metro</span> }
+                  @if (place.is_metro) { <span class="al-soft">{{ 'Metro' | t }}</span> }
                 </span>
               </label>
               <div class="pl-names">
                 @for (lang of languages(); track lang.code) {
                   <span>
-                    <span class="al-soft">{{ lang.name }}</span>
+                    <span class="al-soft">{{ lang.name | t }}</span>
                     @if (place.names[lang.code]) { <span [lang]="lang.code">{{ place.names[lang.code] }}</span> }
-                    @else { <span class="pl-missing">Not added</span> }
+                    @else { <span class="pl-missing">{{ 'Not added' | t }}</span> }
                   </span>
                 }
               </div>
               <div class="pl-actions">
                 @if (deleted()) {
-                  <button type="button" class="al-btn" (click)="setDeleted([place], false)" [attr.aria-label]="'Bring back ' + place.name">Bring back</button>
+                  <button type="button" class="al-btn" (click)="setDeleted([place], false)" [attr.aria-label]="'Bring back {name}' | t: { name: place.name }">{{ 'Bring back' | t }}</button>
                 } @else {
-                  <button type="button" class="al-btn" (click)="open([place])" [attr.aria-label]="'Edit ' + place.name">Edit</button>
-                  <button type="button" class="al-btn al-danger" (click)="setDeleted([place], true)" [attr.aria-label]="'Delete ' + place.name">
+                  <button type="button" class="al-btn" (click)="open([place])" [attr.aria-label]="'Edit {name}' | t: { name: place.name }">{{ 'Edit' | t }}</button>
+                  <button type="button" class="al-btn al-danger" (click)="setDeleted([place], true)" [attr.aria-label]="'Delete {name}' | t: { name: place.name }">
                     <i class="fa fa-trash" aria-hidden="true"></i>
                   </button>
                 }
@@ -106,22 +106,20 @@
         </ul>
 
         @if (pages() > 1) {
-          <nav class="pl-pages" aria-label="Pages">
-            <button type="button" class="al-btn" [disabled]="page() === 1" (click)="go({ page: page() - 1 })">Previous</button>
-            <span>Page {{ page() }} of {{ pages() }}</span>
-            <button type="button" class="al-btn" [disabled]="page() >= pages()" (click)="go({ page: page() + 1 })">Next</button>
+          <nav class="pl-pages" [attr.aria-label]="'Pages' | t">
+            <button type="button" class="al-btn" [disabled]="page() === 1" (click)="go({ page: page() - 1 })">{{ 'Previous' | t }}</button>
+            <span>{{ 'Page {page} of {total}' | t: { page: page(), total: pages() } }}</span>
+            <button type="button" class="al-btn" [disabled]="page() >= pages()" (click)="go({ page: page() + 1 })">{{ 'Next' | t }}</button>
           </nav>
         }
       } @else {
         <p class="al-note">
-          @if (search()) { No {{ many() }} match “{{ search() }}”. }
-          @else if (deleted()) { No deleted {{ many() }}. }
-          @else { No {{ many() }} yet. Use “Add {{ many() }}” to add the first one. }
+          {{ (search() ? 'No {places} match “{search}”.' : deleted() ? 'No deleted {places}.' : 'No {places} yet. Use “Add {places}” to add the first one.') | t: { places: many(), search: search() } }}
         </p>
       }
     } @else {
       <p class="al-note">
-        {{ kind() === 'village' && districts().length ? 'This district has no talukas yet. Add its talukas first.' : 'This state has no districts yet. Add its districts first.' }}
+        {{ (kind() === 'village' && districts().length ? 'This district has no talukas yet. Add its talukas first.' : 'This state has no districts yet. Add its districts first.') | t }}
       </p>
     }
   }
@@ -129,46 +127,46 @@
 
 <dialog #dialog aria-labelledby="placeTitle">
   <form (ngSubmit)="save()" autocomplete="off">
-    <h3 id="placeTitle">{{ editing() ? 'Edit ' + (rows().length === 1 ? one() : many()) : 'Add ' + many() }}</h3>
+    <h3 id="placeTitle">{{ (editing() ? 'Edit {places}' : 'Add {places}') | t: { places: editing() && rows().length === 1 ? one() : many() } }}</h3>
     <div class="al-body">
       @for (row of rows(); track row; let i = $index) {
         <fieldset class="pl-row">
           <legend class="visually-hidden">{{ one() }} {{ i + 1 }}</legend>
           <div>
-            <label [for]="'plName' + i">English name</label>
+            <label [for]="'plName' + i">{{ 'English name' | t }}</label>
             <input [id]="'plName' + i" [name]="'name' + i" type="text" maxlength="255" [(ngModel)]="row.name" />
           </div>
           @for (lang of languages(); track lang.code) {
             <div>
-              <label [for]="'pl-' + lang.code + i">{{ lang.name }} name</label>
+              <label [for]="'pl-' + lang.code + i">{{ '{language} name' | t: { language: (lang.name | t) } }}</label>
               <input [id]="'pl-' + lang.code + i" [name]="lang.code + i" type="text" maxlength="255" [lang]="lang.code"
                 [(ngModel)]="row.names[lang.code]" />
             </div>
           }
           @if (kind() === 'city') {
-            <label class="al-check"><input type="checkbox" [name]="'metro' + i" [(ngModel)]="row.is_metro" /><span>Metro city</span></label>
+            <label class="al-check"><input type="checkbox" [name]="'metro' + i" [(ngModel)]="row.is_metro" /><span>{{ 'Metro city' | t }}</span></label>
           }
           @if (rows().length > 1) {
-            <button type="button" class="al-btn al-danger" (click)="removeRow(i)">{{ editing() ? 'Leave out' : 'Remove' }}</button>
+            <button type="button" class="al-btn al-danger" (click)="removeRow(i)">{{ (editing() ? 'Leave out' : 'Remove') | t }}</button>
           }
         </fieldset>
       }
       @if (editing() && (kind() === 'taluka' || kind() === 'village')) {
         <div>
-          <label for="plMove">{{ kind() === 'taluka' ? 'District' : 'Taluka' }}</label>
+          <label for="plMove">{{ (kind() === 'taluka' ? 'District' : 'Taluka') | t }}</label>
           <select id="plMove" name="move" [(ngModel)]="moveTo">
-            @for (p of kind() === 'taluka' ? districts() : talukas(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+            @for (p of kind() === 'taluka' ? districts() : talukas(); track p.id) { <option [value]="p.id">{{ placeName(p, i18n.lang()) }}</option> }
           </select>
         </div>
       }
       @if (!editing()) {
-        <button type="button" class="al-btn" (click)="addRow()"><i class="fa fa-plus" aria-hidden="true"></i>Add another {{ one() }}</button>
+        <button type="button" class="al-btn" (click)="addRow()"><i class="fa fa-plus" aria-hidden="true"></i>{{ 'Add another {place}' | t: { place: one() } }}</button>
       }
     </div>
     <div class="al-foot">
-      @if (problem()) { <p class="al-error" role="alert">{{ problem() }}</p> }
-      <button type="button" class="al-btn" (click)="dialog.close()">Cancel</button>
-      <button type="submit" class="al-btn al-main" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      @if (problem()) { <p class="al-error" role="alert">{{ problem() | t }}</p> }
+      <button type="button" class="al-btn" (click)="dialog.close()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="al-btn al-main" [disabled]="saving()">{{ (saving() ? 'Saving…' : 'Save') | t }}</button>
     </div>
   </form>
 </dialog>

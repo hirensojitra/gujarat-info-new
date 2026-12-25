@@ -35,7 +35,7 @@ export class PostCategoryComponent implements OnInit, AfterViewInit {
   postCategoryModal: any;
   postCategoryModalElement: any;
   postCategoryModalOptions: any;
-  postCategoryModalTitle = 'Add PostCategory';
+  postCategoryModalTitle = 'Add category';
 
   activePostCategoryPagination: PaginationInput = {
     page: 1,
@@ -201,7 +201,7 @@ export class PostCategoryComponent implements OnInit, AfterViewInit {
 
   openPostCategoryModal() {
     console.log('openPostCategoryModal', seq++);
-    this.postCategoryModalTitle = 'Add  PostCategories';
+    this.postCategoryModalTitle = 'Add category';
     this.needUpdate = false;
     const formArray = this.postCategoriesFormArray;
     formArray.clear();
@@ -211,7 +211,7 @@ export class PostCategoryComponent implements OnInit, AfterViewInit {
 
   openMultipleEditModal(postCategories: PostCategory[]) {
     console.log('openMultipleEditModal', seq++);
-    this.postCategoryModalTitle = 'Edit Multiple PostCategories';
+    this.postCategoryModalTitle = 'Edit categories';
     this.needUpdate = true;
     const formArray = this.postCategoriesFormArray;
     formArray.clear();
@@ -272,7 +272,7 @@ export class PostCategoryComponent implements OnInit, AfterViewInit {
 
   editPostCategory(d: PostCategory) {
     console.log('editPostCategory', seq++);
-    this.postCategoryModalTitle = 'Update PostCategory';
+    this.postCategoryModalTitle = 'Edit category';
     this.needUpdate = true;
     const formArray = this.postCategoriesFormArray;
     formArray.clear();

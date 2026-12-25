@@ -14,6 +14,7 @@ import {
   TwoStepStatus,
   describeSignIn,
 } from 'src/app/common/services/two-step.service';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 
 type Section = 'number' | 'username' | 'password' | null;
 
@@ -87,7 +88,8 @@ export class SecurityComponent implements OnInit, OnDestroy {
     private toast: ToastService,
     private fb: FormBuilder,
     private twoStep: TwoStepService,
-    private roles: RoleService
+    private roles: RoleService,
+    private i18n: I18n
   ) {}
 
   ngOnInit(): void {
@@ -203,7 +205,7 @@ export class SecurityComponent implements OnInit, OnDestroy {
   saveUsername(): void {
     if (!this.usernameReady || this.busy) return;
     const name = String(this.usernameForm.value.username).trim();
-    this.run(this.accounts.setUsername(name), `Your username is now @${name}.`);
+    this.run(this.accounts.setUsername(name), this.i18n.t('Your username is now @{name}.', { name }));
   }
 
   // ── Password ──────────────────────────────────────────────

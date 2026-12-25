@@ -2,34 +2,33 @@
     <div class="container py-3">
 
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <h1 class="h5 mb-0 me-auto"><i class="fa fa-trash-o me-2 text-muted"></i>Deleted posts</h1>
+            <h1 class="h5 mb-0 me-auto"><i class="fa fa-trash-o me-2 text-muted"></i>{{ 'Deleted posts' | t }}</h1>
             <a class="btn btn-outline-secondary btn-sm" routerLink="/images/list">
-                <i class="fa fa-arrow-left me-1"></i>Back to posts
+                <i class="fa fa-arrow-left me-1"></i>{{ 'Back to posts' | t }}
             </a>
         </div>
         <p class="text-muted small mb-3">
-            Deleted posts are hidden from the app. Restore puts a post back in the list as a draft;
-            Delete forever removes it for good.
+            {{ 'Deleted posts are hidden from the app. Restore puts a post back in the list as a draft; Delete forever removes it for good.' | t }}
         </p>
 
         <!-- Toolbar: search, sort -->
         <div class="list-toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
             <div class="search-box position-relative flex-grow-1">
                 <i class="fa fa-search search-icon" aria-hidden="true"></i>
-                <input type="search" class="form-control ps-5" placeholder="Search by title or code"
-                    aria-label="Search deleted posts" [ngModel]="search" (ngModelChange)="onSearchInput($event)" />
+                <input type="search" class="form-control ps-5" [placeholder]="'Search by title or code' | t"
+                    [attr.aria-label]="'Search deleted posts' | t" [ngModel]="search" (ngModelChange)="onSearchInput($event)" />
             </div>
 
-            <select class="form-select w-auto" aria-label="Sort by" [(ngModel)]="sortBy"
+            <select class="form-select w-auto" [attr.aria-label]="'Sort by' | t" [(ngModel)]="sortBy"
                 (ngModelChange)="applyFilters()">
-                <option value="deleted_at">Recently deleted</option>
-                <option value="title">Title</option>
-                <option value="download_counter">Downloads</option>
+                <option value="deleted_at">{{ 'Recently deleted' | t }}</option>
+                <option value="title">{{ 'Title' | t }}</option>
+                <option value="download_counter">{{ 'Downloads' | t }}</option>
             </select>
 
             <button class="btn btn-outline-secondary" type="button" (click)="order = order === 'asc' ? 'desc' : 'asc'; applyFilters()"
-                [title]="order === 'asc' ? 'Ascending: click for descending' : 'Descending: click for ascending'"
-                [attr.aria-label]="order === 'asc' ? 'Ascending order' : 'Descending order'">
+                [title]="(order === 'asc' ? 'Ascending: click for descending' : 'Descending: click for ascending') | t"
+                [attr.aria-label]="(order === 'asc' ? 'Ascending order' : 'Descending order') | t">
                 <i class="fa" [ngClass]="order === 'asc' ? 'fa-sort-amount-asc' : 'fa-sort-amount-desc'"></i>
             </button>
         </div>
@@ -37,8 +36,8 @@
         <!-- Error -->
         <div class="alert alert-danger d-flex align-items-center" *ngIf="failed$ | async">
             <i class="fa fa-exclamation-triangle me-2"></i>
-            The deleted posts could not be loaded. Check the connection and try again.
-            <button class="btn btn-sm btn-outline-danger ms-auto" type="button" (click)="retry()">Try again</button>
+            {{ 'The deleted posts could not be loaded. Check the connection and try again.' | t }}
+            <button class="btn btn-sm btn-outline-danger ms-auto" type="button" (click)="retry()">{{ 'Try again' | t }}</button>
         </div>
 
         <!-- Loading -->
@@ -61,36 +60,36 @@
                                 [alt]="post.title" loading="lazy" decoding="async"
                                 (load)="onThumbLoad(post.id)" (error)="onThumbError(post.id)" />
                             <ng-template #noThumb>
-                                <div class="no-thumb" [title]="'No preview for ' + post.title">
+                                <div class="no-thumb" [title]="'No preview for {title}' | t: { title: post.title }">
                                     <span class="no-thumb-letter">{{ initials(post.title) }}</span>
-                                    <small>No preview</small>
+                                    <small>{{ 'No preview' | t }}</small>
                                 </div>
                             </ng-template>
 
-                            <span class="badge downloads" title="Downloads">
+                            <span class="badge downloads" [title]="'Downloads' | t">
                                 <i class="fa fa-download me-1"></i>{{ post.download_counter || 0 }}
                             </span>
                         </div>
 
                         <div class="card-body-sm">
-                            <h3 class="post-title" [title]="post.title">{{ post.title || 'Untitled' }}</h3>
+                            <h3 class="post-title" [title]="post.title">{{ post.title || ('Untitled' | t) }}</h3>
                             <div class="post-meta">
                                 <span class="post-category" *ngIf="categoryLabel(post) as label; else noCat"
                                     [title]="label">{{ label }}</span>
-                                <ng-template #noCat><span class="post-category text-muted fst-italic">No category</span></ng-template>
-                                <span class="post-code" title="Post code">{{ post.id }}</span>
+                                <ng-template #noCat><span class="post-category text-muted fst-italic">{{ 'No category' | t }}</span></ng-template>
+                                <span class="post-code" [title]="'Post code' | t">{{ post.id }}</span>
                             </div>
-                            <div class="deleted-when" [title]="toDate(post.deleted_at) ? (toDate(post.deleted_at) | date: 'medium') : ''">
+                            <div class="deleted-when" [title]="toDate(post.deleted_at) | day: 'time'">
                                 <i class="fa fa-clock-o me-1"></i>{{ deletedLabel(post.deleted_at) }}
                             </div>
                             <div class="post-actions">
                                 <button type="button" class="btn btn-sm btn-success" (click)="ask(post, 'restore')"
-                                    title="Put this post back in the post list">
-                                    <i class="fa fa-undo me-1"></i>Restore
+                                    [title]="'Put this post back in the post list' | t">
+                                    <i class="fa fa-undo me-1"></i>{{ 'Restore' | t }}
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-danger" (click)="ask(post, 'delete')"
-                                    title="Remove this post for good">
-                                    <i class="fa fa-trash me-1"></i>Delete
+                                    [title]="'Remove this post for good' | t">
+                                    <i class="fa fa-trash me-1"></i>{{ 'Delete' | t }}
                                 </button>
                             </div>
                         </div>
@@ -101,12 +100,12 @@
                 <div class="empty-state text-center py-5" *ngIf="!posts.length && !(failed$ | async)">
                     <i class="fa fa-trash-o fa-3x text-muted mb-3"></i>
                     <ng-container *ngIf="search; else nothingDeleted">
-                        <p class="mb-2">No deleted posts match "{{ search }}".</p>
-                        <button class="btn btn-outline-secondary btn-sm" type="button" (click)="resetFilters()">Clear search</button>
+                        <p class="mb-2">{{ 'No deleted posts match "{search}".' | t: { search } }}</p>
+                        <button class="btn btn-outline-secondary btn-sm" type="button" (click)="resetFilters()">{{ 'Clear search' | t }}</button>
                     </ng-container>
                     <ng-template #nothingDeleted>
-                        <p class="mb-2">Nothing here. Deleted posts will show up on this page.</p>
-                        <a class="btn btn-outline-secondary btn-sm" routerLink="/images/list">Back to posts</a>
+                        <p class="mb-2">{{ 'Nothing here. Deleted posts will show up on this page.' | t }}</p>
+                        <a class="btn btn-outline-secondary btn-sm" routerLink="/images/list">{{ 'Back to posts' | t }}</a>
                     </ng-template>
                 </div>
             </ng-container>
@@ -129,9 +128,9 @@
         <div class="confirm-head" [ngClass]="p.action === 'restore' ? 'bg-success' : 'bg-danger'">
             <h2 id="confirmTitle" class="h6 mb-0">
                 <i class="fa me-2" [ngClass]="p.action === 'restore' ? 'fa-undo' : 'fa-exclamation-triangle'"></i>
-                {{ p.action === 'restore' ? 'Restore this post?' : 'Delete this post forever?' }}
+                {{ (p.action === 'restore' ? 'Restore this post?' : 'Delete this post forever?') | t }}
             </h2>
-            <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="cancel()" [disabled]="working"></button>
+            <button type="button" class="btn-close btn-close-white" [attr.aria-label]="'Close' | t" (click)="cancel()" [disabled]="working"></button>
         </div>
 
         <div class="confirm-body">
@@ -141,30 +140,30 @@
                     <ng-template #noThumbSmall><span class="no-thumb-letter">{{ initials(p.post.title) }}</span></ng-template>
                 </div>
                 <div class="min-w-0">
-                    <div class="fw-semibold confirm-title">{{ p.post.title || 'Untitled' }}</div>
+                    <div class="fw-semibold confirm-title">{{ p.post.title || ('Untitled' | t) }}</div>
                     <div class="small text-muted">
                         <span class="font-monospace">{{ p.post.id }}</span>
-                        · {{ p.post.download_counter || 0 }} downloads
+                        · {{ '{n} download|{n} downloads' | t: { n: p.post.download_counter || 0 } }}
                     </div>
                 </div>
             </div>
 
             <p class="mb-0 mt-3" *ngIf="p.action === 'restore'">
-                It goes back to the post list as a <b>draft</b>, so people won't see it until you publish it again.
+                {{ 'It goes back to the post list as a draft, so people will not see it until you publish it again.' | t }}
             </p>
             <p class="mb-0 mt-3" *ngIf="p.action === 'delete'">
-                The post, its design and its thumbnail are removed for good. Its tracking data is kept. <b>This can't be undone.</b>
+                {{ 'The post, its design and its thumbnail are removed for good. Its tracking data is kept.' | t }} <b>{{ 'This can\'t be undone.' | t }}</b>
             </p>
 
-            <div class="alert alert-danger py-2 small mt-3 mb-0" *ngIf="actionError">{{ actionError }}</div>
+            <div class="alert alert-danger py-2 small mt-3 mb-0" *ngIf="actionError">{{ actionError | t }}</div>
         </div>
 
         <div class="confirm-foot">
-            <button type="button" class="btn btn-outline-secondary" (click)="cancel()" [disabled]="working">Cancel</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="cancel()" [disabled]="working">{{ 'Cancel' | t }}</button>
             <button type="button" class="btn" [ngClass]="p.action === 'restore' ? 'btn-success' : 'btn-danger'"
                 (click)="confirm()" [disabled]="working">
                 <span class="spinner-border spinner-border-sm me-2" *ngIf="working" aria-hidden="true"></span>
-                {{ p.action === 'restore' ? 'Restore' : 'Delete forever' }}
+                {{ (p.action === 'restore' ? 'Restore' : 'Delete forever') | t }}
             </button>
         </div>
     </div>

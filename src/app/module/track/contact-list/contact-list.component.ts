@@ -16,7 +16,8 @@ import {
   TrackService,
 } from 'src/app/common/services/track.service';
 import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
-import { ExportRow, exportExcel, formatDateTime, formatDay, printTable } from '../track-export';
+import { ExportRow, exportExcel, printTable } from '../track-export';
+import { DayStyle, I18n } from 'src/app/common/i18n/i18n.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import {
   fillTemplate,
@@ -35,6 +36,14 @@ interface PosterOption {
 }
 
 const SORTABLE: TrackContactSort[] = ['last_seen', 'first_seen', 'name', 'village', 'status', 'submissions', 'follow_up_at'];
+
+/** The follow-up filter's choices, as its list shows them. */
+const FOLLOW_UP_NAMES: Record<TrackFollowUpFilter, string> = {
+  due: 'Due today or earlier',
+  upcoming: 'Coming up',
+  set: 'Has a follow-up',
+  none: 'No follow-up',
+};
 
 @Component({
   selector: 'app-contact-list',
@@ -105,7 +114,8 @@ export class ContactListComponent implements OnInit, OnDestroy {
     private toast: ToastService,
     private route: ActivatedRoute,
     private router: Router,
-    private confirmDialog: ConfirmDialogService
+    private confirmDialog: ConfirmDialogService,
+    private i18n: I18n
   ) {}
 
   ngOnInit(): void {
@@ -313,7 +323,7 @@ export class ContactListComponent implements OnInit, OnDestroy {
     this.trackService.bulkUpdate([...this.selected], input).subscribe({
       next: (count) => {
         this.applying = false;
-        this.toast.show(`${count} contact${count === 1 ? '' : 's'} updated`, { class: 'bg-success text-light', delay: 3000 });
+        this.toast.show(this.i18n.t('{n} contact updated|{n} contacts updated', { n: count }), { class: 'bg-success text-light', delay: 3000 });
         this.selected.clear();
         this.bulkStatus = '';
         this.bulkAddTag = '';
@@ -338,29 +348,36 @@ export class ContactListComponent implements OnInit, OnDestroy {
     this.trackService.exportContacts(this.filter(), this.sortBy, this.order).subscribe({
       next: (list) => {
         this.exporting = null;
-        const headers = ['Name', 'Mobile', 'Village', 'Status', 'Tags', 'Assigned to', 'Follow-up', 'Forms', 'Posters', 'First seen', 'Last seen', 'Consent'];
-        const rows: ExportRow[] = list.map((c) => ({
-          Name: c.name || '',
-          Mobile: c.mobile,
-          Village: c.village || '',
-          Status: statusLabel(c.status),
-          Tags: c.tags.join(', '),
-          'Assigned to': c.assigned_name || '',
-          'Follow-up': formatDay(c.follow_up_at),
-          Forms: c.submissions,
-          Posters: c.posters,
-          'First seen': formatDateTime(c.first_seen),
-          'Last seen': formatDateTime(c.last_seen),
-          Consent: c.opted_out ? 'Opted out' : c.consent_at ? formatDay(c.consent_at) : 'Not recorded',
-        }));
-        const title = 'Contacts ' + new Date().toISOString().slice(0, 10);
+        const t = (text: string) => this.i18n.t(text);
+        const day = (iso: string | null | undefined, style: DayStyle = 'day') => this.i18n.day(iso, style);
+        const columns: [string, (c: TrackContact) => string | number][] = [
+          [t('Name'), (c) => c.name || ''],
+          [t('Mobile'), (c) => c.mobile],
+          [t('Village'), (c) => c.village || ''],
+          [t('Status'), (c) => t(statusLabel(c.status))],
+          [t('Tags'), (c) => c.tags.join(', ')],
+          [t('Assigned to'), (c) => c.assigned_name || ''],
+          [t('Follow-up'), (c) => day(c.follow_up_at)],
+          [t('Forms'), (c) => c.submissions],
+          [t('Posters'), (c) => c.posters],
+          [t('First seen'), (c) => day(c.first_seen, 'time')],
+          [t('Last seen'), (c) => day(c.last_seen, 'time')],
+          [t('Consent'), (c) => (c.opted_out ? t('Opted out') : c.consent_at ? day(c.consent_at) : t('Not recorded'))],
+        ];
+        const headers = columns.map(([name]) => name);
+        const rows: ExportRow[] = list.map((c) => Object.fromEntries(columns.map(([name, value]) => [name, value(c)])));
         if (kind === 'excel') {
-          exportExcel(title, headers, rows);
+          exportExcel('Contacts ' + new Date().toISOString().slice(0, 10), headers, rows);
         } else {
-          printTable('Contacts', `${rows.length} ${rows.length === 1 ? 'person' : 'people'}${this.describeFilters()} · printed ${formatDateTime(new Date().toISOString())}`, headers, rows);
+          const about = [
+            this.i18n.t('{n} person|{n} people', { n: rows.length }),
+            ...this.describeFilters(),
+            this.i18n.t('printed {date}', { date: day(new Date().toISOString(), 'time') }),
+          ];
+          printTable(t('Contacts'), about.join(' · '), headers, rows);
         }
         if (list.length < this.total) {
-          this.toast.show(`Only the first ${list.length} of ${this.total} were exported. Narrow the filters to get the rest.`, { class: 'bg-warning text-dark', delay: 6000 });
+          this.toast.show(this.i18n.t('Only the first {n} of {total} were exported. Narrow the filters to get the rest.', { n: list.length, total: this.total }), { class: 'bg-warning text-dark', delay: 6000 });
         }
       },
       error: (err) => {
@@ -370,19 +387,20 @@ export class ContactListComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** " · Status: Supporter · Tag: Volunteer" for the printout's heading. */
-  private describeFilters(): string {
+  /** "Status: Supporter", "Tag: Volunteer"... for the printout's heading. */
+  private describeFilters(): string[] {
+    const t = (text: string) => this.i18n.t(text);
     const parts: string[] = [];
-    if (this.search) parts.push(`Search: ${this.search}`);
-    if (this.status) parts.push(`Status: ${statusLabel(this.status)}`);
-    if (this.tag) parts.push(`Tag: ${this.tag}`);
-    if (this.posterId) parts.push(`Poster: ${this.posters.find((p) => p.id === this.posterId)?.title || this.posterId}`);
-    if (this.village) parts.push(`Village: ${this.village}`);
-    if (this.from || this.to) parts.push(`Filled in: ${this.from || '…'} to ${this.to || '…'}`);
-    if (this.assignedTo) parts.push(`Assigned: ${this.assignedTo === 'none' ? 'nobody' : this.assignees.find((a) => a.id === this.assignedTo)?.name || ''}`);
-    if (this.followUp) parts.push(`Follow-up: ${this.followUp}`);
-    if (this.reach) parts.push(this.reach === 'out' ? 'Opted out' : 'Can be contacted');
-    return parts.length ? ' · ' + parts.join(' · ') : '';
+    if (this.search) parts.push(`${t('Search')}: ${this.search}`);
+    if (this.status) parts.push(`${t('Status')}: ${t(statusLabel(this.status))}`);
+    if (this.tag) parts.push(`${t('Tag')}: ${this.tag}`);
+    if (this.posterId) parts.push(`${t('Poster')}: ${this.posters.find((p) => p.id === this.posterId)?.title || this.posterId}`);
+    if (this.village) parts.push(`${t('Village')}: ${this.village}`);
+    if (this.from || this.to) parts.push(`${t('Filled in')}: ${this.i18n.day(this.from) || '…'} – ${this.i18n.day(this.to) || '…'}`);
+    if (this.assignedTo) parts.push(`${t('Assigned to')}: ${this.assignedTo === 'none' ? t('Nobody') : this.assignees.find((a) => a.id === this.assignedTo)?.name || ''}`);
+    if (this.followUp) parts.push(`${t('Follow-up')}: ${t(FOLLOW_UP_NAMES[this.followUp])}`);
+    if (this.reach) parts.push(t(this.reach === 'out' ? 'Opted out' : 'Can be contacted'));
+    return parts;
   }
 
   // ---- Saved views ----
@@ -434,7 +452,7 @@ export class ContactListComponent implements OnInit, OnDestroy {
         this.savingView = false;
         this.showSaveView = false;
         this.viewName = '';
-        this.toast.show(`Saved "${v.name}". Everyone with access to Contacts can use it.`, { class: 'bg-success text-light', delay: 3500 });
+        this.toast.show(this.i18n.t('Saved "{name}". Everyone with access to Contacts can use it.', { name: v.name }), { class: 'bg-success text-light', delay: 3500 });
         this.loadViews();
       },
       error: (err) => {

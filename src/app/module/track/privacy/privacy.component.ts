@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { DataDeletionRequest, TrackAuditEntry, TrackCleanupCount, TrackPrivacy, TrackService } from 'src/app/common/services/track.service';
 
@@ -62,7 +63,8 @@ export class PrivacyComponent implements OnInit {
   constructor(
     private trackService: TrackService,
     private confirmDialog: ConfirmDialogService,
-    private toast: ToastService
+    private toast: ToastService,
+    private i18n: I18n
   ) {}
 
   ngOnInit(): void {
@@ -81,8 +83,8 @@ export class PrivacyComponent implements OnInit {
 
   daysLabel(r: DataDeletionRequest): string {
     const n = Math.abs(r.days_left);
-    const days = `${n} day${n === 1 ? '' : 's'}`;
-    return r.days_left < 0 ? `${days} late` : r.days_left === 0 ? 'Due today' : `${days} left`;
+    if (!n) return this.i18n.t('Due today');
+    return this.i18n.t(r.days_left < 0 ? '{n} day late|{n} days late' : '{n} day left|{n} days left', { n });
   }
 
   /** Why Delete is off for this request, or null. */
@@ -94,14 +96,16 @@ export class PrivacyComponent implements OnInit {
   async approve(r: DataDeletionRequest): Promise<void> {
     if (this.busy) return;
     const found = !!(r.contact || r.account);
+    const forms = this.i18n.t('{n} form|{n} forms', { n: r.contact?.forms ?? 0 });
+    const pictures = this.i18n.t('{n} picture|{n} pictures', { n: r.account?.pictures ?? 0 });
     const goes = [
-      r.contact && `the contact, their notes and ${r.contact.forms} form(s)`,
-      r.account && `the account${r.account.pictures ? ` and its ${r.account.pictures} picture(s)` : ''}`,
-    ].filter(Boolean).join(', and ');
+      r.contact && this.i18n.t('the contact, their notes and {forms}', { forms }),
+      r.account && this.i18n.t('the account and {pictures}', { pictures }),
+    ].filter(Boolean).join('; ');
     const ok = await this.confirmDialog.ask({
       title: found ? 'Delete this person\'s data?' : 'Close this request?',
       message: found
-        ? `This removes ${goes}. It cannot be undone. Continue only if you have checked with the person that the number or email is theirs.`
+        ? this.i18n.t('This removes: {goes}. It cannot be undone. Continue only if you have checked with the person that the number or email is theirs.', { goes })
         : 'Nothing was found for this number or email. The request is closed, and the number and email in it are removed.',
       confirmText: found ? 'Delete for good' : 'Close request',
       danger: found,
@@ -165,7 +169,7 @@ export class PrivacyComponent implements OnInit {
   }
 
   monthsLabel(m: number): string {
-    return m % 12 === 0 ? `${m / 12} year${m === 12 ? '' : 's'}` : `${m} months`;
+    return m % 12 ? this.i18n.t('{n} month|{n} months', { n: m }) : this.i18n.t('{n} year|{n} years', { n: m / 12 });
   }
 
   /** Shows what the chosen period would remove, before it is saved. */
@@ -187,10 +191,11 @@ export class PrivacyComponent implements OnInit {
     const months = this.months ? +this.months : null;
     if (months && this.preview && (this.preview.forms || this.preview.people)) {
       const ok = await this.confirmDialog.ask({
-        title: `Keep forms for ${this.monthsLabel(months)}?`,
-        message:
-          `From now on, forms older than that are deleted every day, and people with nothing newer go with them. ` +
-          `The first clean-up runs within a day and removes ${this.preview.forms} form(s) and ${this.preview.people} person(s). This cannot be undone.`,
+        title: this.i18n.t('Keep forms for {time}?', { time: this.monthsLabel(months) }),
+        message: this.i18n.t(
+          'From now on, forms older than that are deleted every day, and people with nothing newer go with them. The first clean-up runs within a day and removes {count}. This cannot be undone.',
+          { count: this.count(this.preview) }
+        ),
         confirmText: 'Save',
         danger: true,
       });
@@ -200,7 +205,7 @@ export class PrivacyComponent implements OnInit {
     this.trackService.setRetention(months).subscribe({
       next: () => {
         this.busy = false;
-        this.toast.show(months ? `Forms are kept for ${this.monthsLabel(months)}` : 'Forms are kept until deleted by hand', {
+        this.toast.show(months ? this.i18n.t('Forms are kept for {time}', { time: this.monthsLabel(months) }) : 'Forms are kept until deleted by hand', {
           class: 'bg-success text-light',
           delay: 3000,
         });
@@ -216,7 +221,10 @@ export class PrivacyComponent implements OnInit {
     const p = this.info.retention;
     const ok = await this.confirmDialog.ask({
       title: 'Clean up old forms now?',
-      message: `Removes ${p?.forms ?? 0} form(s) older than ${this.monthsLabel(this.info.retention_months)} and ${p?.people ?? 0} person(s) with nothing newer. This cannot be undone.`,
+      message: this.i18n.t('Removes forms older than {time} and people with nothing newer: {count}. This cannot be undone.', {
+        time: this.monthsLabel(this.info.retention_months),
+        count: this.count(p),
+      }),
       confirmText: 'Clean up now',
       danger: true,
     });
@@ -231,13 +239,14 @@ export class PrivacyComponent implements OnInit {
   async purge(includeDeleted: boolean): Promise<void> {
     if (!this.info?.can_manage || this.busy) return;
     const l = this.info.leftovers;
-    const forms = l.tracking_off + (includeDeleted ? l.poster_gone : 0);
+    const count = this.i18n.t('{n} form|{n} forms', { n: l.tracking_off + (includeDeleted ? l.poster_gone : 0) });
     const ok = await this.confirmDialog.ask({
       title: includeDeleted ? 'Remove forms of deleted posters too?' : 'Remove forms of posters with tracking off?',
-      message:
-        `${forms} form(s) are removed for good, and people who filled in nothing else go with them. ` +
-        `People you have worked on (a status, tags, notes or an assignee) are kept.`,
-      confirmText: `Remove ${forms} form(s)`,
+      message: this.i18n.t(
+        '{count} will be removed for good, and people who filled in nothing else go with them. People you have worked on (a status, tags, notes or an assignee) are kept.',
+        { count }
+      ),
+      confirmText: this.i18n.t('Remove {count}', { count }),
       danger: true,
     });
     if (!ok) return;
@@ -248,9 +257,14 @@ export class PrivacyComponent implements OnInit {
     });
   }
 
+  /** "3 forms, 1 person" */
+  private count(c: { forms: number; people: number } | null | undefined): string {
+    return `${this.i18n.t('{n} form|{n} forms', { n: c?.forms ?? 0 })}, ${this.i18n.t('{n} person|{n} people', { n: c?.people ?? 0 })}`;
+  }
+
   private cleaned(r: TrackCleanupCount): void {
     this.busy = false;
-    this.toast.show(`Removed ${r.forms} form(s) and ${r.people} person(s)`, { class: 'bg-success text-light', delay: 4000 });
+    this.toast.show(this.i18n.t('Removed: {count}', { count: this.count(r) }), { class: 'bg-success text-light', delay: 4000 });
     this.load();
     this.loadLog();
   }

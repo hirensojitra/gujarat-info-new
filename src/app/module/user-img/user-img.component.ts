@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { ToastService } from '../../common/services/toast.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserService } from '../../common/services/user.service';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 declare const bootstrap: any;
 
 @Component({
@@ -78,7 +79,8 @@ export class UserImgComponent implements OnInit, AfterViewInit {
     private renderer: Renderer2,
     private router: Router,
     private route: ActivatedRoute,
-    private userService: UserService
+    private userService: UserService,
+    private i18n: I18n
   ) {
     this.initializeForms();
   }
@@ -128,7 +130,7 @@ export class UserImgComponent implements OnInit, AfterViewInit {
         this.folders = data.folders;
       },
       error: () => {
-        this.toast.show('Error fetching folders!', { class: 'bg-danger' });
+        this.toast.show('Could not load folders.', { class: 'bg-danger' });
       }
     });
   }
@@ -146,7 +148,7 @@ export class UserImgComponent implements OnInit, AfterViewInit {
       const metadata = { description: 'Sample Image' };
       this.userImageService.uploadImage(this.userId, folderId, this.selectedFile, metadata).subscribe({
         next: () => { this.fetchImages(); this.loadFolderCount(); this.loadImageCount(folderId) },
-        error: () => this.toast.show('Error uploading image!', { class: 'bg-danger' })
+        error: () => this.toast.show('Upload failed', { class: 'bg-danger' })
       });
     }
   }
@@ -172,7 +174,7 @@ export class UserImgComponent implements OnInit, AfterViewInit {
         });
       },
       error: () => {
-        this.toast.show('Error fetching images!', { class: 'bg-danger' });
+        this.toast.show('Could not load images.', { class: 'bg-danger' });
       }
     });
   }
@@ -184,7 +186,7 @@ export class UserImgComponent implements OnInit, AfterViewInit {
   deleteImage(folderId: string, imageId: number): void {
     this.userImageService.deleteImage(this.userId, folderId, imageId).subscribe({
       next: () => { this.fetchImages(); },
-      error: () => this.toast.show('Error deleting image!', { class: 'bg-danger' })
+      error: () => this.toast.show('Could not delete.', { class: 'bg-danger' })
     });
   }
 
@@ -212,11 +214,11 @@ export class UserImgComponent implements OnInit, AfterViewInit {
           this.fetchFolders();
           this.addFolderForm.reset();
           bootstrap.Modal.getInstance(document.getElementById('addFolderModal')).hide();
-          this.toast.show('Folder created successfully!', { class: 'bg-success' });
+          this.toast.show('Folder created', { class: 'bg-success' });
           this.loadFolderCount();
         },
         error: () => {
-          this.toast.show('Error creating folder!', { class: 'bg-danger' });
+          this.toast.show('Could not create the folder.', { class: 'bg-danger' });
         }
       });
     }
@@ -229,11 +231,11 @@ export class UserImgComponent implements OnInit, AfterViewInit {
       this.userImageService.renameFolder(folderId, folderName).subscribe({
         next: () => {
           this.fetchFolders();
-          this.toast.show('Folder renamed successfully!', { class: 'bg-success' });
+          this.toast.show('Folder renamed', { class: 'bg-success' });
           bootstrap.Modal.getInstance(document.getElementById('renameFolderModal')).hide();
         },
         error: () => {
-          this.toast.show('Error renaming folder!', { class: 'bg-danger' });
+          this.toast.show('Could not rename the folder.', { class: 'bg-danger' });
         }
       });
     }
@@ -243,12 +245,12 @@ export class UserImgComponent implements OnInit, AfterViewInit {
     if (this.selectedFolderId !== null) {
       this.userImageService.deleteFolder(this.selectedFolderId).subscribe({
         next: () => {
-          this.toast.show('Folder deleted successfully!', { class: 'bg-success' });
+          this.toast.show('Folder deleted', { class: 'bg-success' });
           this.selectedFolderId = null;
           this.fetchFolders();
         },
         error: () => {
-          this.toast.show('Error deleting folder!', { class: 'bg-danger' });
+          this.toast.show('Could not delete the folder.', { class: 'bg-danger' });
           this.selectedFolderId = null;
         }
       });
@@ -263,7 +265,7 @@ export class UserImgComponent implements OnInit, AfterViewInit {
     el.select();
     document.execCommand('copy');
     this.renderer.removeChild(this.elementRef.nativeElement, el);
-    this.toast.show("Image File path copied to clipboard", { title: 'Copy Success', class: 'bg-success' });
+    this.toast.show('Image link copied', { class: 'bg-success' });
   }
 
   refreshImage(imageId: number, folderId: string): void {
@@ -280,10 +282,10 @@ export class UserImgComponent implements OnInit, AfterViewInit {
         this.userImageService.refreshImage(this.userId, folderId, imageId, formData).subscribe({
           next: () => {
             this.fetchImages();
-            this.toast.show('Image replaced successfully!', { class: 'bg-success' });
+            this.toast.show('Image replaced', { class: 'bg-success' });
           },
           error: () => {
-            this.toast.show('Error replacing image!', { class: 'bg-danger' });
+            this.toast.show('Could not replace the image.', { class: 'bg-danger' });
           }
         });
       }
@@ -295,8 +297,8 @@ export class UserImgComponent implements OnInit, AfterViewInit {
   openFolderDeleteModal(folderId: string, folderName: string): void {
     this.selectedFolderId = folderId;
     this.selectedFolderName = folderName;
-    this.confirmationTitle = 'Confirm Folder Deletion';
-    this.confirmationMessage = `Are you sure you want to delete the folder "${folderName}"? This action cannot be undone.`;
+    this.confirmationTitle = 'Delete this folder?';
+    this.confirmationMessage = this.i18n.t('The folder "{name}" will be deleted. This cannot be undone.', { name: folderName });
     const modal = new bootstrap.Modal(document.getElementById('confirmationModal'));
     modal.show();
   }

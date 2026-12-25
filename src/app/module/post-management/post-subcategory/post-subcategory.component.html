@@ -2,7 +2,7 @@
   <ul class="nav nav-pills p-3 pb-0" role="tablist">
     <li class="nav-item me-2" role="presentation">
       <select class="form-select" [(ngModel)]="selectedPostCategoryId" (change)="onCategoryChange()">
-        <option [ngValue]="null" disabled>Select Post Category</option>
+        <option [ngValue]="null" disabled>{{ 'Choose a category' | t }}</option>
         <option *ngFor="let postCategory of postCategories" [ngValue]="postCategory.id">
           {{ postCategory.name }}
         </option>
@@ -11,14 +11,14 @@
     <li class="nav-item" role="presentation">
       <button class="nav-link active" id="tab-postSubcategory-active" data-bs-toggle="pill"
         data-bs-target="#postSubcategory-active" type="button" role="tab">
-        Active PostSubcategories
+        {{ 'In use' | t }}
         <span class="badge bg-success ms-1">{{ totalActive }}</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
       <button class="nav-link" id="tab-postSubcategory-deleted" data-bs-toggle="pill"
         data-bs-target="#postSubcategory-deleted" type="button" role="tab">
-        Deleted PostSubcategories
+        {{ 'Deleted items' | t }}
         <span class="badge bg-danger ms-1">{{ totalDeleted }}</span>
       </button>
     </li>
@@ -32,14 +32,14 @@
           <div class="col-12 ms-auto d-flex">
             <button class="btn btn-danger me-2 flex-grow-1" *ngIf="selectedActivePostSubcategories.length > 0"
               (click)="deactivateMany()">
-              <i class="fa fa-trash me-2"></i> Delete Selected
+              <i class="fa fa-trash me-2"></i> {{ 'Delete selected' | t }}
             </button>
             <button class="btn btn-secondary me-2 flex-grow-1" *ngIf="selectedActivePostSubcategories.length > 0"
               (click)="openBulkEdit()">
-              <i class="fa fa-edit me-2"></i> Edit Selected
+              <i class="fa fa-edit me-2"></i> {{ 'Edit selected' | t }}
             </button>
             <button class="btn btn-success text-white flex-grow-1" (click)="openAdd()">
-              <i class="fa fa-plus me-2"></i> Add PostSubcategory
+              <i class="fa fa-plus me-2"></i> {{ 'Add subcategory' | t }}
             </button>
           </div>
         </div>
@@ -49,12 +49,12 @@
             <table class="table">
               <thead>
                 <tr>
-                  <th>Select</th>
+                  <th>{{ 'Select' | t }}</th>
                   <th>#</th>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Description</th>
-                  <th>Actions</th>
+                  <th>{{ 'Code' | t }}</th>
+                  <th>{{ 'Name' | t }}</th>
+                  <th>{{ 'Description' | t }}</th>
+                  <th>{{ 'Actions' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,11 +103,11 @@
           <div class="col-12 ms-auto d-flex">
             <button class="btn btn-secondary flex-grow-1" *ngIf="selectedDeletedPostSubcategories.length > 0"
               (click)="activateMany()">
-              <i class="fa fa-refresh me-2"></i> Restore Selected
+              <i class="fa fa-refresh me-2"></i> {{ 'Restore selected' | t }}
             </button>
             <button class="btn btn-danger flex-grow-1 me-2" *ngIf="selectedDeletedPostSubcategories.length > 0"
               (click)="deleteMany()">
-              <i class="fa fa-refresh me-2"></i> Delete Selected
+              <i class="fa fa-refresh me-2"></i> {{ 'Delete selected' | t }}
             </button>
           </div>
         </div>
@@ -117,12 +117,12 @@
             <table class="table">
               <thead>
                 <tr>
-                  <th>Select</th>
+                  <th>{{ 'Select' | t }}</th>
                   <th>#</th>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Description</th>
-                  <th>Actions</th>
+                  <th>{{ 'Code' | t }}</th>
+                  <th>{{ 'Name' | t }}</th>
+                  <th>{{ 'Description' | t }}</th>
+                  <th>{{ 'Actions' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -167,7 +167,7 @@
 
   <div *ngIf="loading" class="text-center py-3 position-absolute h-100 w-100 start-0 top-0 bg-dark bg-opacity-25">
     <div class="spinner-border text-success" role="status">
-      <span class="visually-hidden">Loading...</span>
+      <span class="visually-hidden">{{ 'Loading...' | t }}</span>
     </div>
   </div>
 </div>
@@ -177,20 +177,19 @@
     <div class="modal-content">
       <div class="modal-header bg-danger">
         <h5 class="modal-title text-white" id="confirmDeleteModalLabel">
-          Confirm Permanent Delete
+          {{ 'Delete forever?' | t }}
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" [attr.aria-label]="'Close' | t"></button>
       </div>
       <div class="modal-body">
-        Are you sure you want to permanently delete
-        <strong>{{ deleteManyMode ? selectedDeletedPostSubcategories.length + ' items' : 'this item' }}</strong>?
+        {{ '{n} subcategory will be deleted for good. This cannot be undone.|{n} subcategories will be deleted for good. This cannot be undone.' | t: { n: deleteManyMode ? selectedDeletedPostSubcategories.length : 1 } }}
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="confirmDeleteModal.hide()">
-          Cancel
+          {{ 'Cancel' | t }}
         </button>
         <button type="button" class="btn btn-danger" (click)="onConfirmHardDelete()">
-          Delete
+          {{ 'Delete' | t }}
         </button>
       </div>
     </div>
@@ -201,9 +200,9 @@
     <div class="modal-content">
       <div class="modal-header bg-success py-2">
         <h5 class="modal-title text-white" id="postSubcategoryModalLabel">
-          {{ modalTitle }}
+          {{ modalTitle | t }}
         </h5>
-        <button type="button" class="btn ms-auto" data-bs-dismiss="modal" aria-label="Close" (click)="modal.hide()">
+        <button type="button" class="btn ms-auto" data-bs-dismiss="modal" [attr.aria-label]="'Close' | t" (click)="modal.hide()">
           <i class="fa fa-close btn-flat text-white"></i>
         </button>
       </div>
@@ -219,18 +218,18 @@
               [ngClass]="{ 'mb-3': i < postFormArray.controls.length - 1 }">
               <div class="py-3 flex-grow-1">
                 <div class="form-group p-2">
-                  <label for="postSubcategory-name" class="form-label mb-2">Name</label>
+                  <label for="postSubcategory-name" class="form-label mb-2">{{ 'Name' | t }}</label>
                   <input class="form-control" type="text" formControlName="name" id="postSubcategory-name" />
                 </div>
 
                 <div class="form-group p-2">
-                  <label for="postSubcategory-description" class="form-label mb-2">Description</label>
+                  <label for="postSubcategory-description" class="form-label mb-2">{{ 'Description' | t }}</label>
                   <input class="form-control" type="text" formControlName="description"
                     id="postSubcategory-description" />
                 </div>
 
                 <div class="form-group p-2">
-                  <label for="postSubcategory-category" class="form-label mb-2">Post Category</label>
+                  <label for="postSubcategory-category" class="form-label mb-2">{{ 'Category' | t }}</label>
                   <select class="form-select" formControlName="category_id" id="postSubcategory-category">
                     <option *ngFor="let postCategory of postCategories" [value]="postCategory.id">
                       {{ postCategory.name }}
@@ -242,7 +241,7 @@
               <ng-container *ngIf="postFormArray.length > 1">
                 <button type="button" class="btn btn-outline-danger btn-sm my-3 position-absolute top-0 end-0 me-3"
                   (click)="removeFormRow(i)">
-                  <i class="fa fa-trash me-2"></i>Remove
+                  <i class="fa fa-trash me-2"></i>{{ 'Remove' | t }}
                 </button>
               </ng-container>
             </div>
@@ -252,13 +251,13 @@
 
       <div class="modal-footer">
         <button *ngIf="!needUpdate" type="button" class="btn btn-primary text-white" (click)="addFormRow()">
-          <i class="fa fa-plus me-2"></i>Add More
+          <i class="fa fa-plus me-2"></i>{{ 'Add another' | t }}
         </button>
         <button class="btn btn-md btn-success ms-2" (click)="save()">
-          <i class="fa fa-save me-2"></i>Save
+          <i class="fa fa-save me-2"></i>{{ 'Save' | t }}
         </button>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" (click)="modal.hide(false)">
-          Close
+          {{ 'Close' | t }}
         </button>
       </div>
     </div>

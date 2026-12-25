@@ -1,11 +1,12 @@
 import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthenticationService } from 'src/app/common/services/authentication.service';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { TrackService } from 'src/app/common/services/track.service';
 import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 import { RoleService } from 'src/app/common/services/role.service';
 import { Role } from 'src/app/graphql/types/role.types';
-import { exportExcel, formatDateTime, printTable } from '../track-export';
+import { exportExcel, printTable } from '../track-export';
 import { environment } from 'src/environments/environment';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -44,7 +45,8 @@ export class TrackViewComponent implements OnInit, AfterViewInit {
     private route: ActivatedRoute,
     private trackService: TrackService,
     private authService: AuthenticationService,
-    private roleService: RoleService
+    private roleService: RoleService,
+    private i18n: I18n
   ) { }
 
   ngOnInit(): void {
@@ -136,7 +138,7 @@ export class TrackViewComponent implements OnInit, AfterViewInit {
   }
 
   private label(header: string): string {
-    return header === 'timestamp' ? 'Submitted' : header;
+    return header === 'timestamp' ? this.i18n.t('Submitted') : header;
   }
 
   ngAfterViewInit(): void {
@@ -166,11 +168,11 @@ export class TrackViewComponent implements OnInit, AfterViewInit {
     if (!this.imgParam || this.dataSource.filteredData.length === 0) return;
     const labels = this.tableHeaders.map((h) => this.label(h));
     const rows = this.exportRows();
-    const filters = [this.search && `Search: ${this.search}`, (this.from || this.to) && `Filled in: ${this.from || '…'} to ${this.to || '…'}`].filter(Boolean);
+    const filters = [this.search && `${this.i18n.t('Search')}: ${this.search}`, (this.from || this.to) && `${this.i18n.t('Filled in')}: ${this.i18n.day(this.from) || '…'} – ${this.i18n.day(this.to) || '…'}`].filter(Boolean);
     this.logExport('print', rows.length);
     printTable(
       this.posterTitle || this.imgParam,
-      `${rows.length} form${rows.length === 1 ? '' : 's'}${filters.length ? ' · ' + filters.join(' · ') : ''} · printed ${formatDateTime(new Date().toISOString())}`,
+      [this.i18n.t('{n} form|{n} forms', { n: rows.length }), ...filters, this.i18n.t('printed {date}', { date: this.i18n.day(new Date(), 'time') })].join(' · '),
       labels,
       rows
     );

@@ -28,6 +28,7 @@ import {
   Pagination,
 } from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 
 type SortBy = 'deleted_at' | 'title' | 'download_counter';
 type Action = 'restore' | 'delete';
@@ -84,7 +85,8 @@ export class ImageDeletedComponent implements OnInit, OnDestroy {
     private router: Router,
     private postSvc: NewPostDetailService,
     private toast: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private i18n: I18n
   ) {}
 
   ngOnInit(): void {
@@ -245,9 +247,12 @@ export class ImageDeletedComponent implements OnInit, OnDestroy {
         next: () => {
           this.pending = null;
           this.toast.show(
-            action === 'restore'
-              ? `"${title}" is back in the post list as a draft. Publish it in the editor when it is ready.`
-              : `"${title}" was deleted forever.`,
+            this.i18n.t(
+              action === 'restore'
+                ? '"{title}" is back in the post list as a draft. Publish it in the editor when it is ready.'
+                : '"{title}" was deleted forever.',
+              { title }
+            ),
             { class: action === 'restore' ? 'bg-success' : 'bg-secondary' }
           );
           this.reload$.next();
@@ -297,16 +302,17 @@ export class ImageDeletedComponent implements OnInit, OnDestroy {
 
   deletedLabel(v: string | null | undefined): string {
     const d = this.toDate(v);
-    if (!d) return 'Deleted';
+    const t = (text: string, n: number) => this.i18n.t(text, { n });
+    if (!d) return this.i18n.t('Deleted');
     const then = d.getTime();
     const mins = Math.round((Date.now() - then) / 60000);
-    if (mins < 1) return 'Deleted just now';
-    if (mins < 60) return `Deleted ${mins} min ago`;
+    if (mins < 1) return this.i18n.t('Deleted just now');
+    if (mins < 60) return t('Deleted {n} min ago', mins);
     const hrs = Math.round(mins / 60);
-    if (hrs < 24) return `Deleted ${hrs} h ago`;
+    if (hrs < 24) return t('Deleted {n} h ago', hrs);
     const days = Math.round(hrs / 24);
-    if (days < 31) return `Deleted ${days} day${days === 1 ? '' : 's'} ago`;
-    return 'Deleted ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    if (days < 31) return t('Deleted {n} day ago|Deleted {n} days ago', days);
+    return this.i18n.t('Deleted {date}', { date: this.i18n.day(d) });
   }
 
   trackById(_: number, post: MinimalPost): string {

@@ -13,17 +13,17 @@
       [@toastAnimation]
     >
       <div class="toast-header">
-        <strong class="me-auto">{{ toast.title || ('Notification' | t) }}</strong>
+        <strong class="me-auto">{{ toast.title || 'Notification' | t }}</strong>
         <small>{{ toast.time || ('Now' | t) }}</small>
         <button
           type="button"
           class="btn-close"
           data-bs-dismiss="toast"
-          aria-label="Close"
+          [attr.aria-label]="'Close' | t"
           (click)="removeToast(i)"
         ></button>
       </div>
-      <div class="toast-body">{{ toast.message }}</div>
+      <div class="toast-body">{{ toast.message | t }}</div>
     </div>
   </div>
 </div>

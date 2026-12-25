@@ -12,7 +12,7 @@ const routes: Routes = [
   {
     path: '',
     component: SettingsComponent,
-    data: { title: 'My Account | PostNew', robots: 'noindex, nofollow' },
+    data: { title: 'My Account', robots: 'noindex, nofollow' },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'profile' },
       {

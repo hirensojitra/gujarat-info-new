@@ -39,7 +39,7 @@ export class AllUsersComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.toast.show(err.message || 'Failed to load users', { class: 'bg-danger' });
+        this.toast.show(err.message || 'Could not load the users.', { class: 'bg-danger' });
         this.loading = false;
       }
     });

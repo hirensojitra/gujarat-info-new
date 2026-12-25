@@ -1,25 +1,25 @@
 <div *ngIf="loading" class="acct-card acct-empty" role="status">
-  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading…
+  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'Loading…' | t }}
 </div>
 
 <div *ngIf="loadError" class="acct-card acct-empty" role="alert">
-  <p class="mb-2">{{ loadError }}</p>
-  <button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">Try again</button>
+  <p class="mb-2">{{ loadError | t }}</p>
+  <button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">{{ 'Try again' | t }}</button>
 </div>
 
 <ng-container *ngIf="account && user">
   <section class="acct-card acct-rows">
-    <h3 class="acct-h">How you sign in</h3>
+    <h3 class="acct-h">{{ 'How you sign in' | t }}</h3>
 
     <!-- Email -->
     <div class="acct-item">
       <i class="fa fa-envelope-o acct-item__icon" aria-hidden="true"></i>
       <div class="acct-item__body">
-        <div class="acct-item__label">Email</div>
+        <div class="acct-item__label">{{ 'Email' | t }}</div>
         <div>{{ user.email }}
-          <span class="acct-badge" [class.acct-badge--ok]="user.email_verified">{{ user.email_verified ? 'Verified' : 'Not verified' }}</span>
+          <span class="acct-badge" [class.acct-badge--ok]="user.email_verified">{{ (user.email_verified ? 'Verified' : 'Not verified') | t }}</span>
         </div>
-        <div class="acct-muted">Used to sign in and to reset your password. It can't be changed here.</div>
+        <div class="acct-muted">{{ 'Used to sign in and to reset your password. It can\'t be changed here.' | t }}</div>
       </div>
     </div>
 
@@ -27,26 +27,26 @@
     <div class="acct-item">
       <i class="fa fa-mobile acct-item__icon" aria-hidden="true"></i>
       <div class="acct-item__body">
-        <div class="acct-item__label">Mobile number</div>
+        <div class="acct-item__label">{{ 'Mobile number' | t }}</div>
         <div *ngIf="user.number; else noNumber">{{ user.number }}
-          <span class="acct-badge" [class.acct-badge--ok]="user.number_verified">{{ user.number_verified ? 'Verified' : 'Not verified' }}</span>
+          <span class="acct-badge" [class.acct-badge--ok]="user.number_verified">{{ (user.number_verified ? 'Verified' : 'Not verified') | t }}</span>
         </div>
-        <ng-template #noNumber><div class="acct-muted">Not added</div></ng-template>
+        <ng-template #noNumber><div class="acct-muted">{{ 'Not added' | t }}</div></ng-template>
 
         <form *ngIf="open === 'number'" class="acct-inline-form" [formGroup]="numberForm" (ngSubmit)="saveNumber()" novalidate>
-          <label class="form-label" for="sec-number">Mobile number</label>
+          <label class="form-label" for="sec-number">{{ 'Mobile number' | t }}</label>
           <input id="sec-number" class="form-control" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national"
-                 formControlName="number" placeholder="10-digit number" [class.is-invalid]="invalid(numberForm, 'number')" />
-          <div class="invalid-feedback">Enter a 10-digit mobile number starting with 6, 7, 8 or 9.</div>
-          <div class="form-text">A new number shows as "Not verified".</div>
+                 formControlName="number" [placeholder]="'10-digit number' | t" [class.is-invalid]="invalid(numberForm, 'number')" />
+          <div class="invalid-feedback">{{ 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.' | t }}</div>
+          <div class="form-text">{{ 'A new number shows as "Not verified".' | t }}</div>
           <div class="acct-form-actions">
-            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">Cancel</button>
-            <button type="submit" class="btn btn-primary" [disabled]="busy">Save</button>
+            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">{{ 'Cancel' | t }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy">{{ 'Save' | t }}</button>
           </div>
         </form>
       </div>
       <button *ngIf="open !== 'number'" type="button" class="btn btn-outline-secondary btn-sm" (click)="toggle('number')">
-        {{ user.number ? 'Change' : 'Add' }}
+        {{ (user.number ? 'Change' : 'Add') | t }}
       </button>
     </div>
 
@@ -54,12 +54,12 @@
     <div class="acct-item">
       <i class="fa fa-at acct-item__icon" aria-hidden="true"></i>
       <div class="acct-item__body">
-        <div class="acct-item__label">Username</div>
+        <div class="acct-item__label">{{ 'Username' | t }}</div>
         <div *ngIf="user.username; else noUsername">&#64;{{ user.username }}</div>
-        <ng-template #noUsername><div class="acct-muted">Not set</div></ng-template>
+        <ng-template #noUsername><div class="acct-muted">{{ 'Not set' | t }}</div></ng-template>
 
         <form *ngIf="open === 'username'" class="acct-inline-form" [formGroup]="usernameForm" (ngSubmit)="saveUsername()" novalidate>
-          <label class="form-label" for="sec-username">Username</label>
+          <label class="form-label" for="sec-username">{{ 'Username' | t }}</label>
           <div class="input-group">
             <span class="input-group-text">&#64;</span>
             <input id="sec-username" class="form-control" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"
@@ -67,19 +67,19 @@
                    [class.is-invalid]="invalid(usernameForm, 'username') || usernameCheck?.available === false" />
           </div>
           <div class="acct-check" aria-live="polite">
-            <span *ngIf="invalid(usernameForm, 'username')" class="text-danger">Use 3 to 30 letters, numbers or _, starting with a letter.</span>
-            <span *ngIf="!invalid(usernameForm, 'username') && checkingUsername" class="acct-muted">Checking…</span>
-            <span *ngIf="usernameCheck?.available" class="text-success"><i class="fa fa-check" aria-hidden="true"></i> Available</span>
-            <span *ngIf="usernameCheck?.available === false" class="text-danger">{{ usernameCheck?.reason }}</span>
+            <span *ngIf="invalid(usernameForm, 'username')" class="text-danger">{{ 'Use 3 to 30 letters, numbers or _, starting with a letter.' | t }}</span>
+            <span *ngIf="!invalid(usernameForm, 'username') && checkingUsername" class="acct-muted">{{ 'Checking…' | t }}</span>
+            <span *ngIf="usernameCheck?.available" class="text-success"><i class="fa fa-check" aria-hidden="true"></i> {{ 'Available' | t }}</span>
+            <span *ngIf="usernameCheck?.available === false" class="text-danger">{{ usernameCheck?.reason | t }}</span>
           </div>
           <div class="acct-form-actions">
-            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">Cancel</button>
-            <button type="submit" class="btn btn-primary" [disabled]="busy || !usernameReady">Save</button>
+            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">{{ 'Cancel' | t }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy || !usernameReady">{{ 'Save' | t }}</button>
           </div>
         </form>
       </div>
       <button *ngIf="open !== 'username'" type="button" class="btn btn-outline-secondary btn-sm" (click)="toggle('username')">
-        {{ user.username ? 'Change' : 'Choose' }}
+        {{ (user.username ? 'Change' : 'Choose') | t }}
       </button>
     </div>
 
@@ -87,81 +87,80 @@
     <div class="acct-item">
       <i class="fa fa-key acct-item__icon" aria-hidden="true"></i>
       <div class="acct-item__body">
-        <div class="acct-item__label">Password</div>
+        <div class="acct-item__label">{{ 'Password' | t }}</div>
         <div *ngIf="account.has_password; else noPassword">••••••••</div>
-        <ng-template #noPassword><div class="acct-muted">Not set. You sign in with Google.</div></ng-template>
+        <ng-template #noPassword><div class="acct-muted">{{ 'Not set. You sign in with Google.' | t }}</div></ng-template>
 
         <form *ngIf="open === 'password'" class="acct-inline-form" [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
           <ng-container *ngIf="account.has_password">
-            <label class="form-label" for="sec-current">Current password</label>
+            <label class="form-label" for="sec-current">{{ 'Current password' | t }}</label>
             <input id="sec-current" class="form-control mb-2" [type]="showPasswords ? 'text' : 'password'" autocomplete="current-password"
                    formControlName="currentPassword" [class.is-invalid]="invalid(passwordForm, 'currentPassword')" />
           </ng-container>
-          <label class="form-label" for="sec-new">New password</label>
+          <label class="form-label" for="sec-new">{{ 'New password' | t }}</label>
           <input id="sec-new" class="form-control" [type]="showPasswords ? 'text' : 'password'" autocomplete="new-password"
                  formControlName="newPassword" aria-describedby="sec-rules" [class.is-invalid]="invalid(passwordForm, 'newPassword')" />
           <ul id="sec-rules" class="acct-rules">
             <li *ngFor="let r of passwordRules" [class.ok]="ruleMet(r)">
-              <i class="fa" [class.fa-check]="ruleMet(r)" [class.fa-circle-o]="!ruleMet(r)" aria-hidden="true"></i>{{ r.label }}
+              <i class="fa" [class.fa-check]="ruleMet(r)" [class.fa-circle-o]="!ruleMet(r)" aria-hidden="true"></i>{{ r.label | t }}
             </li>
           </ul>
-          <label class="form-label" for="sec-confirm">Type the new password again</label>
+          <label class="form-label" for="sec-confirm">{{ 'Type the new password again' | t }}</label>
           <input id="sec-confirm" class="form-control" [type]="showPasswords ? 'text' : 'password'" autocomplete="new-password"
                  formControlName="confirm" [class.is-invalid]="passwordForm.errors?.['mismatch'] && passwordForm.get('confirm')?.touched" />
-          <div class="invalid-feedback">The two passwords don't match.</div>
+          <div class="invalid-feedback">{{ 'The two passwords don\'t match.' | t }}</div>
           <div class="form-check mt-2">
             <input id="sec-show" class="form-check-input" type="checkbox" [(ngModel)]="showPasswords" [ngModelOptions]="{ standalone: true }" />
-            <label class="form-check-label" for="sec-show">Show passwords</label>
+            <label class="form-check-label" for="sec-show">{{ 'Show passwords' | t }}</label>
           </div>
-          <div class="form-text">You'll stay signed in here. Your other devices will be signed out.</div>
+          <div class="form-text">{{ 'You\'ll stay signed in here. Your other devices will be signed out.' | t }}</div>
           <div class="acct-form-actions">
-            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">Cancel</button>
+            <button type="button" class="btn btn-light" (click)="toggle(null)" [disabled]="busy">{{ 'Cancel' | t }}</button>
             <button type="submit" class="btn btn-primary" [disabled]="busy">
               <span *ngIf="busy" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-              {{ account.has_password ? 'Change password' : 'Set password' }}
+              {{ (account.has_password ? 'Change password' : 'Set password') | t }}
             </button>
           </div>
         </form>
       </div>
       <button *ngIf="open !== 'password'" type="button" class="btn btn-outline-secondary btn-sm" (click)="toggle('password')">
-        {{ account.has_password ? 'Change' : 'Set' }}
+        {{ (account.has_password ? 'Change' : 'Set') | t }}
       </button>
     </div>
   </section>
 
   <section class="acct-card acct-rows">
-    <h3 class="acct-h">Two-step sign-in</h3>
+    <h3 class="acct-h">{{ 'Two-step sign-in' | t }}</h3>
     <div class="acct-item" *ngIf="twoStatus; else twoLoading">
       <i class="fa fa-shield acct-item__icon" aria-hidden="true"></i>
       <div class="acct-item__body">
-        <div class="acct-item__label">Authenticator app
-          <span class="acct-badge" [class.acct-badge--ok]="twoStatus.enabled">{{ twoStatus.enabled ? 'On' : 'Off' }}</span>
+        <div class="acct-item__label">{{ 'Authenticator app' | t }}
+          <span class="acct-badge" [class.acct-badge--ok]="twoStatus.enabled">{{ (twoStatus.enabled ? 'On' : 'Off') | t }}</span>
         </div>
         <div class="acct-muted" *ngIf="!twoStatus.enabled">
-          After your password, also enter a code from an app on your phone, such as Google Authenticator or Microsoft Authenticator.
-          Someone who learns your password still can't sign in.
+          {{ 'After your password, also enter a code from an app on your phone, such as Google Authenticator or Microsoft Authenticator. Someone who learns your password still can\'t sign in.' | t }}
         </div>
         <div class="acct-muted" *ngIf="twoStatus.enabled">
-          Signing in asks for a code from your app. {{ twoStatus.recoveryCodesLeft }} recovery code{{ twoStatus.recoveryCodesLeft === 1 ? '' : 's' }} left.
+          {{ 'Signing in asks for a code from your app. {n} recovery code left.|Signing in asks for a code from your app. {n} recovery codes left.' | t: { n: twoStatus.recoveryCodesLeft } }}
         </div>
         <div class="alert alert-warning py-2 mt-2 mb-0" *ngIf="twoStatus.requiredForYou && !twoStatus.enabled" role="alert">
-          Your account needs two-step sign-in to use the admin tools.
+          {{ 'Your account needs two-step sign-in to use the admin tools.' | t }}
         </div>
-        <div class="acct-muted" *ngIf="!twoStatus.available">Two-step sign-in isn't available yet. Please try again later.</div>
+        <div class="acct-muted" *ngIf="!twoStatus.available">{{ 'Two-step sign-in isn\'t available yet. Please try again later.' | t }}</div>
 
         <!-- Setting up -->
         <form *ngIf="twoMode === 'setup' && twoSetup" class="acct-inline-form" (ngSubmit)="submitTwoStep()" novalidate>
-          <p class="mb-2"><strong>1.</strong> In your authenticator app, add an account and scan this code.</p>
-          <img [src]="twoSetup.qrDataUrl" width="180" height="180" alt="QR code for your authenticator app" class="d-block mb-2 border rounded" />
-          <p class="acct-muted mb-2">Can't scan it? Enter this key instead: <code class="user-select-all">{{ twoSetup.secret }}</code></p>
-          <p class="mb-2"><strong>2.</strong> Enter the 6-digit code the app shows.</p>
-          <label class="form-label visually-hidden" for="two-setup-code">Code from the app</label>
+          <p class="mb-2"><strong>1.</strong> <ng-container>{{ 'In your authenticator app, add an account and scan this code.' | t }}</ng-container></p>
+          <img [src]="twoSetup.qrDataUrl" width="180" height="180" [alt]="'QR code for your authenticator app' | t" class="d-block mb-2 border rounded" />
+          <p class="acct-muted mb-2">{{ 'Can\'t scan it? Enter this key instead:' | t }} <code class="user-select-all">{{ twoSetup.secret }}</code></p>
+          <p class="mb-2"><strong>2.</strong> <ng-container>{{ 'Enter the 6-digit code the app shows.' | t }}</ng-container></p>
+          <label class="form-label visually-hidden" for="two-setup-code">{{ 'Code from the app' | t }}</label>
           <input id="two-setup-code" name="twoCode" class="form-control" [(ngModel)]="twoCode" inputmode="numeric"
                  maxlength="6" autocomplete="one-time-code" placeholder="123456" />
           <div class="acct-form-actions">
-            <button type="button" class="btn btn-light" (click)="cancelTwoStep()" [disabled]="twoBusy">Cancel</button>
+            <button type="button" class="btn btn-light" (click)="cancelTwoStep()" [disabled]="twoBusy">{{ 'Cancel' | t }}</button>
             <button type="submit" class="btn btn-primary" [disabled]="!twoCodeReady || twoBusy">
-              {{ twoBusy ? 'Checking…' : 'Turn on' }}
+              {{ (twoBusy ? 'Checking…' : 'Turn on') | t }}
             </button>
           </div>
         </form>
@@ -169,95 +168,94 @@
         <!-- New recovery codes / turning off -->
         <form *ngIf="twoMode === 'codes' || twoMode === 'off'" class="acct-inline-form" (ngSubmit)="submitTwoStep()" novalidate>
           <label class="form-label" for="two-code">
-            {{ twoMode === 'off' ? 'Enter a code from your app, or a recovery code, to turn it off' : 'Enter the current code from your app' }}
+            {{ (twoMode === 'off' ? 'Enter a code from your app, or a recovery code, to turn it off' : 'Enter the current code from your app') | t }}
           </label>
           <input id="two-code" name="twoCode" class="form-control" [(ngModel)]="twoCode" autocomplete="one-time-code"
                  [attr.inputmode]="twoMode === 'off' ? 'text' : 'numeric'" [attr.maxlength]="twoMode === 'off' ? 10 : 6" />
           <div class="acct-form-actions">
-            <button type="button" class="btn btn-light" (click)="cancelTwoStep()" [disabled]="twoBusy">Cancel</button>
+            <button type="button" class="btn btn-light" (click)="cancelTwoStep()" [disabled]="twoBusy">{{ 'Cancel' | t }}</button>
             <button type="submit" [class]="twoMode === 'off' ? 'btn btn-danger' : 'btn btn-primary'" [disabled]="!twoCodeReady || twoBusy">
-              {{ twoBusy ? 'Checking…' : (twoMode === 'off' ? 'Turn off' : 'Make new codes') }}
+              {{ (twoBusy ? 'Checking…' : twoMode === 'off' ? 'Turn off' : 'Make new codes') | t }}
             </button>
           </div>
         </form>
 
         <!-- Recovery codes, shown once -->
         <div *ngIf="recoveryCodes" class="alert alert-info mt-2 mb-0" role="status">
-          <p class="mb-2"><strong>Save these recovery codes.</strong> If you lose your phone, each one signs you in once.
-            They won't be shown again.</p>
+          <p class="mb-2"><strong>{{ 'Save these recovery codes.' | t }}</strong> {{ 'If you lose your phone, each one signs you in once. They won\'t be shown again.' | t }}</p>
           <ul class="list-unstyled font-monospace mb-2 d-grid" style="grid-template-columns: repeat(2, max-content); gap: .25rem 2rem;">
             <li *ngFor="let c of recoveryCodes">{{ c }}</li>
           </ul>
-          <button type="button" class="btn btn-outline-primary btn-sm me-2" (click)="copyRecoveryCodes()">Copy</button>
-          <button type="button" class="btn btn-primary btn-sm" (click)="recoveryCodes = null">I've saved them</button>
+          <button type="button" class="btn btn-outline-primary btn-sm me-2" (click)="copyRecoveryCodes()">{{ 'Copy' | t }}</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="recoveryCodes = null">{{ 'I\'ve saved them' | t }}</button>
         </div>
       </div>
       <ng-container *ngIf="!twoMode && !recoveryCodes && twoStatus.available">
         <button *ngIf="!twoStatus.enabled" type="button" class="btn btn-outline-primary btn-sm" (click)="startTwoStep()" [disabled]="twoBusy">
-          Turn on
+          {{ 'Turn on' | t }}
         </button>
         <div *ngIf="twoStatus.enabled" class="d-flex flex-column gap-1">
-          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="openTwoMode('codes')">New recovery codes</button>
-          <button *ngIf="!twoStatus.requiredForYou" type="button" class="btn btn-outline-danger btn-sm" (click)="openTwoMode('off')">Turn off</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="openTwoMode('codes')">{{ 'New recovery codes' | t }}</button>
+          <button *ngIf="!twoStatus.requiredForYou" type="button" class="btn btn-outline-danger btn-sm" (click)="openTwoMode('off')">{{ 'Turn off' | t }}</button>
         </div>
       </ng-container>
     </div>
-    <ng-template #twoLoading><div class="acct-item acct-muted">Loading…</div></ng-template>
+    <ng-template #twoLoading><div class="acct-item acct-muted">{{ 'Loading…' | t }}</div></ng-template>
   </section>
 
   <section class="acct-card acct-rows">
     <h3 class="acct-h d-flex justify-content-between align-items-center">
-      <span>{{ signInsAll ? 'Recent sign-ins, all accounts' : 'Recent sign-ins' }}</span>
+      <span>{{ (signInsAll ? 'Recent sign-ins, all accounts' : 'Recent sign-ins') | t }}</span>
       <button *ngIf="isOwner" type="button" class="btn btn-link btn-sm p-0" (click)="toggleAllSignIns()">
-        {{ signInsAll ? 'Only mine' : 'All accounts' }}
+        {{ (signInsAll ? 'Only mine' : 'All accounts') | t }}
       </button>
     </h3>
-    <div *ngIf="signInsError" class="acct-item acct-muted" role="alert">{{ signInsError }}</div>
-    <div *ngIf="!signInsError && !signIns.length" class="acct-item acct-muted">No sign-ins recorded yet.</div>
+    <div *ngIf="signInsError" class="acct-item acct-muted" role="alert">{{ signInsError | t }}</div>
+    <div *ngIf="!signInsError && !signIns.length" class="acct-item acct-muted">{{ 'No sign-ins recorded yet.' | t }}</div>
     <div class="acct-item" *ngFor="let e of signIns">
       <i class="fa acct-item__icon" [class.fa-check-circle]="describeSignIn(e).ok" [class.fa-exclamation-triangle]="!describeSignIn(e).ok"
          [class.text-danger]="!describeSignIn(e).ok" aria-hidden="true"></i>
       <div class="acct-item__body">
-        <div class="acct-item__label">{{ describeSignIn(e).what }}</div>
+        <div class="acct-item__label">{{ describeSignIn(e).what | t }}</div>
         <div class="acct-muted">
-          {{ e.at | date: 'd MMM y, h:mm a' }} · {{ e.device || 'Unknown device' }}<ng-container *ngIf="e.ip"> · {{ e.ip }}</ng-container>
-          <ng-container *ngIf="signInsAll"> · {{ e.email || e.login_id || 'unknown account' }}</ng-container>
+          {{ e.at | day: 'time' }} · {{ e.device || ('Unknown device' | t) }}<ng-container *ngIf="e.ip"> · {{ e.ip }}</ng-container>
+          <ng-container *ngIf="signInsAll"> · {{ e.email || e.login_id || ('unknown account' | t) }}</ng-container>
         </div>
       </div>
     </div>
-    <div class="acct-item acct-muted">Not you? Change your password and sign out other devices below.</div>
+    <div class="acct-item acct-muted">{{ 'Not you? Change your password and sign out other devices below.' | t }}</div>
   </section>
 
   <section class="acct-card acct-rows">
-    <h3 class="acct-h">Devices</h3>
+    <h3 class="acct-h">{{ 'Devices' | t }}</h3>
     <div class="acct-item">
       <i class="fa fa-laptop acct-item__icon" aria-hidden="true"></i>
       <div class="acct-item__body">
-        <div class="acct-item__label">Signed in somewhere else?</div>
-        <div class="acct-muted">Sign out on every other phone, tablet and computer. You stay signed in here.</div>
+        <div class="acct-item__label">{{ 'Signed in somewhere else?' | t }}</div>
+        <div class="acct-muted">{{ 'Sign out on every other phone, tablet and computer. You stay signed in here.' | t }}</div>
       </div>
       <button type="button" class="btn btn-outline-danger btn-sm" (click)="confirmSignOutOthers = true" [disabled]="busy">
-        Sign out other devices
+        {{ 'Sign out other devices' | t }}
       </button>
     </div>
     <div class="acct-item">
       <i class="fa fa-sign-out acct-item__icon" aria-hidden="true"></i>
       <div class="acct-item__body">
-        <div class="acct-item__label">This device</div>
-        <div class="acct-muted">Sign out of PostNew on this browser.</div>
+        <div class="acct-item__label">{{ 'This device' | t }}</div>
+        <div class="acct-muted">{{ 'Sign out of PostNew on this browser.' | t }}</div>
       </div>
-      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="signOut()">Sign out</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="signOut()">{{ 'Sign out' | t }}</button>
     </div>
   </section>
 </ng-container>
 
 <div *ngIf="confirmSignOutOthers" class="acct-modal" role="alertdialog" aria-modal="true" aria-labelledby="so-title">
   <div class="acct-modal__box acct-modal__box--small">
-    <h3 id="so-title" class="acct-h">Sign out other devices?</h3>
-    <p class="acct-muted">Everyone signed in to your account on another device will need to sign in again. You stay signed in here.</p>
+    <h3 id="so-title" class="acct-h">{{ 'Sign out other devices?' | t }}</h3>
+    <p class="acct-muted">{{ 'Everyone signed in to your account on another device will need to sign in again. You stay signed in here.' | t }}</p>
     <div class="acct-form-actions">
-      <button type="button" class="btn btn-light" (click)="confirmSignOutOthers = false">Cancel</button>
-      <button type="button" class="btn btn-danger" (click)="signOutOthers()">Sign out other devices</button>
+      <button type="button" class="btn btn-light" (click)="confirmSignOutOthers = false">{{ 'Cancel' | t }}</button>
+      <button type="button" class="btn btn-danger" (click)="signOutOthers()">{{ 'Sign out other devices' | t }}</button>
     </div>
   </div>
 </div>

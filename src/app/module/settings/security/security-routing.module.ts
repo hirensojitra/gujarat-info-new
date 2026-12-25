@@ -6,7 +6,7 @@ const routes: Routes = [
   {
     path: '',
     component: SecurityComponent,
-    data: { title: 'Login & security | PostNew', robots: 'noindex, nofollow' },
+    data: { title: 'Login & security', robots: 'noindex, nofollow' },
   },
 ];
 

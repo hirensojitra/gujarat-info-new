@@ -6,10 +6,8 @@ const routes: Routes = [{
   path: '',
   component: UserImgComponent,
   data: {
-    title: 'Images | PostNew',
-    description: 'Welcome to the PostNew dashboard. Access a variety of services and features designed to enhance your experience.',
-    keywords: 'PostNew, services, dashboard, user portal, features, access',
-    robots: 'index, follow',
+    title: 'Images',
+    robots: 'noindex, nofollow',
   }
 }];
 

@@ -1,42 +1,41 @@
 <ng-container [formGroup]="formData">
     <div class="form-group col-12" [class.d-none]="!getActiveControl(index,'dimension')" *ngIf="formGroupData.get('r')">
-        <label for="r" class="form-label">Radius (r)</label>
+        <label for="r" class="form-label">{{ 'Radius (r)' | t }}</label>
         <input type="range" class="form-range" [attr.min]="formGroupData.root.get('w')?.value/20||80"
             [attr.max]="formGroupData.root.get('w')?.value/2-30" step="0.5" formControlName="r">
     </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'position')">
-        <label for="x" class="form-label">X Position</label>
+        <label for="x" class="form-label">{{ 'X Position' | t }}</label>
         <input type="number" id="x" class="form-control" formControlName="x">
     </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'position')">
-        <label for="y" class="form-label">Y Position</label>
+        <label for="y" class="form-label">{{ 'Y Position' | t }}</label>
         <input type="number" id="y" class="form-control" formControlName="y">
     </div>
     <div class="form-group col-12 mb-3" *ngIf="formData.get('controlName')">
-        <label class="form-label text-primary h6"><i class="fa fa-link me-2"></i>Bind Candidate Variable</label>
+        <label class="form-label text-primary h6"><i class="fa fa-link me-2"></i>{{ 'Bind Candidate Variable' | t }}</label>
         <select class="form-select border-primary" formControlName="controlName">
-            <option value="">-- No Binding (Manual Upload) --</option>
-            <optgroup label="Candidate Photos (ઉમેદવાર ફોટો)">
-                <option value="candidate_photo">Candidate Photo - Front (આગળનો ફોટો)</option>
-                <option value="candidate_photo_left">Candidate Photo - Left (ડાબો ફોટો)</option>
-                <option value="candidate_photo_right">Candidate Photo - Right (જમણો ફોટો)</option>
+            <option value="">{{ '-- No Binding (Manual Upload) --' | t }}</option>
+            <optgroup [label]="'Candidate Photos (ઉમેદવાર ફોટો)' | t">
+                <option value="candidate_photo">{{ 'Candidate Photo - Front (આગળનો ફોટો)' | t }}</option>
+                <option value="candidate_photo_left">{{ 'Candidate Photo - Left (ડાબો ફોટો)' | t }}</option>
+                <option value="candidate_photo_right">{{ 'Candidate Photo - Right (જમણો ફોટો)' | t }}</option>
             </optgroup>
-            <optgroup label="Party Symbol (પક્ષ ચિહ્ન)">
-                <option value="party_symbol">Party Symbol / Logo (પક્ષ ચિહ્ન)</option>
+            <optgroup [label]="'Party Symbol (પક્ષ ચિહ્ન)' | t">
+                <option value="party_symbol">{{ 'Party Symbol / Logo (પક્ષ ચિહ્ન)' | t }}</option>
             </optgroup>
         </select>
-        <small class="text-muted">Auto-fills image for candidates.</small>
+        <small class="text-muted">{{ 'Auto-fills image for candidates.' | t }}</small>
     </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'url')">
-        <label for="imageUrl" class="form-label">Image
-            URL</label>
+        <label for="imageUrl" class="form-label">{{ 'Image URL' | t }}</label>
         <input type="text" id="imageUrl" class="form-control" formControlName="imageUrl">
     </div>
     <div class="col-12" [class.d-none]="!getActiveControl(index,'fill')">
         <div class="row g-3">
             <div class="col-12">
                 <div class="form-group">
-                    <label class="form-label d-block">Color</label>
+                    <label class="form-label d-block">{{ 'Color' | t }}</label>
                     <color-picker [colorSet]="colorSet" [getActiveControl]="getActiveControl"
                         formControlName="borderColor"></color-picker>
                 </div>
@@ -44,15 +43,14 @@
         </div>
     </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'fill')">
-        <label for="borderWidth" class="form-label">Border
-            Width</label>
+        <label for="borderWidth" class="form-label">{{ 'Border Width' | t }}</label>
         <input type="number" id="borderWidth" class="form-control" formControlName="borderWidth">
     </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'dimension')">
-        <label for="shape" class="form-label">Shape</label>
+        <label for="shape" class="form-label">{{ 'Shape' | t }}</label>
         <select class="form-select" formControlName="shape">
-            <option value="circle">Circle</option>
-            <option value="rect">Rectangle</option>
+            <option value="circle">{{ 'Circle' | t }}</option>
+            <option value="rect">{{ 'Rectangle' | t }}</option>
             <option value="rect_1_1">1:1</option>
             <option value="rect_3_2">3:2</option>
             <option value="rect_2_3">2:3</option>
@@ -67,22 +65,22 @@
         </select>
     </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'origin')">
-        <label for="origin" class="form-label">Origin</label>
+        <label for="origin" class="form-label">{{ 'Origin' | t }}</label>
         <input type="text" id="origin" class="form-control" formControlName="origin">
     </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'edit')">
-        <label for="placeholder" class="form-label">Placeholder</label>
+        <label for="placeholder" class="form-label">{{ 'Placeholder' | t }}</label>
         <input type="text" id="placeholder" class="form-control" formControlName="placeholder">
     </div>
     <div class="form-group col-6" [class.d-none]="!getActiveControl(index,'rotate')">
-        <label [for]="'rotate' + index" class="form-label">Rotate</label>
+        <label [for]="'rotate' + index" class="form-label">{{ 'Rotate' | t }}</label>
         <input type="range" [id]="'rotate' + index" class="form-range" min="0" max="360" step="1"
             formControlName="rotate">
     </div>
     <ng-container formGroupName="svgProperties">
         <div class="col-6 d-none">
             <div class="form-group">
-                <label class="form-label d-block">Fill</label>
+                <label class="form-label d-block">{{ 'Fill' | t }}</label>
                 <div class="btn-group rounded-0 d-block" role="group" data-toggle="buttons">
                     <ng-container *ngFor="let fillOption of colorSet">
                         <input type="radio" class="btn-check" [id]="'fill-group-' + fillOption + index"
@@ -97,7 +95,7 @@
                         </label>
                     </ng-container>
                     <div class="spinner-border" role="status" *ngIf="!colorSet.length">
-                        <span class="sr-only">Loading...</span>
+                        <span class="sr-only">{{ 'Loading...' | t }}</span>
                     </div>
                 </div>
             </div>
@@ -107,13 +105,11 @@
                 (input)="updateColor($event, formGroupData.get('svgProperties')?.get('fill'))">
         </div>
         <div class="form-group col-6 d-none">
-            <label for="stroke" class="form-label">Stroke
-                Color</label>
+            <label for="stroke" class="form-label">{{ 'Stroke Color' | t }}</label>
             <input type="text" id="stroke" class="form-control" formControlName="stroke">
         </div>
         <div class="form-group col-6 d-none">
-            <label for="strokeWidth" class="form-label">Stroke
-                Width</label>
+            <label for="strokeWidth" class="form-label">{{ 'Stroke Width' | t }}</label>
             <input type="number" id="strokeWidth" class="form-control" formControlName="strokeWidth">
         </div>
     </ng-container>

@@ -1,38 +1,38 @@
 <div [formGroup]="formData">
     <ng-container *ngIf="getActiveControl(index,'edit')">
         <div class="form-group col-12">
-            <label for="text" class="form-label">Type</label>
+            <label for="text" class="form-label">{{ 'Type' | t }}</label>
             <select id="type" class="form-select" formControlName="type">
-                <option value="select">Select</option>
-                <option value="text">Text</option>
-                <option value="date">Date</option>
+                <option value="select">{{ 'Select' | t }}</option>
+                <option value="text">{{ 'Text' | t }}</option>
+                <option value="date">{{ 'Date' | t }}</option>
             </select>
         </div>
         <div class="form-group col-12" *ngIf="formGroupData.get('api')">
-            <label for="text" class="form-label">API</label>
+            <label for="text" class="form-label">{{ 'API' | t }}</label>
             <div class="input-group mb-3">
                 <input type="text" class="form-control" formControlName="api">
                 <span class="input-group-text btn btn-success" (click)="syncData(formGroupData)"><i
-                        class="fa fa-refresh me-2"></i>Fetch</span>
+                        class="fa fa-refresh me-2"></i>{{ 'Fetch' | t }}</span>
             </div>
         </div>
         <div class="form-group col-12" *ngIf="formGroupData.get('lang')">
-            <label for="text" class="form-label">Language</label>
+            <label for="text" class="form-label">{{ 'Language' | t }}</label>
             <select class="form-select" formControlName="lang">
-                <option *ngFor="let lang of languageChoices" [value]="lang.code">{{ lang.name }}</option>
+                <option *ngFor="let lang of languageChoices" [value]="lang.code">{{ lang.name | t }}{{ lang.unused ? ' (' + ('not used in this state' | t) + ')' : '' }}</option>
             </select>
         </div>
         <div class="form-group col-12" *ngIf="formGroupData.get('dependency')">
-            <label for="text" class="form-label">Dependency</label>
+            <label for="text" class="form-label">{{ 'Dependency' | t }}</label>
             <select class="form-select" formControlName="dependency">
-                <option value="none" selected>None</option>
+                <option value="none" selected>{{ 'None' | t }}</option>
                 <option *ngFor="let option of (selectData | dependencyList:formGroupData.get('controlName')?.value)"
                     [value]="option.value">{{ option.title }}</option>
             </select>
         </div>
         <div [ngSwitch]="formGroupData.get('type')?.value">
             <div *ngSwitchCase="'select'" class="form-group col-12">
-                <label for="text" class="form-label">Input Text</label>
+                <label for="text" class="form-label">{{ 'Input Text' | t }}</label>
                 <select id="type" class="form-select" formControlName="text" *ngIf="formGroupData.get('controlName')">
                     <option [value]="formGroupData.get('title')?.value" disabled selected>
                         {{formGroupData.get('title')?.value}}</option>
@@ -43,43 +43,43 @@
                 </select>
             </div>
             <div *ngSwitchCase="'text'" class="form-group col-12">
-                <label for="text" class="form-label">Input Text</label>
+                <label for="text" class="form-label">{{ 'Input Text' | t }}</label>
                 <textarea id="text" class="form-control" formControlName="text"></textarea>
             </div>
             <div *ngSwitchCase="'date'" class="form-group col-12">
-                <label for="text" class="form-label">Date</label>
+                <label for="text" class="form-label">{{ 'Date' | t }}</label>
                 <input type="date" id="text" class="form-control" formControlName="text">
             </div>
             <div *ngSwitchDefault class="form-group col-12">
-                <label for="text" class="form-label">Input Text</label>
+                <label for="text" class="form-label">{{ 'Input Text' | t }}</label>
                 <textarea id="text" class="form-control" formControlName="text"></textarea>
             </div>
         </div>
     </ng-container>
     <input type="hidden" formControlName="x">
     <div class="form-group col-12 mb-3" *ngIf="formData.get('controlName')">
-        <label class="form-label text-primary h6 fw-bold"><i class="fa fa-link me-2"></i>Bind Candidate Variable</label>
+        <label class="form-label text-primary h6 fw-bold"><i class="fa fa-link me-2"></i>{{ 'Bind Candidate Variable' | t }}</label>
         <select class="form-select border-primary shadow-sm" formControlName="controlName">
-            <option value="">-- No Binding --</option>
-            <optgroup label="Candidate Details">
-                <option value="candidate_name">Candidate Name (ઉમેદવારનું નામ)</option>
-                <option value="candidate_roll">Electoral Roll Name (મતદાર યાદી નામ)</option>
-                <option value="candidate_mobile">Candidate Mobile (મોબાઈલ નંબર)</option>
-                <option value="candidate_seat">Seat / Ward Name (બેઠક / વોર્ડ)</option>
+            <option value="">{{ '-- No Binding --' | t }}</option>
+            <optgroup [label]="'Candidate Details' | t">
+                <option value="candidate_name">{{ 'Candidate Name (ઉમેદવારનું નામ)' | t }}</option>
+                <option value="candidate_roll">{{ 'Electoral Roll Name (મતદાર યાદી નામ)' | t }}</option>
+                <option value="candidate_mobile">{{ 'Candidate Mobile (મોબાઈલ નંબર)' | t }}</option>
+                <option value="candidate_seat">{{ 'Seat / Ward Name (બેઠક / વોર્ડ)' | t }}</option>
             </optgroup>
-            <optgroup label="Political Party Details">
-                <option value="party_name">Party Name (પક્ષનું નામ)</option>
+            <optgroup [label]="'Political Party Details' | t">
+                <option value="party_name">{{ 'Party Name (પક્ષનું નામ)' | t }}</option>
             </optgroup>
-            <optgroup label="Organization Details">
-                <option value="org_name">Organization Name (સંસ્થાનું નામ)</option>
-                <option value="org_type">Organization Type (સંસ્થા પ્રકાર)</option>
-                <option value="org_district">District (જિલ્લો)</option>
-                <option value="org_taluka">Taluka (તાલુકો)</option>
-                <option value="org_village">Village (ગામ)</option>
-                <option value="org_city">City (શહેર)</option>
+            <optgroup [label]="'Organization Details' | t">
+                <option value="org_name">{{ 'Organization Name (સંસ્થાનું નામ)' | t }}</option>
+                <option value="org_type">{{ 'Organization Type (સંસ્થા પ્રકાર)' | t }}</option>
+                <option value="org_district">{{ 'District (જિલ્લો)' | t }}</option>
+                <option value="org_taluka">{{ 'Taluka (તાલુકો)' | t }}</option>
+                <option value="org_village">{{ 'Village (ગામ)' | t }}</option>
+                <option value="org_city">{{ 'City (શહેર)' | t }}</option>
             </optgroup>
         </select>
-        <small class="text-muted">Auto-fills field from candidate profile.</small>
+        <small class="text-muted">{{ 'Auto-fills field from candidate profile.' | t }}</small>
     </div>
     <input type="hidden" formControlName="y">
     <div class="row g-3">
@@ -97,24 +97,24 @@
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'position')">
             <div class="form-group col-6">
-                <label class="form-label">dx</label>
+                <label class="form-label">{{ 'dx' | t }}</label>
                 <input type="number" class="form-control" formControlName="dx">
             </div>
             <div class="form-group col-6">
-                <label class="form-label">dy</label>
+                <label class="form-label">{{ 'dy' | t }}</label>
                 <input type="number" class="form-control" formControlName="dy">
             </div>
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'dimension')">
             <div class="form-group col-6">
-                <label class="form-label">Text Length</label>
+                <label class="form-label">{{ 'Text Length' | t }}</label>
                 <input type="number" class="form-control" formControlName="textLength">
             </div>
             <div class="form-group col-6">
-                <label class="form-label">Length Adjust</label>
+                <label class="form-label">{{ 'Length Adjust' | t }}</label>
                 <select class="form-select" formControlName="lengthAdjust">
-                    <option value="spacing">Spacing</option>
-                    <option value="spacingAndGlyphs">Spacing and Glyphs</option>
+                    <option value="spacing">{{ 'Spacing' | t }}</option>
+                    <option value="spacingAndGlyphs">{{ 'Spacing and Glyphs' | t }}</option>
                 </select>
             </div>
         </ng-container>
@@ -122,7 +122,7 @@
             <div class="form-group col-12">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <label class="form-label mb-0 fw-semibold text-secondary small text-uppercase" style="letter-spacing:.5px">
-                        <i class="fa fa-rotate-right me-1"></i>Rotation
+                        <i class="fa fa-rotate-right me-1"></i>{{ 'Rotation' | t }}
                     </label>
                     <span class="badge rounded-pill bg-dark text-white fw-bold fs-6 px-3 py-1 d-inline-flex align-items-center gap-1">
                         <span>{{ formData.get('rotate')?.value ?? 0 }}</span>
@@ -160,32 +160,32 @@
                 
                 <div class="rotation-pivot-card border rounded-3 p-3 bg-light-subtle mt-3">
                     <label class="form-label mb-2 fw-semibold text-secondary small text-uppercase" style="letter-spacing:.5px">
-                        <i class="fa fa-crosshairs me-1"></i>Rotation Pivot
+                        <i class="fa fa-crosshairs me-1"></i>{{ 'Rotation Pivot' | t }}
                     </label>
                     <select class="form-select border-secondary" formControlName="originX">
-                        <option [ngValue]="0">Center (Photoshop Style)</option>
-                        <option [ngValue]="1">Text Anchor (Swing)</option>
-                        <option [ngValue]="2">Left Edge</option>
-                        <option [ngValue]="3">Right Edge</option>
+                        <option [ngValue]="0">{{ 'Center (Photoshop Style)' | t }}</option>
+                        <option [ngValue]="1">{{ 'Text Anchor (Swing)' | t }}</option>
+                        <option [ngValue]="2">{{ 'Left Edge' | t }}</option>
+                        <option [ngValue]="3">{{ 'Right Edge' | t }}</option>
                     </select>
-                    <small class="text-muted d-block mt-2">Determines the central point around which the text spins.</small>
+                    <small class="text-muted d-block mt-2">{{ 'Determines the central point around which the text spins.' | t }}</small>
                 </div>
             </div>
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'typography')">
             <ng-container *ngIf="formGroupData.get('fontFamily') as FF">
                 <div class="form-group col-12 col-md-6">
-                    <label class="form-label" for="fontFamilySelect">Font</label>
+                    <label class="form-label" for="fontFamilySelect">{{ 'Font' | t }}</label>
                     <select class="form-select" id="fontFamilySelect" [value]="formGroupData.get('fontFamily')?.value"
                         (change)="updateFontWeights(FF)" formControlName="fontFamily">
-                        <option value="">Select a font family</option>
+                        <option value="">{{ 'Select a font family' | t }}</option>
                         <option *ngFor="let font of fontFamilies" [value]="font.family">{{ font.family }}
                         </option>
                     </select>
                 </div>
                 <div class="form-group col-12 col-md-6" *ngIf="getWeight(FF).length">
-                    <label class="form-label">Weight</label>
-                    <div class="btn-group w-100" role="group" data-toggle="buttons" *ngIf="getWeight(FF).length">
+                    <label class="form-label">{{ 'Weight' | t }}</label>
+                    <div class="btn-group flex-wrap w-100" role="group" data-toggle="buttons" *ngIf="getWeight(FF).length">
                         <ng-container *ngFor="let weight of getWeight(FF)">
                             <input type="radio" class="btn-check" [id]="'fw-' + weight + index" formControlName="fw"
                                 [value]="weight" autocomplete="off">
@@ -199,7 +199,7 @@
             </ng-container>
             <div class="form-group col-12">
                 <div class="d-flex align-items-center">
-                    <label class="form-label text-nowrap me-3" remSize [wPX]="120"> Font Size</label>
+                    <label class="form-label text-nowrap me-3" remSize [wPX]="120"> {{ 'Font Size' | t }}</label>
                     <input type="range" class="form-range flex-grow-1" formControlName="fs" [min]="formGroupData.root.get('w')?.value / 90| number:
                             '1.2-2'" [max]="formGroupData.root.get('w')?.value / 2| number:
                             '1.2-2'" step="0.5" />
@@ -268,18 +268,18 @@
             </div>
             <div class="col-12">
                 <div class="form-group mb-3">
-                    <label class="form-label d-block">Colour</label>
+                    <label class="form-label d-block">{{ 'Colour' | t }}</label>
                     <color-picker [colorSet]="colorSet" [getActiveControl]="getActiveControl"
                         formControlName="color"></color-picker>
                 </div>
             </div>
             <div class="col-12">
                 <details class="pg-advanced border-top">
-                    <summary>Advanced text settings</summary>
+                    <summary>{{ 'Advanced text settings' | t }}</summary>
                     <div class="row g-3 pt-1 pb-2">
                     <div class="form-group col-12">
                         <div class="d-flex align-items-center">
-                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">Line Height</label>
+                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">{{ 'Line Height' | t }}</label>
                             <input type="range" class="form-range flex-grow-1" [min]="-5" [max]="5" step="0.1"
                                 [value]="formGroupData.get('lineHeight')?.value"
                                 (input)="formGroupData.get('lineHeight')?.setValue($any($event.target).valueAsNumber)" />
@@ -290,7 +290,7 @@
                     </div>
                     <div class="form-group col-12">
                         <div class="d-flex align-items-center">
-                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">Letter Spacing</label>
+                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">{{ 'Letter Spacing' | t }}</label>
                             <input type="range" class="form-range flex-grow-1" [min]="-10" [max]="10" step="0.1"
                                 [value]="formGroupData.get('letterSpacing')?.value"
                                 (input)="formGroupData.get('letterSpacing')?.setValue($any($event.target).valueAsNumber)" />
@@ -301,7 +301,7 @@
                     </div>
                     <div class="form-group col-12">
                         <div class="d-flex align-items-center">
-                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">Word Spacing</label>
+                            <label class="form-label text-nowrap me-3" remSize [wPX]="120">{{ 'Word Spacing' | t }}</label>
                             <input type="range" class="form-range flex-grow-1" [min]="-10" [max]="10" step="0.1"
                                 [value]="formGroupData.get('wordSpacing')?.value"
                                 (input)="formGroupData.get('wordSpacing')?.setValue($any($event.target).valueAsNumber)" />
@@ -311,93 +311,93 @@
                         </div>
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Fill Opacity</label>
+                        <label class="form-label">{{ 'Fill Opacity' | t }}</label>
                         <input type="range" class="form-range" min="0" max="1" step="0.01" formControlName="fillOpacity">
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Stroke</label>
+                        <label class="form-label">{{ 'Stroke' | t }}</label>
                         <color-picker [colorSet]="colorSet" [getActiveControl]="getActiveControl"
                             formControlName="stroke"></color-picker>
                     </div>
                     <div class="form-group col-6">
-                        <label class="form-label">Stroke Width</label>
+                        <label class="form-label">{{ 'Stroke Width' | t }}</label>
                         <input type="number" class="form-control" formControlName="strokeWidth">
                     </div>
                     <div class="form-group col-6">
-                        <label class="form-label">Stroke Opacity</label>
+                        <label class="form-label">{{ 'Stroke Opacity' | t }}</label>
                         <input type="range" class="form-range" min="0" max="1" step="0.01" formControlName="strokeOpacity">
                     </div>
                     <div class="form-group col-6">
-                        <label class="form-label">Font Size Adjust</label>
-                        <input type="number" class="form-control" formControlName="fontSizeAdjust" min="0" step="0.05" placeholder="none">
+                        <label class="form-label">{{ 'Font Size Adjust' | t }}</label>
+                        <input type="number" class="form-control" formControlName="fontSizeAdjust" min="0" step="0.05" [placeholder]="'none' | t">
                     </div>
                     <div class="form-group col-6">
-                        <label class="form-label">Font Stretch</label>
+                        <label class="form-label">{{ 'Font Stretch' | t }}</label>
                         <select class="form-select" formControlName="fontStretch">
-                            <option value="normal">Normal</option>
-                            <option value="condensed">Condensed</option>
-                            <option value="expanded">Expanded</option>
-                            <option value="extra-condensed">Extra Condensed</option>
-                            <option value="extra-expanded">Extra Expanded</option>
-                            <option value="semi-condensed">Semi-condensed</option>
-                            <option value="semi-expanded">Semi-expanded</option>
-                            <option value="ultra-condensed">Ultra-condensed</option>
-                            <option value="ultra-expanded">Ultra-expanded</option>
+                            <option value="normal">{{ 'Normal' | t }}</option>
+                            <option value="condensed">{{ 'Condensed' | t }}</option>
+                            <option value="expanded">{{ 'Expanded' | t }}</option>
+                            <option value="extra-condensed">{{ 'Extra Condensed' | t }}</option>
+                            <option value="extra-expanded">{{ 'Extra Expanded' | t }}</option>
+                            <option value="semi-condensed">{{ 'Semi-condensed' | t }}</option>
+                            <option value="semi-expanded">{{ 'Semi-expanded' | t }}</option>
+                            <option value="ultra-condensed">{{ 'Ultra-condensed' | t }}</option>
+                            <option value="ultra-expanded">{{ 'Ultra-expanded' | t }}</option>
                         </select>
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Font Variant</label>
+                        <label class="form-label">{{ 'Font Variant' | t }}</label>
                         <select class="form-select" formControlName="fontVariant">
-                            <option value="normal">Normal</option>
-                            <option value="small-caps">Small Caps</option>
+                            <option value="normal">{{ 'Normal' | t }}</option>
+                            <option value="small-caps">{{ 'Small Caps' | t }}</option>
                         </select>
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Direction</label>
+                        <label class="form-label">{{ 'Direction' | t }}</label>
                         <select class="form-select" formControlName="direction">
-                            <option value="ltr">Left-to-Right</option>
-                            <option value="rtl">Right-to-Left</option>
+                            <option value="ltr">{{ 'Left-to-Right' | t }}</option>
+                            <option value="rtl">{{ 'Right-to-Left' | t }}</option>
                         </select>
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Writing Mode</label>
+                        <label class="form-label">{{ 'Writing Mode' | t }}</label>
                         <select class="form-select" formControlName="writingMode">
-                            <option value="horizontal-tb">Horizontal</option>
-                            <option value="vertical-rl">Vertical (Right-to-Left)</option>
-                            <option value="vertical-lr">Vertical (Left-to-Right)</option>
+                            <option value="horizontal-tb">{{ 'Horizontal' | t }}</option>
+                            <option value="vertical-rl">{{ 'Vertical (Right-to-Left)' | t }}</option>
+                            <option value="vertical-lr">{{ 'Vertical (Left-to-Right)' | t }}</option>
                         </select>
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Dominant Baseline</label>
+                        <label class="form-label">{{ 'Dominant Baseline' | t }}</label>
                         <select class="form-select" formControlName="dominantBaseline">
-                            <option value="auto">Auto</option>
-                            <option value="middle">Middle</option>
-                            <option value="hanging">Hanging</option>
-                            <option value="ideographic">Ideographic</option>
+                            <option value="auto">{{ 'Auto' | t }}</option>
+                            <option value="middle">{{ 'Middle' | t }}</option>
+                            <option value="hanging">{{ 'Hanging' | t }}</option>
+                            <option value="ideographic">{{ 'Ideographic' | t }}</option>
                         </select>
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Baseline Shift</label>
+                        <label class="form-label">{{ 'Baseline Shift' | t }}</label>
                         <input type="text" class="form-control" formControlName="baselineShift">
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Kerning</label>
+                        <label class="form-label">{{ 'Kerning' | t }}</label>
                         <input type="number" class="form-control" formControlName="kerning">
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">White Space</label>
+                        <label class="form-label">{{ 'White Space' | t }}</label>
                         <select class="form-select" formControlName="whiteSpace">
-                            <option value="normal">Normal</option>
-                            <option value="pre">Pre</option>
-                            <option value="nowrap">Nowrap</option>
+                            <option value="normal">{{ 'Normal' | t }}</option>
+                            <option value="pre">{{ 'Pre' | t }}</option>
+                            <option value="nowrap">{{ 'Nowrap' | t }}</option>
                         </select>
                     </div>
                     <div class="form-group col-12">
-                        <label class="form-label">Unicode Bidi</label>
+                        <label class="form-label">{{ 'Unicode Bidi' | t }}</label>
                         <select class="form-select" formControlName="unicodeBidi">
-                            <option value="normal">Normal</option>
-                            <option value="embed">Embed</option>
-                            <option value="bidi-override">Bidi-override</option>
+                            <option value="normal">{{ 'Normal' | t }}</option>
+                            <option value="embed">{{ 'Embed' | t }}</option>
+                            <option value="bidi-override">{{ 'Bidi-override' | t }}</option>
                         </select>
                     </div>
                     </div>
@@ -406,16 +406,16 @@
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'opacity')">
             <div class="form-group col-6">
-                <label [for]="'opacity'+index" class="form-label">Opacity</label>
+                <label [for]="'opacity'+index" class="form-label">{{ 'Opacity' | t }}</label>
                 <input type="range" [id]="'opacity'+index" class="form-range" min="0" max="1" step="0.01"
                     formControlName="opacity">
             </div>
             <div class="form-group col-12">
-                <label class="form-label">Visibility</label>
+                <label class="form-label">{{ 'Visibility' | t }}</label>
                 <select class="form-select" formControlName="visibility">
-                    <option value="visible">Visible</option>
-                    <option value="hidden">Hidden</option>
-                    <option value="collapse">Collapse</option>
+                    <option value="visible">{{ 'Visible' | t }}</option>
+                    <option value="hidden">{{ 'Hidden' | t }}</option>
+                    <option value="collapse">{{ 'Collapse' | t }}</option>
                 </select>
             </div>
         </ng-container>
@@ -425,13 +425,12 @@
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" value="" formControlName="enable"
                             [id]="'text-shadow-'+index">
-                        <label class="form-check-label h6 m-0" [for]="'text-shadow-'+index">Text Shadow</label>
+                        <label class="form-check-label h6 m-0" [for]="'text-shadow-'+index">{{ 'Text Shadow' | t }}</label>
                     </div>
                 </div>
                 <ng-container *ngIf="formGroupData.get('textShadow')?.get('enable')?.value">
                     <div class="form-group col-12 col-sm-6">
-                        <label for="shadowColor" class="form-label">Shadow
-                            Color</label>
+                        <label for="shadowColor" class="form-label">{{ 'Shadow Color' | t }}</label>
                         <div class="btn-group rounded-0 d-block" role="group" data-toggle="buttons">
                             <ng-container *ngFor="let color of colorSet">
                                 <input type="radio" class="btn-check" [id]="'shadow-color-' + color+index"
@@ -445,7 +444,7 @@
                                 </label>
                             </ng-container>
                             <div class="spinner-border" role="status" *ngIf="!colorSet.length">
-                                <span class="sr-only">Loading...</span>
+                                <span class="sr-only">{{ 'Loading...' | t }}</span>
                             </div>
                         </div>
                     </div>
@@ -455,21 +454,18 @@
                             (input)="updateColor($event, formGroupData.get('textShadow')?.get('color'))">
                     </div>
                     <div class="form-group col-12">
-                        <label for="shadowBlur" class="form-label">Shadow
-                            Blur</label>
+                        <label for="shadowBlur" class="form-label">{{ 'Shadow Blur' | t }}</label>
                         <input type="range" class="form-range" [attr.min]="0" [attr.max]="formGroupData.get('fs')?.value"
                             step="0.1" formControlName="blur">
 
                     </div>
                     <div class="form-group col-12">
-                        <label for="shadowOffsetX" class="form-label">Shadow
-                            Offset X</label>
+                        <label for="shadowOffsetX" class="form-label">{{ 'Shadow Offset X' | t }}</label>
                         <input type="range" class="form-range" [attr.min]="-formGroupData.get('fs')?.value"
                             [attr.max]="formGroupData.get('fs')?.value" step="0.1" formControlName="offsetX">
                     </div>
                     <div class="form-group col-12">
-                        <label for="shadowOffsetY" class="form-label">Shadow
-                            Offset Y</label>
+                        <label for="shadowOffsetY" class="form-label">{{ 'Shadow Offset Y' | t }}</label>
                         <input type="range" class="form-range" [attr.min]="-formGroupData.get('fs')?.value"
                             [attr.max]="formGroupData.get('fs')?.value" step="0.1" formControlName="offsetY">
                     </div>
@@ -478,8 +474,7 @@
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'textBackground')">
             <div class="form-group col-12">
-                <label for="backgroundColor" class="form-label">Background
-                    Color</label>
+                <label for="backgroundColor" class="form-label">{{ 'Background Color' | t }}</label>
                 <div class="btn-group rounded-0 d-block" role="group" data-toggle="buttons">
                     <ng-container *ngFor="let borderColorOption of colorSet">
                         <input type="radio" class="btn-check" [id]="'backgroundColor-group-' + borderColorOption + index"
@@ -493,7 +488,7 @@
                         </label>
                     </ng-container>
                     <div class="spinner-border" role="status" *ngIf="!colorSet.length">
-                        <span class="sr-only">Loading...</span>
+                        <span class="sr-only">{{ 'Loading...' | t }}</span>
                     </div>
                 </div>
             </div>
@@ -508,8 +503,7 @@
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" value="" formControlName="enable"
                             [id]="'text-effect-'+index">
-                        <label class="form-check-label h5 m-0" [for]="'text-effect-'+index">Text
-                            Effects</label>
+                        <label class="form-check-label h5 m-0" [for]="'text-effect-'+index">{{ 'Text Effects' | t }}</label>
                         {{formGroupData.get('textEffects')?.get('enable')?.value}}
                     </div>
                     <ng-container *ngIf="formGroupData.get('textEffects')?.get('enable')?.value">
@@ -518,29 +512,24 @@
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" value="" formControlName="enable"
                                         [id]="'text-gradient-'+index">
-                                    <label class="form-check-label h5 m-0" [for]="'text-gradient-'+index">Gradient</label>
+                                    <label class="form-check-label h5 m-0" [for]="'text-gradient-'+index">{{ 'Gradient' | t }}</label>
                                 </div>
                                 <div class="p-2"
                                     *ngIf="formGroupData.get('textEffects')?.get('gradient')?.get('enable')?.value">
 
                                     <div class="row">
                                         <div class="form-group col-6">
-                                            <label for="gradientStartColor" class="form-label">Gradient
-                                                Start
-                                                Color</label>
+                                            <label for="gradientStartColor" class="form-label">{{ 'Gradient Start Color' | t }}</label>
                                             <input type="text" id="gradientStartColor" class="form-control"
                                                 formControlName="startColor">
                                         </div>
                                         <div class="form-group col-6">
-                                            <label for="gradientEndColor" class="form-label">Gradient
-                                                End
-                                                Color</label>
+                                            <label for="gradientEndColor" class="form-label">{{ 'Gradient End Color' | t }}</label>
                                             <input type="text" id="gradientEndColor" class="form-control"
                                                 formControlName="endColor">
                                         </div>
                                         <div class="form-group col-6">
-                                            <label for="gradientDirection" class="form-label">Gradient
-                                                Direction</label>
+                                            <label for="gradientDirection" class="form-label">{{ 'Gradient Direction' | t }}</label>
                                             <input type="text" id="gradientDirection" class="form-control"
                                                 formControlName="direction">
                                         </div>
@@ -551,18 +540,16 @@
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" value="" formControlName="enable"
                                         [id]="'text-outline-'+index">
-                                    <label class="form-check-label h5 m-0" [for]="'text-outline-'+index">Outline</label>
+                                    <label class="form-check-label h5 m-0" [for]="'text-outline-'+index">{{ 'Outline' | t }}</label>
                                 </div>
                                 <div class="p-2" *ngIf="formGroupData.get('textEffects')?.get('outline')?.get('enable')?.value">
                                     <div class="row">
                                         <div class="form-group col-6">
-                                            <label for="outlineColor" class="form-label">Outline
-                                                Color</label>
+                                            <label for="outlineColor" class="form-label">{{ 'Outline Color' | t }}</label>
                                             <input type="text" id="outlineColor" class="form-control" formControlName="color">
                                         </div>
                                         <div class="form-group col-6">
-                                            <label for="outlineWidth" class="form-label">Outline
-                                                Width</label>
+                                            <label for="outlineWidth" class="form-label">{{ 'Outline Width' | t }}</label>
                                             <input type="text" id="outlineWidth" class="form-control" formControlName="width">
                                         </div>
                                     </div>
@@ -572,18 +559,16 @@
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" value="" formControlName="enable"
                                         [id]="'text-glow-'+index">
-                                    <label class="form-check-label h5 m-0" [for]="'text-glow-'+index">Glow</label>
+                                    <label class="form-check-label h5 m-0" [for]="'text-glow-'+index">{{ 'Glow' | t }}</label>
                                 </div>
                                 <div class="p-2" *ngIf="formGroupData.get('textEffects')?.get('glow')?.get('enable')?.value">
                                     <div class="row">
                                         <div class="form-group col-6">
-                                            <label for="glowColor" class="form-label">Glow
-                                                Color</label>
+                                            <label for="glowColor" class="form-label">{{ 'Glow Color' | t }}</label>
                                             <input type="text" id="glowColor" class="form-control" formControlName="color">
                                         </div>
                                         <div class="form-group col-6">
-                                            <label for="glowBlur" class="form-label">Glow
-                                                Blur</label>
+                                            <label for="glowBlur" class="form-label">{{ 'Glow Blur' | t }}</label>
                                             <input type="number" id="glowBlur" class="form-control" formControlName="blur">
                                         </div>
                                     </div>
@@ -596,8 +581,7 @@
         </ng-container>
         <ng-container *ngIf="getActiveControl(index,'textTransformation')">
             <div class="form-group col-6">
-                <label for="textTransformation" class="form-label">Text
-                    Transformation</label>
+                <label for="textTransformation" class="form-label">{{ 'Text Transformation' | t }}</label>
                 <input type="text" id="textTransformation" class="form-control" formControlName="textTransformation">
             </div>
         </ng-container>

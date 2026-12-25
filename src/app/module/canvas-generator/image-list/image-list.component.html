@@ -4,39 +4,39 @@
         <!-- Toolbar: new post, search, category, sort -->
         <div class="list-toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
             <button class="btn btn-success" type="button" *ngIf="isAdmin$ | async" [routerLink]="'/images/post-generate'">
-                <i class="fa fa-plus me-2"></i>New post
+                <i class="fa fa-plus me-2"></i>{{ 'New post' | t }}
             </button>
 
             <div class="search-box position-relative flex-grow-1">
                 <i class="fa fa-search search-icon" aria-hidden="true"></i>
-                <input type="search" class="form-control ps-5" placeholder="Search by title or code"
-                    aria-label="Search posts" [ngModel]="search" (ngModelChange)="onSearchInput($event)" />
+                <input type="search" class="form-control ps-5" [placeholder]="'Search by title or code' | t"
+                    [attr.aria-label]="'Search posts' | t" [ngModel]="search" (ngModelChange)="onSearchInput($event)" />
             </div>
 
-            <select class="form-select w-auto" aria-label="Category" [(ngModel)]="category"
+            <select class="form-select w-auto" [attr.aria-label]="'Category' | t" [(ngModel)]="category"
                 (ngModelChange)="applyFilters()">
-                <option value="">All categories</option>
+                <option value="">{{ 'All categories' | t }}</option>
                 <option *ngFor="let c of categories$ | async" [value]="c.id">{{ c.name }}</option>
-                <option value="none">No category</option>
+                <option value="none">{{ 'No category' | t }}</option>
             </select>
 
-            <select class="form-select w-auto" aria-label="State" [(ngModel)]="state" (ngModelChange)="applyFilters()"
+            <select class="form-select w-auto" [attr.aria-label]="'State' | t" [(ngModel)]="state" (ngModelChange)="applyFilters()"
                 *ngIf="states.length">
-                <option value="">Any state</option>
-                <option *ngFor="let s of states" [value]="s.id">{{ s.name }}</option>
-                <option value="all">Made for all states</option>
+                <option value="">{{ 'Any state' | t }}</option>
+                <option *ngFor="let s of states" [value]="s.id">{{ placeName(s, i18n.lang()) }}</option>
+                <option value="all">{{ 'Made for all states' | t }}</option>
             </select>
 
-            <select class="form-select w-auto" aria-label="Sort by" [(ngModel)]="sortBy"
+            <select class="form-select w-auto" [attr.aria-label]="'Sort by' | t" [(ngModel)]="sortBy"
                 (ngModelChange)="applyFilters()">
-                <option value="created_at">Newest</option>
-                <option value="title">Title</option>
-                <option value="download_counter">Downloads</option>
+                <option value="created_at">{{ 'Newest' | t }}</option>
+                <option value="title">{{ 'Title' | t }}</option>
+                <option value="download_counter">{{ 'Downloads' | t }}</option>
             </select>
 
             <button class="btn btn-outline-secondary" type="button" (click)="order = order === 'asc' ? 'desc' : 'asc'; applyFilters()"
-                [title]="order === 'asc' ? 'Ascending: click for descending' : 'Descending: click for ascending'"
-                [attr.aria-label]="order === 'asc' ? 'Ascending order' : 'Descending order'">
+                [title]="(order === 'asc' ? 'Ascending: click for descending' : 'Descending: click for ascending') | t"
+                [attr.aria-label]="(order === 'asc' ? 'Ascending order' : 'Descending order') | t">
                 <i class="fa" [ngClass]="order === 'asc' ? 'fa-sort-amount-asc' : 'fa-sort-amount-desc'"></i>
             </button>
         </div>
@@ -44,8 +44,8 @@
         <!-- Error -->
         <div class="alert alert-danger d-flex align-items-center" *ngIf="failed$ | async">
             <i class="fa fa-exclamation-triangle me-2"></i>
-            The posts could not be loaded. Check the connection and try again.
-            <button class="btn btn-sm btn-outline-danger ms-auto" type="button" (click)="retry()">Try again</button>
+            {{ 'The posts could not be loaded. Check the connection and try again.' | t }}
+            <button class="btn btn-sm btn-outline-danger ms-auto" type="button" (click)="retry()">{{ 'Try again' | t }}</button>
         </div>
 
         <!-- Loading: placeholder cards in the same grid -->
@@ -68,39 +68,39 @@
                                 [alt]="post.title" loading="lazy" decoding="async"
                                 (load)="onThumbLoad(post.id)" (error)="onThumbError(post.id)" />
                             <ng-template #noThumb>
-                                <div class="no-thumb" [title]="'No preview yet for ' + post.title">
+                                <div class="no-thumb" [title]="'No preview yet for {title}' | t: { title: post.title }">
                                     <span class="no-thumb-letter">{{ initials(post.title) }}</span>
-                                    <small>No preview yet</small>
+                                    <small>{{ 'No preview yet' | t }}</small>
                                 </div>
                             </ng-template>
 
-                            <span class="badge downloads" title="Downloads">
+                            <span class="badge downloads" [title]="'Downloads' | t">
                                 <i class="fa fa-download me-1"></i>{{ post.download_counter || 0 }}
                             </span>
-                            <span class="badge draft" *ngIf="post.published === false">Draft</span>
+                            <span class="badge draft" *ngIf="post.published === false">{{ 'Draft' | t }}</span>
                         </div>
 
                         <div class="card-body-sm">
-                            <h3 class="post-title" [title]="post.title">{{ post.title || 'Untitled' }}</h3>
+                            <h3 class="post-title" [title]="post.title">{{ post.title || ('Untitled' | t) }}</h3>
                             <div class="post-meta">
                                 <span class="post-category" *ngIf="categoryLabel(post) as label; else noCat"
                                     [title]="label">{{ label }}</span>
-                                <ng-template #noCat><span class="post-category text-muted fst-italic">No category</span></ng-template>
-                                <span class="badge text-bg-light border" *ngIf="stateLabel(post) as name" title="State">{{ name }}</span>
-                                <span class="post-code" title="Post code">{{ post.id }}</span>
+                                <ng-template #noCat><span class="post-category text-muted fst-italic">{{ 'No category' | t }}</span></ng-template>
+                                <span class="badge text-bg-light border" *ngIf="stateLabel(post) as name" [title]="'State' | t">{{ name }}</span>
+                                <span class="post-code" [title]="'Post code' | t">{{ post.id }}</span>
                             </div>
                             <p class="post-funnel" *ngIf="funnel[post.id] as f"
-                                title="Last 30 days: visitors who opened the poster page, made their poster, and downloaded or sent it">
-                                30 days: {{ f.opened }} opened, {{ f.made }} made, {{ f.saved }} saved
+                                [title]="'Last 30 days: visitors who opened the poster page, made their poster, and downloaded or sent it' | t">
+                                {{ '30 days: {opened} opened, {made} made, {saved} saved' | t: { opened: f.opened, made: f.made, saved: f.saved } }}
                             </p>
                             <div class="post-actions">
                                 <button type="button" class="btn btn-sm btn-primary" *ngIf="isAdmin$ | async"
-                                    (click)="navigateToEdit(post.id)" title="Open in the post editor (new tab)">
-                                    <i class="fa fa-edit me-1"></i>Edit
+                                    (click)="navigateToEdit(post.id)" [title]="'Open in the post editor (new tab)' | t">
+                                    <i class="fa fa-edit me-1"></i>{{ 'Edit' | t }}
                                 </button>
                                 <a class="btn btn-sm btn-outline-secondary" [routerLink]="'/poster/' + post.id"
-                                    target="_blank" rel="noopener" title="Open the public poster page (new tab)">
-                                    <i class="fa fa-eye me-1"></i>View
+                                    target="_blank" rel="noopener" [title]="'Open the public poster page (new tab)' | t">
+                                    <i class="fa fa-eye me-1"></i>{{ 'View' | t }}
                                 </a>
                             </div>
                         </div>
@@ -111,15 +111,13 @@
                 <div class="empty-state text-center py-5" *ngIf="!posts.length && !(failed$ | async)">
                     <i class="fa fa-picture-o fa-3x text-muted mb-3"></i>
                     <ng-container *ngIf="hasFilters; else noPostsAtAll">
-                        <p class="mb-2">No posts match <span *ngIf="search">"{{ search }}"</span>
-                            <span *ngIf="search && (category || state)"> with these filters</span>
-                            <span *ngIf="!search">these filters</span>.</p>
-                        <button class="btn btn-outline-secondary btn-sm" type="button" (click)="resetFilters()">Clear filters</button>
+                        <p class="mb-2">{{ (!search ? 'No posts match these filters.' : category || state ? 'No posts match "{search}" with these filters.' : 'No posts match "{search}".') | t: { search } }}</p>
+                        <button class="btn btn-outline-secondary btn-sm" type="button" (click)="resetFilters()">{{ 'Clear filters' | t }}</button>
                     </ng-container>
                     <ng-template #noPostsAtAll>
-                        <p class="mb-2">No posts yet.</p>
+                        <p class="mb-2">{{ 'No posts yet.' | t }}</p>
                         <button class="btn btn-success btn-sm" type="button" *ngIf="isAdmin$ | async" [routerLink]="'/images/post-generate'">
-                            <i class="fa fa-plus me-1"></i>Make the first one
+                            <i class="fa fa-plus me-1"></i>{{ 'Make the first one' | t }}
                         </button>
                     </ng-template>
                 </div>

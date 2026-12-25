@@ -8,7 +8,7 @@ const routes: Routes = [{
   path: '',
   component: CanvasGeneratorComponent,
   data: {
-    title: 'Canvas Generator', breadcrumb: 'Canvas Generator', layout: 'dense-layout'
+    title: 'Digital posters', breadcrumb: 'Digital posters', layout: 'dense-layout'
   },
   children: [
     { path: '', pathMatch: 'full', redirectTo: 'list' },

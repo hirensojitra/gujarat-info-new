@@ -106,11 +106,11 @@ export class TextPropertiesComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /** Before the states have loaded: Gujarat's. A language the text already has stays in the list. */
-  get languageChoices(): { code: string; name: string }[] {
+  get languageChoices(): { code: string; name: string; unused?: boolean }[] {
     const list = this.languages.length ? this.languages : FIRST_LANGUAGES;
     const now = this.formGroupData.get('lang')?.value;
     if (!now || list.some((lang) => lang.code === now)) return list;
-    return [...list, { code: now, name: `${FIRST_LANGUAGES.find((lang) => lang.code === now)?.name || now} (not used in this state)` }];
+    return [...list, { code: now, name: FIRST_LANGUAGES.find((lang) => lang.code === now)?.name || now, unused: true }];
   }
 
   async syncData(control: AbstractControl | null) {

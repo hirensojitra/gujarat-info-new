@@ -1,8 +1,8 @@
 <div class="w-100 h-100 overflow-only-y d-flex flex-column position-absolute">
   <nav class="navbar navbar-expand-lg navbar-light bg-light px-3">
-    <a class="navbar-brand" [routerLink]="'/post-management/post-category'">Post Categories</a>
+    <a class="navbar-brand" [routerLink]="'/post-management/post-category'">{{ 'Categories' | t }}</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#postCategoryNav"
-      aria-controls="postCategoryNav" aria-expanded="false" aria-label="Toggle navigation">
+      aria-controls="postCategoryNav" aria-expanded="false" [attr.aria-label]="'Toggle navigation' | t">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="postCategoryNav">
@@ -10,13 +10,13 @@
         <li class="nav-item" role="presentation">
           <button class="nav-link active" id="tab1a" data-bs-toggle="pill" data-bs-target="#1a" type="button" role="tab"
             aria-controls="1a" aria-selected="true">
-            Active Post Categories
+            {{ 'In use' | t }}
           </button>
         </li>
         <li class="nav-item" role="presentation">
           <button class="nav-link" id="tab2a" data-bs-toggle="pill" data-bs-target="#2a" type="button" role="tab"
             aria-controls="2a" aria-selected="false">
-            Deleted Post Categories
+            {{ 'Deleted items' | t }}
           </button>
         </li>
       </ul>
@@ -28,15 +28,15 @@
         <div class="row g-2 align-items-center">
           <div class="col-12 ms-auto d-flex">
             <button class="btn btn-success text-white flex-grow-1" (click)="openPostCategoryModal()">
-              <i class="fa fa-plus me-2"></i> Add PostCategory
+              <i class="fa fa-plus me-2"></i>{{ 'Add category' | t }}
             </button>
             <button class="btn btn-danger ms-2 flex-grow-1" *ngIf="selectedActivePostCategories.length > 0"
               (click)="deleteSelectedPostCategories()">
-              <i class="fa fa-trash me-2"></i>Delete Selected
+              <i class="fa fa-trash me-2"></i>{{ 'Delete selected' | t }}
             </button>
             <button class="btn btn-secondary ms-2 flex-grow-1" *ngIf="selectedActivePostCategories.length > 0"
               (click)="editSelectedPostCategories()">
-              <i class="fa fa-edit me-2"></i>Edit Selected
+              <i class="fa fa-edit me-2"></i>{{ 'Edit selected' | t }}
             </button>
           </div>
         </div>
@@ -46,11 +46,11 @@
               <thead>
                 <tr>
                   <th></th>
-                  <th>SR.</th>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Description</th>
-                  <th>Actions</th>
+                  <th>#</th>
+                  <th>{{ 'Code' | t }}</th>
+                  <th>{{ 'Name' | t }}</th>
+                  <th>{{ 'Description' | t }}</th>
+                  <th>{{ 'Actions' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -92,7 +92,7 @@
           <div class="col-12 ms-auto d-flex">
             <button class="btn btn-secondary flex-grow-1" *ngIf="selectedDeletedPostCategories.length > 0"
               (click)="restoreSelectedPostCategories()">
-              <i class="fa fa-refresh me-2"></i> Restore Selected
+              <i class="fa fa-refresh me-2"></i> {{ 'Restore selected' | t }}
             </button>
           </div>
         </div>
@@ -104,11 +104,11 @@
               <thead>
                 <tr>
                   <th></th>
-                  <th>Sr.</th>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Description</th>
-                  <th>Actions</th>
+                  <th>#</th>
+                  <th>{{ 'Code' | t }}</th>
+                  <th>{{ 'Name' | t }}</th>
+                  <th>{{ 'Description' | t }}</th>
+                  <th>{{ 'Actions' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -143,7 +143,7 @@
   </div>
   <div *ngIf="loading" class="text-center py-3 position-absolute h-100 w-100 start-0 top-0 bg-dark bg-opacity-25" role="status">
     <div class="spinner-border text-success" aria-hidden="true"></div>
-    <span class="visually-hidden">Loading…</span>
+    <span class="visually-hidden">{{ 'Loading…' | t }}</span>
   </div>
 </div>
 <div class="modal fade" id="postCategoryModal" tabindex="-1" aria-labelledby="postCategoryModalLabel">
@@ -151,9 +151,9 @@
     <div class="modal-content">
       <div class="modal-header bg-success py-2">
         <h5 class="modal-title text-white" id="postCategoryModalLabel">
-          {{ postCategoryModalTitle }}
+          {{ postCategoryModalTitle | t }}
         </h5>
-        <button type="button" class="btn ms-auto" data-bs-dismiss="modal" aria-label="Close"
+        <button type="button" class="btn ms-auto" data-bs-dismiss="modal" [attr.aria-label]="'Close' | t"
           (click)="postCategoryModal.hide()">
           <i class="fa fa-close btn-flat text-white"></i>
         </button>
@@ -169,12 +169,12 @@
               [ngClass]="{'mb-3':i<postCategoriesFormArray.controls.length-1}">
               <div [formGroupName]="i" class="py-3 flex-grow-1">
                 <div class="form-group p-2">
-                  <label for="postCategory-name" class="form-label mb-2">Name</label>
+                  <label for="postCategory-name" class="form-label mb-2">{{ 'Name' | t }}</label>
                   <input class="form-control" type="text" placeholder="" formControlName="name"
                     id="postCategory-name" />
                 </div>
                 <div class="form-group p-2">
-                  <label for="postCategory-gu-name" class="form-label mb-2">Description</label>
+                  <label for="postCategory-gu-name" class="form-label mb-2">{{ 'Description' | t }}</label>
                   <input class="form-control" type="text" placeholder="" formControlName="description"
                     id="postCategory-gu-name" />
                 </div>
@@ -182,7 +182,7 @@
               <ng-container *ngIf="currentForm.get('postCategories').value.length > 1">
                 <button type="button" class="btn btn-outline-danger btn-sm my-3 position-absolute top-0 end-0 me-3"
                   (click)="removePostCategory(i)">
-                  <i class="fa fa-trash me-2"></i>Remove
+                  <i class="fa fa-trash me-2"></i>{{ 'Remove' | t }}
                 </button>
               </ng-container>
             </div>
@@ -191,13 +191,13 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-primary text-white" (click)="addPostCategory()" *ngIf="!needUpdate">
-          <i class="fa fa-plus me-2"></i>Add More
+          <i class="fa fa-plus me-2"></i>{{ 'Add another' | t }}
         </button>
         <button class="btn btn-md btn-success ms-2" (click)="savePostCategory()">
-          Save
+          {{ 'Save' | t }}
         </button>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" (click)="postCategoryModal.hide(false)">
-          Close
+          {{ 'Close' | t }}
         </button>
       </div>
     </div>

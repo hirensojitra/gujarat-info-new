@@ -5,6 +5,7 @@ import { PostSubcategoryRoutingModule } from './post-subcategory-routing.module'
 import { PostSubcategoryComponent } from './post-subcategory.component';
 import { SharedModule } from 'src/app/common/shared/shared.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 
 @NgModule({
@@ -12,6 +13,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
     PostSubcategoryComponent
   ],
   imports: [
+      I18nModule,
       CommonModule,
       PostSubcategoryRoutingModule,
       SharedModule,

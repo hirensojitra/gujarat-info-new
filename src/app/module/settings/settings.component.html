@@ -1,11 +1,11 @@
 <div class="acct">
-  <h1 class="acct-title">My Account</h1>
-  <nav class="acct-tabs" aria-label="Account sections">
+  <h1 class="acct-title">{{ 'My Account' | t }}</h1>
+  <nav class="acct-tabs" [attr.aria-label]="'Account sections' | t">
     <a routerLink="profile" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <i class="fa fa-user-o" aria-hidden="true"></i>My profile
+      <i class="fa fa-user-o" aria-hidden="true"></i>{{ 'My profile' | t }}
     </a>
     <a routerLink="security" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <i class="fa fa-lock" aria-hidden="true"></i>Login &amp; security
+      <i class="fa fa-lock" aria-hidden="true"></i>{{ 'Login & security' | t }}
     </a>
   </nav>
   <router-outlet></router-outlet>

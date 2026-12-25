@@ -11,6 +11,7 @@ import {
   TrackService,
   TrackSubmission,
 } from 'src/app/common/services/track.service';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.service';
 import {
@@ -81,7 +82,8 @@ export class ContactDetailComponent implements OnInit, OnDestroy {
     private router: Router,
     private trackService: TrackService,
     private toast: ToastService,
-    private confirmDialog: ConfirmDialogService
+    private confirmDialog: ConfirmDialogService,
+    private i18n: I18n
   ) {}
 
   ngOnInit(): void {
@@ -166,7 +168,7 @@ export class ContactDetailComponent implements OnInit, OnDestroy {
     }
     if (!this.edit.tags.some((t) => t.toLowerCase() === tag.toLowerCase())) {
       if (this.edit.tags.length >= this.MAX_TAGS) {
-        this.toast.show(`A contact can have at most ${this.MAX_TAGS} tags.`, { class: 'bg-warning text-dark', delay: 3000 });
+        this.toast.show(this.i18n.t('A contact can have at most {n} tags.', { n: this.MAX_TAGS }), { class: 'bg-warning text-dark', delay: 3000 });
         return;
       }
       this.edit.tags.push(tag);
@@ -286,7 +288,7 @@ export class ContactDetailComponent implements OnInit, OnDestroy {
       const ok = await this.confirmDialog.ask({
         title: 'Contact this person again?',
         message: 'Do this only if they asked to be contacted again. It is recorded in the activity log.',
-        subject: `${this.contact.name || 'No name'} · ${formatMobile(this.contact.mobile)}`,
+        subject: `${this.contact.name || this.i18n.t('No name')} · ${formatMobile(this.contact.mobile)}`,
         confirmText: 'Allow contact',
         danger: false,
       });
@@ -311,8 +313,8 @@ export class ContactDetailComponent implements OnInit, OnDestroy {
     const n = this.submissions.length;
     const ok = await this.confirmDialog.ask({
       title: 'Delete this person everywhere?',
-      message: `Their contact, notes and all ${n} form${n === 1 ? '' : 's'} they filled in are removed for good. Use this when someone asks to be deleted.`,
-      subject: `${this.contact.name || 'No name'} · ${formatMobile(this.contact.mobile)}`,
+      message: this.i18n.t('Their contact, their notes and the {n} form they filled in are removed for good. Use this when someone asks to be deleted.|Their contact, their notes and all {n} forms they filled in are removed for good. Use this when someone asks to be deleted.', { n }),
+      subject: `${this.contact.name || this.i18n.t('No name')} · ${formatMobile(this.contact.mobile)}`,
       confirmText: 'Delete everywhere',
       danger: true,
     });
@@ -357,7 +359,7 @@ export class ContactDetailComponent implements OnInit, OnDestroy {
 
   /** Used by the route: ask before leaving with unsaved changes. */
   canLeave(): boolean {
-    return !this.dirty || confirm('You have unsaved changes to this contact. Leave without saving?');
+    return !this.dirty || confirm(this.i18n.t('You have unsaved changes to this contact. Leave without saving?'));
   }
 
   @HostListener('window:beforeunload', ['$event'])

@@ -6,9 +6,8 @@ const routes: Routes = [{
   path: '',
   component: ImageListComponent,
   data: {
-    title: 'Image List',
-    breadcrumb: 'Image List',
-    description: 'Your Page Description'
+    title: 'All posters',
+    breadcrumb: 'All posters',
   }
 }]
 

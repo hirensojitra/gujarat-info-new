@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { ImgUploadRoutingModule } from './img-upload-routing.module';
 import { ImgUploadComponent } from './img-upload.component';
 import { FormsModule } from '@angular/forms';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 
 @NgModule({
@@ -11,6 +12,7 @@ import { FormsModule } from '@angular/forms';
     ImgUploadComponent
   ],
   imports: [
+    I18nModule,
     CommonModule,
     ImgUploadRoutingModule,
     FormsModule

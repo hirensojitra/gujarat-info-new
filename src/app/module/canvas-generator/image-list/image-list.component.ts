@@ -33,6 +33,8 @@ import {
   Pagination,
 } from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
+import { I18n } from 'src/app/common/i18n/i18n.service';
+import { placeName } from 'src/app/common/helpers/place.helper';
 
 type SortBy = 'created_at' | 'title' | 'download_counter';
 
@@ -104,13 +106,17 @@ export class ImageListComponent implements OnInit, OnDestroy {
     private statesSvc: StatesService,
     private authSvc: AuthenticationService,
     private roleSvc: RoleService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    readonly i18n: I18n
   ) {}
+
+  readonly placeName = placeName;
 
   /** Which state a poster is for, when that needs saying: with one state, only "All states" does. */
   stateLabel(post: MinimalPost): string {
-    if (!post.state_id) return 'All states';
-    return this.states.length > 1 ? this.states.find((state) => state.id === post.state_id)?.name || '' : '';
+    if (!post.state_id) return this.i18n.t('All states');
+    const state = this.states.length > 1 && this.states.find((s) => s.id === post.state_id);
+    return state ? placeName(state, this.i18n.lang()) : '';
   }
 
   ngOnInit(): void {

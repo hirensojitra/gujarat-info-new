@@ -6,6 +6,9 @@ import { ConfirmDialogService } from 'src/app/common/services/confirm-dialog.ser
 import { IndianState, StateInput, StateLanguage, StatesService, errorText } from 'src/app/common/services/states.service';
 import { ToastService } from 'src/app/common/services/toast.service';
 import { INDIAN_STATES } from './indian-states';
+import { I18n } from 'src/app/common/i18n/i18n.service';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
+import { placeName } from 'src/app/common/helpers/place.helper';
 
 const COMMON = ['en', 'hi'];
 
@@ -13,7 +16,7 @@ const COMMON = ['en', 'hi'];
 @Component({
   selector: 'app-states',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, I18nModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './states.component.html',
   styleUrl: './states.component.scss',
@@ -21,6 +24,8 @@ const COMMON = ['en', 'hi'];
 export class StatesComponent implements OnInit {
   private service = inject(StatesService);
   private toast = inject(ToastService);
+  readonly i18n = inject(I18n);
+  readonly placeName = placeName;
   private confirm = inject(ConfirmDialogService);
 
   readonly states = signal<IndianState[]>([]);
@@ -103,7 +108,7 @@ export class StatesComponent implements OnInit {
     try {
       await firstValueFrom(this.service.saveState(this.editing()?.id ?? null, input));
       this.dialog().nativeElement.close();
-      this.toast.show(`${input.name} saved`, { class: 'bg-success', title: 'States' });
+      this.toast.show(this.i18n.t('{name} saved', { name: placeName(input, this.i18n.lang()) }), { class: 'bg-success', title: 'States' });
       await this.load();
     } catch (error) {
       this.problem.set(errorText(error));
@@ -114,7 +119,7 @@ export class StatesComponent implements OnInit {
 
   async remove(state: IndianState): Promise<void> {
     const sure = await this.confirm.ask({
-      title: `Delete ${state.name}?`,
+      title: this.i18n.t('Delete {name}?', { name: placeName(state, this.i18n.lang()) }),
       message: 'Its languages and name are removed. This cannot be undone.',
       confirmText: 'Delete state',
       danger: true,

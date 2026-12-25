@@ -7,7 +7,7 @@ const routes: Routes = [{
   component: PostGenerateComponent,
   // Ask before leaving with unsaved changes.
   canDeactivate: [(component: PostGenerateComponent) => component.canLeave()],
-  data: { title: 'Post Generate', breadcrumb: 'Post Generate' }
+  data: { title: 'Poster maker', breadcrumb: 'Poster maker' }
 }];
 
 @NgModule({

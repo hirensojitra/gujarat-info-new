@@ -6,6 +6,7 @@ import { AccordionActiveDirective } from '../directives/accordion-active.directi
 import { SelectDropdownDirective } from '../directives/select-dropdown.directive';
 import { AsteriskDirective } from '../directives/asterisk.directive';
 import { DraggableDirective } from '../directives/draggable.directive';  // Add this line
+import { I18nModule } from '../i18n/i18n.module';
 import { KeysPipe } from '../pipes/keys.pipe';
 import { ColorService } from '../services/color.service';
 import { ColorPickerComponent } from '../controllers/color-picker/color-picker.component';
@@ -25,7 +26,8 @@ import { SquareSizeDirective } from '../directives/square-size.directive';
   imports: [
     ReactiveFormsModule,
     CommonModule,
-    FormsModule
+    FormsModule,
+    I18nModule
   ],
   declarations: [
     TextBoxSettingsComponent,

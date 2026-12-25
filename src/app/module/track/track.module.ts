@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSortModule } from '@angular/material/sort';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -15,6 +15,8 @@ import { MatRippleModule } from '@angular/material/core';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
+import { PaginatorTexts } from 'src/app/common/i18n/paginator-texts';
 import { TrackRoutingModule } from './track-routing.module';
 import { TrackViewComponent } from './track-view/track-view.component';
 import { TrackListComponent } from './track-list/track-list.component';
@@ -36,6 +38,7 @@ import { PrivacyComponent } from './privacy/privacy.component';
   ],
   imports: [
     CommonModule,
+    I18nModule,
     TrackRoutingModule,
 
     FormsModule,
@@ -54,6 +57,7 @@ import { PrivacyComponent } from './privacy/privacy.component';
     MatRippleModule,
     MatChipsModule,
     MatProgressSpinnerModule
-  ]
+  ],
+  providers: [{ provide: MatPaginatorIntl, useClass: PaginatorTexts }]
 })
 export class TrackModule { }

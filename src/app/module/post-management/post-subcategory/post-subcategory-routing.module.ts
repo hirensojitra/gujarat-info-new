@@ -5,7 +5,7 @@ import { PostSubcategoryComponent } from './post-subcategory.component';
 const routes: Routes = [{
   path: '',
   component: PostSubcategoryComponent,
-  data: { title: 'PostSubcategory New', breadcrumb:'PostSubcategory New' }
+  data: { title: 'Subcategories' }
 }];
 
 @NgModule({

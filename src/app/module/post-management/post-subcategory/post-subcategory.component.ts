@@ -49,7 +49,7 @@ export class PostSubcategoryComponent
   // Modal & form
   currentForm!: FormGroup;
   needUpdate = false;
-  modalTitle = 'Add PostSubcategory';
+  modalTitle = 'Add subcategory';
   public modal!: any;
   public modalEl!: any;
   private modalOpts = { backdrop: false, keyboard: false };
@@ -199,7 +199,7 @@ export class PostSubcategoryComponent
   openAdd(): void {
     console.log(`${this.seq++} - openAdd`);
     this.needUpdate = false;
-    this.modalTitle = 'Add PostSubcategory';
+    this.modalTitle = 'Add subcategory';
     this.currentForm.setControl(
       'postSubcategories',
       this.fb.array([this.makeFormGroup()])
@@ -210,7 +210,7 @@ export class PostSubcategoryComponent
   openEdit(item: PostSubcategory): void {
     console.log(`${this.seq++} - openEdit`);
     this.needUpdate = true;
-    this.modalTitle = 'Edit PostSubcategory';
+    this.modalTitle = 'Edit subcategory';
     this.currentForm.setControl(
       'postSubcategories',
       this.fb.array([this.makeEditForm(item)])
@@ -223,7 +223,7 @@ export class PostSubcategoryComponent
     const sel = this.postSubcategories.filter((x) => x.selected);
     if (!sel.length) return;
     this.needUpdate = true;
-    this.modalTitle = 'Edit Selected PostSubcategories';
+    this.modalTitle = 'Edit subcategories';
     const groups = sel.map((x) => this.makeEditForm(x));
     this.currentForm.setControl('postSubcategories', this.fb.array(groups));
     this.modal.show();

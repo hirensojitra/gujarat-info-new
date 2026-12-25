@@ -7,18 +7,18 @@
       <!-- Header -->
       <div class="d-flex justify-content-between align-items-end mb-4 animate-fade-in">
         <div>
-          <h2 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.5px;">Tracking Analytics</h2>
-          <p class="text-muted mb-0">Form submissions saved when people generate your posters.</p>
+          <h2 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.5px;">{{ 'Tracking' | t }}</h2>
+          <p class="text-muted mb-0">{{ 'Form submissions saved when people generate your posters.' | t }}</p>
         </div>
         
         <div class="d-flex align-items-end gap-3 flex-wrap">
         <a routerLink="/track/contacts" class="btn btn-primary rounded-pill px-4 mb-2">
-          <mat-icon inline="true" class="me-1">people</mat-icon> Contacts
+          <mat-icon inline="true" class="me-1">people</mat-icon> {{ 'Contacts' | t }}
         </a>
         <!-- Search Bar -->
         <mat-form-field appearance="outline" class="search-field bg-white rounded-3 shadow-sm mb-0">
           <mat-icon matPrefix class="text-muted opacity-75">search</mat-icon>
-          <input matInput placeholder="Search posters" [value]="searchTerm" (input)="onSearchChange($event)">
+          <input matInput [placeholder]="'Search posters' | t" [value]="searchTerm" (input)="onSearchChange($event)">
         </mat-form-field>
         </div>
       </div>
@@ -26,15 +26,15 @@
       <!-- Loading State -->
       <div *ngIf="loading" class="d-flex flex-column justify-content-center align-items-center py-5 animate-fade-in mt-5">
         <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
-          <span class="visually-hidden">Loading Analytics...</span>
+          <span class="visually-hidden">{{ 'Loading tracking list...' | t }}</span>
         </div>
-        <p class="mt-3 fw-medium text-muted">Loading tracking list...</p>
+        <p class="mt-3 fw-medium text-muted">{{ 'Loading tracking list...' | t }}</p>
       </div>
 
       <!-- Error State -->
       <div *ngIf="!loading && errorMessage" class="alert alert-danger d-flex align-items-center justify-content-between gap-3">
-        <span><mat-icon inline="true" class="me-1">error_outline</mat-icon>{{ errorMessage }}</span>
-        <button mat-stroked-button color="warn" (click)="loadPosters()"><mat-icon>refresh</mat-icon> Try again</button>
+        <span><mat-icon inline="true" class="me-1">error_outline</mat-icon>{{ errorMessage | t }}</span>
+        <button mat-stroked-button color="warn" (click)="loadPosters()"><mat-icon>refresh</mat-icon> {{ 'Try again' | t }}</button>
       </div>
 
       <!-- Material Table Card -->
@@ -45,7 +45,7 @@
             
             <!-- Identifier Column -->
             <ng-container matColumnDef="img_id">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header class="fw-bold text-uppercase text-secondary"> Identifier </th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t" class="fw-bold text-uppercase text-secondary"> {{ 'Poster' | t }} </th>
               <td mat-cell *matCellDef="let poster" class="py-3">
                 <div class="d-flex align-items-center gap-3">
                   <div class="position-relative flex-shrink-0" style="width:52px;height:52px;">
@@ -58,7 +58,7 @@
                   </div>
                   <div>
                     <h6 class="mb-0 fw-bold text-dark">{{ poster.title || poster.img_id }}</h6>
-                    <small class="text-muted">{{ poster.title ? poster.img_id : 'Poster no longer exists' }}</small>
+                    <small class="text-muted">{{ poster.title ? poster.img_id : ('Poster no longer exists' | t) }}</small>
                   </div>
                 </div>
               </td>
@@ -66,35 +66,35 @@
 
             <!-- Downloads Column -->
             <ng-container matColumnDef="total_downloads">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header class="text-center fw-bold text-uppercase text-secondary"> Submissions </th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t" class="text-center fw-bold text-uppercase text-secondary"> {{ 'Submissions' | t }} </th>
               <td mat-cell *matCellDef="let poster" class="text-center">
                 <div class="d-inline-flex flex-column align-items-center justify-content-center border rounded-3 px-3 py-1 bg-white shadow-sm">
                   <span class="fs-4 fw-bold text-primary">{{ poster.total_downloads }}</span>
-                  <span class="text-muted" style="font-size: 0.75rem; text-transform: uppercase;">Forms filled</span>
+                  <span class="text-muted" style="font-size: 0.75rem; text-transform: uppercase;">{{ 'Forms filled' | t }}</span>
                 </div>
-                <div class="small text-muted mt-1">{{ poster.unique_contacts }} {{ poster.unique_contacts === 1 ? 'person' : 'people' }}</div>
+                <div class="small text-muted mt-1">{{ '{n} person|{n} people' | t: { n: poster.unique_contacts } }}</div>
               </td>
             </ng-container>
 
             <!-- Latest Activity Column -->
             <ng-container matColumnDef="latest_download">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header class="text-center fw-bold text-uppercase text-secondary"> Recent Activity </th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header [sortActionDescription]="'Sort' | t" class="text-center fw-bold text-uppercase text-secondary"> {{ 'Last form' | t }} </th>
               <td mat-cell *matCellDef="let poster" class="text-center">
                 <div class="d-flex flex-column align-items-center">
-                  <span class="fw-semibold text-dark">{{ poster.latest_download ? (poster.latest_download | date:'mediumDate') : '—' }}</span>
-                  <span class="text-muted small"><mat-icon inline="true" class="me-1 opacity-50">schedule</mat-icon>{{ poster.latest_download ? (poster.latest_download | date:'shortTime') : 'No activity' }}</span>
+                  <span class="fw-semibold text-dark">{{ poster.latest_download ? (poster.latest_download | day) : '—' }}</span>
+                  <span class="text-muted small"><mat-icon inline="true" class="me-1 opacity-50">schedule</mat-icon>{{ poster.latest_download ? (poster.latest_download | day: 'clock') : ('No activity' | t) }}</span>
                 </div>
               </td>
             </ng-container>
 
             <!-- Actions Column -->
             <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef class="text-center fw-bold text-uppercase text-secondary"> Action Center </th>
+              <th mat-header-cell *matHeaderCellDef class="text-center fw-bold text-uppercase text-secondary"> {{ 'Actions' | t }} </th>
               <td mat-cell *matCellDef="let poster" class="text-center">
                 <button mat-flat-button color="primary" [routerLink]="['/track', poster.img_id]" class="rounded-pill px-4 me-2">
-                  <mat-icon>visibility</mat-icon> View
+                  <mat-icon>visibility</mat-icon> {{ 'View' | t }}
                 </button>
-                <button mat-icon-button color="warn" *ngIf="canManage()" (click)="confirmDelete(poster)" [disabled]="deleting === poster.img_id" matTooltip="Delete tracking data">
+                <button mat-icon-button color="warn" *ngIf="canManage()" (click)="confirmDelete(poster)" [disabled]="deleting === poster.img_id" [matTooltip]="'Delete tracking data' | t">
                   <mat-icon>delete</mat-icon>
                 </button>
               </td>
@@ -109,8 +109,8 @@
                 <div class="empty-state-icon mx-auto mb-4 bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
                   <mat-icon class="text-primary" style="font-size: 2.5rem; width: 2.5rem; height: 2.5rem;">inbox</mat-icon>
                 </div>
-                <h4 class="fw-bold text-dark">No tracking data found</h4>
-                <p class="text-muted">Adjust the search, or wait for people to fill in a poster form.</p>
+                <h4 class="fw-bold text-dark">{{ 'No tracking data found' | t }}</h4>
+                <p class="text-muted">{{ 'Adjust the search, or wait for people to fill in a poster form.' | t }}</p>
               </td>
             </tr>
           </table>

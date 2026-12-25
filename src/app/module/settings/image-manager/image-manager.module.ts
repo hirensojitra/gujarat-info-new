@@ -10,10 +10,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSidenavModule } from '@angular/material/sidenav';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 @NgModule({
   declarations: [ImageManagerComponent],
   imports: [
+    I18nModule,
     CommonModule,
     ImageManagerRoutingModule,
     FormsModule,

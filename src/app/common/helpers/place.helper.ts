@@ -8,9 +8,9 @@ export interface PlaceOption {
 }
 
 /** A place's name in one language, or in English if it has none. */
-export function placeName(place: PlaceOption, lang: string | null | undefined): string {
+export function placeName(place: Omit<PlaceOption, 'id'>, lang: string | null | undefined): string {
   if (!lang || lang === 'en') return place.name;
-  return (lang === 'gu' ? place.gu_name : place.names?.[lang]) || place.name;
+  return (lang === 'gu' && place.gu_name) || place.names?.[lang] || place.name;
 }
 
 /** The list of all districts, the only one that isn't already inside one state. */
