@@ -9,8 +9,6 @@ import { Subject } from 'rxjs';
 import { ABSService } from './angular-bootstrap-sidebar.service';
 export interface MenuItem {
   label: string;
-  /** Short English name, shown smaller beside the label. */
-  en?: string;
   icon?: string;
   link?: string;
   title?: string;
@@ -158,22 +156,13 @@ export class ABSDirective implements OnInit, AfterViewInit {
         li.classList.add('nav-item');
         this.renderer.setAttribute(a, 'href', menuItem.link!);
         a.setAttribute('routerLinkActive', 'current');
-        a.setAttribute(
-          'title',
-          menuItem.en ? `${menuItem.label} (${menuItem.en})` : menuItem.label
-        );
+        a.setAttribute('title', menuItem.label);
         a.classList.add('nav-link', 'text-nowrap', 'link');
         const menuItemSpan = this.renderer.createElement('span');
         this.renderer.appendChild(
           menuItemSpan,
           this.renderer.createText(menuItem.label)
         );
-        if (menuItem.en) {
-          const english = this.renderer.createElement('small');
-          this.renderer.appendChild(english, this.renderer.createText(menuItem.en));
-          this.renderer.appendChild(menuItemSpan, this.renderer.createText(' '));
-          this.renderer.appendChild(menuItemSpan, english);
-        }
 
         if (menuItem.icon) {
           const menuItemIcon = this.renderer.createElement('i');

@@ -1,5 +1,5 @@
 // src/app/app.module.ts
-import { NgModule, inject } from '@angular/core';
+import { APP_INITIALIZER, NgModule, inject } from '@angular/core';
 import {
   BrowserModule,
   provideClientHydration,
@@ -31,6 +31,7 @@ import { CookieService } from 'ngx-cookie-service';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { AuthGuard } from './common/guards/auth.guard';
 
+import { I18n } from './common/i18n/i18n.service';
 import { ConfirmDialogComponent } from './common/component/confirm-dialog/confirm-dialog.component';
 @NgModule({
   declarations: [AppComponent],
@@ -49,6 +50,7 @@ import { ConfirmDialogComponent } from './common/component/confirm-dialog/confir
     provideHttpClient(withFetch(), withInterceptors([authTokenInterceptor])),
 
     AuthGuard,
+    { provide: APP_INITIALIZER, useFactory: (i18n: I18n) => () => i18n.start(), deps: [I18n], multi: true },
     {
       provide: HTTP_INTERCEPTORS,
       useClass: HttpLoaderInterceptor,

@@ -6,8 +6,8 @@ const routes: Routes = [{
   path: '',
   component: VerifyEmailComponent,
   data: {
-    title: 'PostNew | Register',
-    description: 'Login or register to PostNew portal for accessing services',
+    title: 'Sign in | PostNew',
+    description: 'Sign in to PostNew or create an account.',
     keywords: 'PostNew, login, register, portal',
     robots: 'index, follow',
     image: 'https://www.postnew.in/assets/images/jpg/share-1.jpg'

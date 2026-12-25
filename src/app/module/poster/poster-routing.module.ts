@@ -6,8 +6,8 @@ const routes: Routes = [{
   path: '',
   component: PosterComponent,
   data: {
-    title: 'પોસ્ટર બનાવો | PostNew',
-    description: 'તહેવાર, અભિનંદન, જન્મદિવસ, શ્રદ્ધાંજલી અને કાર્યક્રમનાં ગુજરાતી પોસ્ટર તમારા નામ અને ફોટા સાથે બનાવો.',
+    title: 'Make a poster | PostNew',
+    description: 'Make posters for festivals, congratulations, birthdays, tributes and events with your name and photo.',
     robots: 'index, follow',
   }
 }];

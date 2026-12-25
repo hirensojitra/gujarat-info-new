@@ -16,7 +16,7 @@ $wide: 768px;
   min-height: 100dvh;
   background: #eceff6;
   color: $ink;
-  font: 400 16px/1.55 'Hind Vadodara', sans-serif;
+  font: 400 16px/1.55 'Hind Vadodara', 'Hind', sans-serif;
 }
 
 .ab-brand,
@@ -28,6 +28,7 @@ main {
 .ab-brand {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: 52px;
   background: #fff;
 
@@ -50,7 +51,7 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font-family: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
   font-weight: 700;
   line-height: 1.25;
   text-wrap: balance;
@@ -105,11 +106,11 @@ p {
   border-radius: 12px;
   background: $blue;
   color: #fff;
-  font: 700 18px/1.25 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font: 700 18px/1.25 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
   text-decoration: none;
 
   small {
-    font: 400 14px 'Hind Vadodara', sans-serif;
+    font: 400 14px 'Hind Vadodara', 'Hind', sans-serif;
   }
 
   &:hover {

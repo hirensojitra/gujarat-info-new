@@ -1,9 +1,11 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Injectable, Inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
 import { filter, map } from 'rxjs/operators';
+import { I18n } from '../i18n/i18n.service';
+import { DEFAULT_LANGUAGE, LANGUAGES } from '../i18n/languages';
 
 @Injectable({
   providedIn: 'root',
@@ -14,9 +16,18 @@ export class SEOService {
     private metaService: Meta,
     private router: Router,
     private activatedRoute: ActivatedRoute,
-    @Inject(PLATFORM_ID) private platformId: Object,
-    @Inject(DOCUMENT) private document: Document
-  ) { }
+    @Inject(DOCUMENT) private document: Document,
+    private i18n: I18n
+  ) {
+    // A page that has since set its own title (a poster) keeps it.
+    this.i18n.changed.subscribe(() => {
+      if (this.shown && this.titleService.getTitle() === this.shownTitle) this.show(this.shown);
+    });
+  }
+
+  /** What the current page's route says about itself, in English. */
+  private shown: any;
+  private shownTitle = '';
 
   initSEO() {
     this.router.events
@@ -31,15 +42,17 @@ export class SEOService {
         })
       )
       .subscribe((data) => {
-        if (isPlatformBrowser(this.platformId)) {
-          this.updateTitle(data['title']);
-          this.updateMetaTags(data);
-        } else {
-          // If server-side, you can set up your meta tags here.
-          this.updateTitle(data['title']);
-          this.updateMetaTags(data);
-        }
+        this.show(data);
       });
+  }
+
+  private show(data: any) {
+    this.shown = data;
+    const text = (value?: string) => (value ? this.i18n.t(value) : value);
+    const told = { ...data, title: text(data['title']), description: text(data['description']) };
+    this.updateTitle(told.title);
+    this.updateMetaTags(told);
+    this.shownTitle = this.titleService.getTitle();
   }
 
   updateTitle(title: string) {
@@ -72,12 +85,22 @@ export class SEOService {
   /** The page's one address for Google and link previews. Pages that don't name one have none. */
   private updateCanonical(url?: string) {
     this.document.querySelector('link[rel="canonical"]')?.remove();
+    this.document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
     this.metaService.removeTag('property="og:url"');
+    this.metaService.updateTag({ property: 'og:locale', content: `${this.i18n.lang()}_IN` });
     if (!url) return;
-    const link = this.document.createElement('link');
-    link.setAttribute('rel', 'canonical');
-    link.setAttribute('href', url);
-    this.document.head.appendChild(link);
-    this.metaService.updateTag({ property: 'og:url', content: url });
+    const add = (rel: string, href: string, hreflang?: string) => {
+      const link = this.document.createElement('link');
+      link.setAttribute('rel', rel);
+      if (hreflang) link.setAttribute('hreflang', hreflang);
+      link.setAttribute('href', href);
+      this.document.head.appendChild(link);
+    };
+    const own = this.i18n.inLink(url);
+    add('canonical', own);
+    // The same page in each language, so Google can show people theirs.
+    LANGUAGES.forEach(({ code }) => add('alternate', code === DEFAULT_LANGUAGE ? url : `${url}?lang=${code}`, code));
+    add('alternate', url, 'x-default');
+    this.metaService.updateTag({ property: 'og:url', content: own });
   }
 }

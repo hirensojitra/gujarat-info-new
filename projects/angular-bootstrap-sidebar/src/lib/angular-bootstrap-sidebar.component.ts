@@ -23,6 +23,7 @@ export class ABSComponent implements OnInit, OnDestroy {
   @Output() menuActiveChange = new EventEmitter<boolean>();
   @Input() menuHover: any;
   @Input() toggleOutside: boolean | undefined;
+  @Input() closeLabel = 'Close menu';
   @Input() logo: string | undefined;
   @Input() compactLogo: string | undefined;
   public menuStatus = false;

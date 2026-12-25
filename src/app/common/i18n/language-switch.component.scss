@@ -1,0 +1,152 @@
+// Sizes are in px: the site shrinks rem to 11px on phones, too small to read or tap here.
+$ink: #1e2333;
+$line: #c5cad8;
+$blue: #3963ee;
+$display: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', sans-serif;
+
+:host {
+  display: block;
+  flex: none;
+}
+
+button {
+  font: 600 16px/1.3 $display;
+}
+
+.ls-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: $ink;
+
+  .fa {
+    font-size: 20px;
+  }
+
+  &:hover span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.ls-light {
+  color: #fff;
+
+  @media (max-width: 767.98px) {
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+  }
+}
+
+dialog {
+  width: min(360px, calc(100vw - 28px));
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  color: $ink;
+  font: 400 16px/1.5 'Hind Vadodara', 'Hind', sans-serif;
+
+  &::backdrop {
+    background: rgba(30, 35, 51, 0.55);
+  }
+}
+
+.ls-box {
+  padding: 14px 16px 18px;
+}
+
+.ls-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+
+  h2 {
+    margin: 0;
+    font: 700 20px/1.3 $display;
+  }
+}
+
+.ls-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: 0;
+  background: none;
+  color: $ink;
+  font-size: 28px;
+  line-height: 1;
+}
+
+select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 14px;
+  padding: 6px 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background-color: #fff;
+  color: $ink;
+  font: 400 16px/1.4 'Hind Vadodara', 'Hind', sans-serif;
+}
+
+ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 14px;
+    border: 1px solid $line;
+    border-radius: 8px;
+    background: #fff;
+    color: $ink;
+    font-size: 18px;
+
+    &:hover {
+      border-color: $ink;
+    }
+
+    &[aria-pressed='true'] {
+      border-color: $blue;
+      box-shadow: inset 0 0 0 1px $blue;
+
+      .fa {
+        color: $blue;
+      }
+    }
+  }
+}
+
+p {
+  margin: 12px 0 0;
+  color: #b3261e;
+}
+
+:is(button, select):focus-visible {
+  outline: 3px solid $blue;
+  outline-offset: 2px;
+}
+
+.ls-light:focus-visible {
+  outline-color: #fff;
+}

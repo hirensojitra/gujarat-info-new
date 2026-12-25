@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, Input } from '@angular/core';
+import { I18n } from '../../i18n/i18n.service';
 import { Subscription, Observable, of } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { NavigationEnd, Router } from '@angular/router';
@@ -35,9 +36,10 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
   private subscriptions = new Subscription();
 
   originalMenu: MenuItem[] = ADMIN_MENU;
-  filteredMenu$: Observable<MenuItem[]>;
+  filteredMenu: MenuItem[] | null = null;
 
   constructor(
+    private i18n: I18n,
     private router: Router,
     public ABSService: ABSService,
     private authService: AuthenticationService,
@@ -53,6 +55,8 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
         .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
         .subscribe((e) => (this.sectionTitle = this.sectionFor(e.urlAfterRedirects)))
     );
+
+    this.subscriptions.add(this.i18n.changed.subscribe(() => this.showMenu()));
 
     // Track current user for display
     this.subscriptions.add(
@@ -77,7 +81,7 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
           this.userFullName = [first, last].filter(Boolean).join(' ') || 'User Name';
           this.imageUrl = this.photoUrlFor(user);
           this.initials = (first.charAt(0) + last.charAt(0)).toUpperCase() || 'U';
-          this.filteredMenu$ = of(this.filterMenuItemsByRole(roles));
+          this.showMenu();
         })
     );
   }
@@ -124,7 +128,13 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
     return best.label;
   }
 
-  private filterMenuItemsByRole(userRoles: string[]): MenuItem[] {
-    return filterMenuByRole(this.originalMenu, userRoles);
+  /** The sidebar draws the labels as they are, so they are translated here. */
+  private showMenu(): void {
+    const translate = (item: MenuItem): MenuItem => ({
+      ...item,
+      label: this.i18n.t(item.label),
+      subItems: item.subItems?.map(translate),
+    });
+    this.filteredMenu = filterMenuByRole(this.originalMenu, this.roles).map(translate);
   }
 }

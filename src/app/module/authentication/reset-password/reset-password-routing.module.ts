@@ -6,8 +6,8 @@ const routes: Routes = [{
     path: '',
     component: ResetPasswordComponent,
     data: {
-      title: 'Reset Password',
-      description: 'Reset your password using email',
+      title: 'Reset password | PostNew',
+      description: 'Sign in to PostNew or create an account.',
       keywords: 'Forgot password, reset password',
       robots: 'noindex, nofollow'
     }

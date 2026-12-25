@@ -1,3 +1,4 @@
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -20,6 +21,7 @@ export class LoginComponent implements OnInit {
   private returnUrl = '/home';
 
   constructor(
+    private i18n: I18n,
     private fb: FormBuilder,
     private loginService: LoginService,
     private authService: AuthenticationService,
@@ -54,7 +56,7 @@ export class LoginComponent implements OnInit {
         // Two-step sign-in on: the code comes next, on its own page.
         if (this.twoStep.handOff(res, { rememberMe: input.rememberMe, returnUrl: this.returnUrl })) return;
         this.authService.saveSession(res.token, res.user, input.rememberMe);
-        this.toast.show('Login successful!', { class: 'bg-success' });
+        this.toast.show(this.i18n.t('Login successful!'), { class: 'bg-success' });
         if (res.user.email_verified) {
           this.router.navigateByUrl(this.returnUrl);
         } else {
@@ -66,7 +68,7 @@ export class LoginComponent implements OnInit {
       error: (err) => {
         this.loading = false;
         
-        this.toast.show(err.message || 'Login failed.', { class: 'bg-danger' });
+        this.toast.show(this.i18n.t(err.message || 'Login failed.'), { class: 'bg-danger' });
       },
     });
   }

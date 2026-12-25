@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 
 @Component({
   selector: 'app-privacy-policy',
@@ -6,5 +7,6 @@ import { Component } from '@angular/core';
   styleUrl: './privacy-policy.component.scss'
 })
 export class PrivacyPolicyComponent {
+  readonly i18n = inject(I18n);
 
 }

@@ -1,33 +1,33 @@
 <div class="dash">
-  <h2 class="dash-hello">નમસ્તે{{ firstName ? ', ' + firstName : '' }}</h2>
+  <h2 class="dash-hello">{{ firstName ? ('Hello, {name}' | t: { name: firstName }) : ('Hello' | t) }}</h2>
 
-  <p *ngIf="state === 'loading'" class="dash-wait" role="status">લોડ થઈ રહ્યું છે… <span lang="en">Loading</span></p>
+  <p *ngIf="state === 'loading'" class="dash-wait" role="status">{{ 'Loading…' | t }}</p>
 
   <div *ngIf="state === 'failed'" class="dash-note" role="alert">
-    <p>તમારું મેનૂ લોડ થયું નથી. ઇન્ટરનેટ તપાસીને ફરી પ્રયાસ કરો. <span lang="en">Your menu did not load.</span></p>
-    <button type="button" (click)="retryMenu()">ફરી પ્રયાસ કરો <span lang="en">Try again</span></button>
+    <p>{{ 'Your menu did not load. Check your internet and try again.' | t }}</p>
+    <button type="button" (click)="retryMenu()">{{ 'Try again' | t }}</button>
   </div>
 
   <ng-container *ngIf="state === 'ready'">
     <div *ngIf="statsFailed$ | async" class="dash-note" role="status">
-      <p>કેટલાક આંકડા લોડ થયા નથી. <span lang="en">Some counts did not load.</span></p>
-      <button type="button" (click)="showCards()">ફરી પ્રયાસ કરો <span lang="en">Try again</span></button>
+      <p>{{ 'Some counts did not load.' | t }}</p>
+      <button type="button" (click)="showCards()">{{ 'Try again' | t }}</button>
     </div>
 
     <section *ngFor="let group of groups; trackBy: trackById" [attr.aria-labelledby]="'dash-' + group.id">
-      <h3 class="dash-group" [id]="'dash-' + group.id">{{ group.label }} <span lang="en">{{ group.en }}</span></h3>
+      <h3 class="dash-group" [id]="'dash-' + group.id">{{ group.label | t }}</h3>
       <ul class="dash-grid">
         <li *ngFor="let card of group.cards; trackBy: trackByLink" class="dash-card">
           <a class="dash-main" [routerLink]="card.link">
             <i class="fa" [ngClass]="card.icon" aria-hidden="true"></i>
             <span class="dash-text">
-              <span class="dash-title">{{ card.label }} <span lang="en">{{ card.en }}</span></span>
-              <span *ngIf="(card.stat$ | async)?.text as stat" class="dash-stat">{{ stat }}</span>
+              <span class="dash-title">{{ card.label | t }}</span>
+              <span *ngIf="(card.stat$ | async)?.counts as counts" class="dash-stat"><ng-container *ngFor="let count of counts; let last = last">{{ count.text | t: { n: count.n } }}{{ last ? '' : ', ' }}</ng-container></span>
             </span>
           </a>
-          <ul *ngIf="card.pages.length > 1" class="dash-pages" [attr.aria-label]="card.label">
+          <ul *ngIf="card.pages.length > 1" class="dash-pages" [attr.aria-label]="card.label | t">
             <li *ngFor="let page of card.pages; trackBy: trackByLink">
-              <a [routerLink]="page.link">{{ page.label }} <span lang="en">{{ page.en }}</span></a>
+              <a [routerLink]="page.link">{{ page.label | t }}</a>
             </li>
           </ul>
         </li>

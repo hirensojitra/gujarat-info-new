@@ -13,8 +13,8 @@
       [@toastAnimation]
     >
       <div class="toast-header">
-        <strong class="me-auto">{{ toast.title || "Notification" }}</strong>
-        <small>{{ toast.time || "Now" }}</small>
+        <strong class="me-auto">{{ toast.title || ('Notification' | t) }}</strong>
+        <small>{{ toast.time || ('Now' | t) }}</small>
         <button
           type="button"
           class="btn-close"

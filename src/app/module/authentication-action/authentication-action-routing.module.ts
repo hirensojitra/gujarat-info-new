@@ -7,8 +7,8 @@ const routes: Routes = [
     path: '',
     component: AuthenticationActionComponent,
     data: {
-      title: 'PostNew | Authentication Action',
-      description: 'Login or register to PostNew portal for accessing services',
+      title: 'Sign in | PostNew',
+      description: 'Sign in to PostNew or create an account.',
       keywords: 'PostNew, login, register, authentication Action, portal',
       robots: 'index, follow',
     },

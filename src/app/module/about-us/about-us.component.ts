@@ -5,10 +5,12 @@ import {
   OnInit,
   PLATFORM_ID,
   TransferState,
+  computed,
   inject,
   makeStateKey,
   signal,
 } from '@angular/core';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { isPlatformBrowser } from '@angular/common';
 import { Subscription, forkJoin, map } from 'rxjs';
 
@@ -34,6 +36,7 @@ const SERVER_WAIT_MS = 1500;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AboutUsComponent implements OnInit, OnDestroy {
+  private readonly i18n = inject(I18n);
   private readonly posts = inject(NewPostDetailService);
   private readonly transferState = inject(TransferState);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -43,8 +46,9 @@ export class AboutUsComponent implements OnInit, OnDestroy {
   readonly shown = signal<AboutPosters | null>(null);
   readonly preview = `${environment.MasterApi}/thumb-images/`;
   /** Opens a chat with the first message already written. */
-  readonly whatsapp =
-    'https://wa.me/919429558759?text=' + encodeURIComponent('નમસ્તે, મારે PostNew પર પોસ્ટર મુકાવવું છે.');
+  readonly whatsapp = computed(
+    () => 'https://wa.me/919429558759?text=' + encodeURIComponent(this.i18n.t('Hello, I would like to have a poster on PostNew.'))
+  );
 
   ngOnInit(): void {
     if (this.isBrowser) {

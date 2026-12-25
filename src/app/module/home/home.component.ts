@@ -11,7 +11,7 @@ import { UserPublicInfo } from 'src/app/graphql/types/login.types';
 })
 export class HomeComponent implements OnInit {
   user: UserPublicInfo | null = null;
-  welcomeMessage = '';
+  displayName = '';
   isLoggedIn:boolean;
   constructor(private authService: AuthenticationService) {}
   async ngOnInit(): Promise<void> {
@@ -19,12 +19,7 @@ export class HomeComponent implements OnInit {
     this.authService.user$.subscribe((user) => {
       this.user = user;
       // this.isLoggedIn = !!user; // Make isLoggedIn reactive
-      if (user) {
-        const name = getDisplayName(user);
-        this.welcomeMessage = `Welcome back, ${name}! Explore the new features at PostNew.in 🚀`;
-      } else {
-        this.welcomeMessage = `Welcome to PostNew.in - Create and share amazing posts easily! 🚀`;
-      }
+      this.displayName = user ? getDisplayName(user) : '';
     });
   }
 

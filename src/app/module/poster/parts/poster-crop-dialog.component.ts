@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, PLATFORM_ID, ViewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { TPipe } from 'src/app/common/i18n/t.pipe';
 
 declare const bootstrap: any;
 // Cropper.js is loaded as a global script (angular.json).
@@ -12,22 +13,23 @@ declare const Cropper: any;
 @Component({
   selector: 'app-poster-crop-dialog',
   standalone: true,
+  imports: [TPipe],
   template: `
-    <div #dlg lang="gu" class="modal fade" id="imageCropper" tabindex="-1" aria-labelledby="imageCropperLabel" aria-hidden="true">
+    <div #dlg class="modal fade" id="imageCropper" tabindex="-1" aria-labelledby="imageCropperLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
-            <h2 class="modal-title h5" id="imageCropperLabel">ફોટો ગોઠવો</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="બંધ કરો"></button>
+            <h2 class="modal-title h5" id="imageCropperLabel">{{ 'Adjust the photo' | t }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" [attr.aria-label]="'Close' | t"></button>
           </div>
           <div class="modal-body">
-            <p class="text-muted mb-3">ફોટો ખસેડીને પોસ્ટરમાં દેખાતો ભાગ પસંદ કરો.</p>
-            <img #img id="imageToCropped" alt="ગોઠવવાનો ફોટો" class="w-100">
+            <p class="text-muted mb-3">{{ 'Move the photo to choose the part shown on the poster.' | t }}</p>
+            <img #img id="imageToCropped" [alt]="'The photo to adjust' | t" class="w-100">
           </div>
           <div class="modal-footer">
-            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">રદ કરો</button>
+            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">{{ 'Cancel' | t }}</button>
             <button class="btn btn-success" type="button" (click)="use()">
-              <i class="fa fa-check me-1" aria-hidden="true"></i> આ ફોટો વાપરો
+              <i class="fa fa-check me-1" aria-hidden="true"></i> {{ 'Use this photo' | t }}
             </button>
           </div>
         </div>

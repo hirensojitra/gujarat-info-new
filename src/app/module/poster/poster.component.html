@@ -1,11 +1,12 @@
-<div class="poster-page" lang="gu" [style.--pp-field]="fieldColor">
-    @if (postDetails?.info_show || problem) {
-        <header class="pp-brand">
-            <a routerLink="/latest" aria-label="PostNew મુખ્ય પેજ">
+<div class="poster-page" [style.--pp-field]="fieldColor">
+    <header class="pp-brand">
+        @if (postDetails?.info_show || problem) {
+            <a routerLink="/latest" [attr.aria-label]="'PostNew home page' | t">
                 <img src="assets/images/svg/logo-large.svg" alt="PostNew.in" width="200" height="40" class="pp-logo">
             </a>
-        </header>
-    }
+        }
+        <app-language-switch></app-language-switch>
+    </header>
 
     <main class="flex-grow-1 d-flex flex-column">
         <!-- The poster can't be shown: say why, and what to do next -->
@@ -13,38 +14,35 @@
             <div class="pp-message" role="alert">
                 @switch (problem) {
                     @case ('missing') {
-                        <h1>આ પોસ્ટર મળ્યું નથી</h1>
-                        <p>લિંક ખોટી હોઈ શકે, અથવા પોસ્ટર કાઢી નાખવામાં આવ્યું છે.</p>
-                        <p class="pp-en" lang="en">This poster wasn’t found.</p>
+                        <h1>{{ 'This poster was not found' | t }}</h1>
+                        <p>{{ 'The link may be wrong, or the poster was deleted.' | t }}</p>
                     }
                     @case ('unpublished') {
-                        <h1>આ પોસ્ટર હજી પ્રકાશિત થયું નથી</h1>
-                        <p>થોડી વાર પછી ફરી જુઓ, અથવા નવા પોસ્ટર જુઓ.</p>
-                        <p class="pp-en" lang="en">This poster isn’t published yet.</p>
+                        <h1>{{ 'This poster is not published yet' | t }}</h1>
+                        <p>{{ 'Look again in a while, or see the new posters.' | t }}</p>
                     }
                     @case ('failed') {
-                        <h1>પોસ્ટર લોડ થયું નથી</h1>
-                        <p>તમારું ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.</p>
-                        <p class="pp-en" lang="en">The poster didn’t load. Check your internet and try again.</p>
-                        <button type="button" class="btn pp-btn-main" (click)="retry()">ફરી પ્રયત્ન કરો</button>
+                        <h1>{{ 'The poster did not load' | t }}</h1>
+                        <p>{{ 'Check your internet and try again.' | t }}</p>
+                        <button type="button" class="btn pp-btn-main" (click)="retry()">{{ 'Try again' | t }}</button>
                     }
                 }
                 @if (problem !== 'failed') {
-                    <a class="btn pp-btn-main" routerLink="/latest">નવા પોસ્ટર જુઓ</a>
+                    <a class="btn pp-btn-main" routerLink="/latest">{{ 'See new posters' | t }}</a>
                 }
             </div>
         } @else if (!postDetails && !isInAppBrowser) {
             <div class="pp-message" role="status">
                 <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
-                <p>પોસ્ટર તૈયાર થઈ રહ્યું છે…</p>
+                <p>{{ 'The poster is getting ready…' | t }}</p>
                 <ng-container [ngTemplateOutlet]="slowNote"></ng-container>
             </div>
         }
 
         <ng-template #slowNote>
             @if (slow) {
-                <p>વાર લાગી રહી છે. તમારું ઇન્ટરનેટ તપાસો.</p>
-                <button type="button" class="btn pp-btn-line" (click)="retry()">ફરી પ્રયત્ન કરો</button>
+                <p>{{ 'This is taking a while. Check your internet.' | t }}</p>
+                <button type="button" class="btn pp-btn-line" (click)="retry()">{{ 'Try again' | t }}</button>
             }
         </ng-template>
 
@@ -52,8 +50,7 @@
         @if (isInAppBrowser && !problem) {
 <div class="container py-4">
             <div class="alert alert-warning text-center" role="alert">
-                <strong>પોસ્ટર બનાવવા આ પેજ તમારા બ્રાઉઝરમાં ખોલો.</strong>
-                <span class="d-block small" lang="en">Open this page in your browser to make the poster.</span>
+                <strong>{{ 'Open this page in your browser to make the poster.' | t }}</strong>
             </div>
             @if (postDetailsDefault) {
 <div class="text-center px-3">
@@ -70,7 +67,7 @@
                 class="w-100 rounded-4" [attr.width]="postDetailsDefault.w || null" [attr.height]="postDetailsDefault.h || null">
 }
             <button type="button" (click)="openInBrowser()" class="btn pp-btn-main mt-3 mx-auto d-block">
-                બ્રાઉઝરમાં ખોલો
+                {{ 'Open in browser' | t }}
             </button>
         </div>
 }
@@ -86,12 +83,12 @@
                         <p class="pp-info" [attr.lang]="langOf(postDetails.info)">{{postDetails.info}}</p>
                     }
                     @if (postDetails.download_counter) {
-                        <p class="pp-count"><i class="fa fa-download me-1" aria-hidden="true"></i>{{postDetails.download_counter | number}} ડાઉનલોડ</p>
+                        <p class="pp-count"><i class="fa fa-download me-1" aria-hidden="true"></i>{{ '{n} download|{n} downloads' | t: { n: +postDetails.download_counter } }}</p>
                     }
                 </div>
 
                 <!-- The poster: it follows the form as the visitor types -->
-                <section class="pp-poster-col" [attr.aria-label]="canDownload ? 'તમારું પોસ્ટર' : 'પોસ્ટર'">
+                <section class="pp-poster-col" [attr.aria-label]="canDownload ? ('Your poster' | t) : ('Poster' | t)">
                     <div class="pp-frame" (mousedown)="onPosterPress($event)" (click)="onPosterTap($event)">
                         @if (showThumbnail && thumbnailUrl) {
                             <img #thumb [src]="thumbnailUrl" [alt]="postDetailsDefault?.title"
@@ -100,13 +97,13 @@
                                 (load)="onThumbLoad($event)" (error)="onThumbError($event)">
                         }
                         <svg #imageDraw class="pp-poster" role="img"
-                            [attr.aria-label]="(canDownload ? 'તમારું પોસ્ટર: ' : 'પોસ્ટર: ') + (postDetails.title || '')"
+                            [attr.aria-label]="(canDownload ? ('Your poster' | t) : ('Poster' | t)) + ': ' + (postDetails.title || '')"
                             [class.d-none]="showThumbnail"></svg>
                         <svg #spotLayer class="pp-spot" [class.pp-spot-intro]="introOn" aria-hidden="true" focusable="false"
                             [attr.viewBox]="'0 0 ' + (postDetails.w || 0) + ' ' + (postDetails.h || 0)"></svg>
                         <!-- Tap a spot to fill it: a shortcut to its field in the form -->
                         @if (spots.length && !canDownload && !showThumbnail && !artFailed) {
-                            <div role="group" aria-label="પોસ્ટર પર બદલી શકાય તેવી જગ્યાઓ">
+                            <div role="group" [attr.aria-label]="'Places on the poster you can change' | t">
                                 @for (spot of spots; track spot.id) {
                                     <button type="button" class="pp-tap" [attr.data-spot]="spot.id"
                                         [attr.aria-label]="spot.title" [attr.lang]="langOf(spot.title)"
@@ -121,19 +118,19 @@
                         @if (!colors.length) {
                             <div class="pp-loading" role="status">
                                 <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
-                                <span>પોસ્ટર તૈયાર થઈ રહ્યું છે…</span>
+                                <span>{{ 'The poster is getting ready…' | t }}</span>
                                 <ng-container [ngTemplateOutlet]="slowNote"></ng-container>
                             </div>
                         } @else if (artFailed) {
                             <div class="pp-loading pp-art-failed" role="alert">
                                 @if (artGone) {
-                                    <strong>આ પોસ્ટર હાલ ઉપલબ્ધ નથી</strong>
-                                    <span>તેનું ચિત્ર મળતું નથી. બીજું પોસ્ટર પસંદ કરો.</span>
-                                    <a class="btn pp-btn-main" routerLink="/latest">નવા પોસ્ટર જુઓ</a>
+                                    <strong>{{ 'This poster is not available now' | t }}</strong>
+                                    <span>{{ 'Its picture is missing. Choose another poster.' | t }}</span>
+                                    <a class="btn pp-btn-main" routerLink="/latest">{{ 'See new posters' | t }}</a>
                                 } @else {
-                                    <strong>પોસ્ટરનું ચિત્ર લોડ થયું નથી</strong>
-                                    <span>તમારું ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.</span>
-                                    <button type="button" class="btn pp-btn-main" (click)="retry()">ફરી પ્રયત્ન કરો</button>
+                                    <strong>{{ 'The poster’s picture did not load' | t }}</strong>
+                                    <span>{{ 'Check your internet and try again.' | t }}</span>
+                                    <button type="button" class="btn pp-btn-main" (click)="retry()">{{ 'Try again' | t }}</button>
                                 }
                             </div>
                         }
@@ -141,12 +138,12 @@
                 </section>
 
                 @if (colors.length && !artFailed) {
-                    <section class="pp-sheet" id="poster-form-card" aria-label="તમારી વિગતો">
+                    <section class="pp-sheet" id="poster-form-card" [attr.aria-label]="'Your details' | t">
                         @if (!canDownload && dataset.length) {
                             <form [formGroup]="formData" (ngSubmit)="onSubmitFormData()" class="pp-form" novalidate
                                 (focusin)="onFormFocusIn($event)" (focusout)="onFormFocusOut($event)"
                                 (keydown.enter)="onEnter($event)">
-                                <p class="pp-hint">પોસ્ટર પર જે બદલવું હોય ત્યાં ટેપ કરો, અથવા અહીં વિગતો ભરો.</p>
+                                <p class="pp-hint">{{ 'Tap what you want to change on the poster, or fill in the details here.' | t }}</p>
                                 @for (field of dataset; track field.id; let i = $index) {
                                     <div class="pp-field" [attr.data-field]="field.id"
                                         [class.pp-field-half]="field.type === 'select'" [class.pp-field-photo]="field.type === 'image'">
@@ -158,7 +155,7 @@
                                                 [class.is-invalid]="showError(field.id)" [attr.aria-invalid]="showError(field.id)"
                                                 [attr.aria-describedby]="showError(field.id) ? 'pf-' + field.id + '-error' : null">
                                             @if (showError(field.id)) {
-                                                <div class="invalid-feedback" [id]="'pf-' + field.id + '-error'">આ ભરો.</div>
+                                                <div class="invalid-feedback" [id]="'pf-' + field.id + '-error'">{{ 'Fill this in.' | t }}</div>
                                             }
                                         }
 
@@ -167,13 +164,13 @@
                                             <select class="form-select pp-input" [id]="'pf-' + field.id" [formControlName]="field.id" required
                                                 [class.is-invalid]="showError(field.id)" [attr.aria-invalid]="showError(field.id)"
                                                 [attr.aria-describedby]="showError(field.id) ? 'pf-' + field.id + '-error' : null">
-                                                <option value="null" disabled selected>પસંદ કરો</option>
+                                                <option value="null" disabled selected>{{ 'Choose' | t }}</option>
                                                 @for (option of apiData[field.controlName]; track option.id) {
                                                     <option [value]="option.id">{{ field.lang=='gu' ? option.gu_name : option.name }}</option>
                                                 }
                                             </select>
                                             @if (showError(field.id)) {
-                                                <div class="invalid-feedback" [id]="'pf-' + field.id + '-error'">એક પસંદ કરો.</div>
+                                                <div class="invalid-feedback" [id]="'pf-' + field.id + '-error'">{{ 'Choose one.' | t }}</div>
                                             }
                                         }
 
@@ -196,9 +193,9 @@
                                                     <i class="fa fa-camera" aria-hidden="true"></i>
                                                 }
                                             </button>
-                                            <span class="pp-slot-action" [id]="'pf-' + field.id + '-action'" aria-hidden="true">{{ photoOf(field.id) ? 'ફોટો બદલો' : 'ફોટો ઉમેરો' }}</span>
+                                            <span class="pp-slot-action" [id]="'pf-' + field.id + '-action'" aria-hidden="true">{{ photoOf(field.id) ? ('Change photo' | t) : ('Add photo' | t) }}</span>
                                             @if (showError(field.id + '-file')) {
-                                                <div class="invalid-feedback d-block" [id]="'pf-' + field.id + '-error'">ફોટો ઉમેરો.</div>
+                                                <div class="invalid-feedback d-block" [id]="'pf-' + field.id + '-error'">{{ 'Add a photo.' | t }}</div>
                                             }
                                         }
                                     </div>
@@ -206,13 +203,13 @@
 
                                 @if (postDetails?.track && formData.get('mobile') && formData.get('consent')) {
                                     <div class="pp-field">
-                                        <label class="pp-label" for="pf-mobile">મોબાઇલ નંબર</label>
+                                        <label class="pp-label" for="pf-mobile">{{ 'Mobile number' | t }}</label>
                                         <input type="tel" class="form-control pp-input" id="pf-mobile" formControlName="mobile"
                                             inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder="98765 43210" required
                                             [class.is-invalid]="showError('mobile')" [attr.aria-invalid]="showError('mobile')"
                                             [attr.aria-describedby]="showError('mobile') ? 'pf-mobile-error' : null">
                                         @if (showError('mobile')) {
-                                            <div class="invalid-feedback" id="pf-mobile-error">માન્ય મોબાઇલ નંબર લખો.</div>
+                                            <div class="invalid-feedback" id="pf-mobile-error">{{ 'Enter a valid mobile number.' | t }}</div>
                                         }
                                     </div>
                                     <div class="pp-field form-check pp-consent">
@@ -220,18 +217,14 @@
                                             [class.is-invalid]="showError('consent')" [attr.aria-invalid]="showError('consent')"
                                             [attr.aria-describedby]="'consent-more' + (showError('consent') ? ' consent-error' : '')">
                                         <label class="form-check-label" for="consent">
-                                            હું સંમત છું કે PostNew મારો મોબાઇલ નંબર અને અહીં લખેલી વિગતો સાચવી શકે અને આ પોસ્ટર વિશે મારો સંપર્ક કરી શકે.
+                                            {{ 'I agree that PostNew may save my mobile number and the details I enter here, and may contact me about this poster.' | t }}
                                         </label>
-                                        <div class="invalid-feedback" id="consent-error">પોસ્ટર બનાવવા માટે આ બોક્સ પર ટિક કરો.</div>
-                                        <details class="pp-consent-en" lang="en">
-                                            <summary>In English</summary>
-                                            I agree that PostNew may save my mobile number and the details I enter here, and may contact me about this poster.
-                                        </details>
+                                        <div class="invalid-feedback" id="consent-error">{{ 'Tick this box to make the poster.' | t }}</div>
                                         <p class="pp-small" id="consent-more">
-                                            તમે ગમે ત્યારે તમારી વિગતો કાઢી નાખવા કહી શકો છો.
+                                            {{ 'You can ask us to delete your details at any time.' | t }}
                                             <span class="pp-links">
-                                                <a routerLink="/privacy-policy" fragment="poster-forms" target="_blank" rel="noopener">ગોપનીયતા નીતિ</a>
-                                                <a routerLink="/stop-contact" target="_blank" rel="noopener">સંપર્ક બંધ કરો</a>
+                                                <a routerLink="/privacy-policy" fragment="poster-forms" target="_blank" rel="noopener">{{ 'Privacy policy' | t }}</a>
+                                                <a routerLink="/stop-contact" target="_blank" rel="noopener">{{ 'Stop contact' | t }}</a>
                                             </span>
                                         </p>
                                     </div>
@@ -240,14 +233,12 @@
                                 <div class="pp-field">
                                     <button type="submit" class="btn pp-btn-main w-100" [class.pp-btn-waiting]="missing > 0">
                                         @if (missing > 0) {
-                                            {{ missing }} {{ missing === 1 ? 'વિગત' : 'વિગતો' }} બાકી
-                                            <span class="pp-en" lang="en">{{ missing }} {{ missing === 1 ? 'detail' : 'details' }} left</span>
+                                            {{ '{n} detail left|{n} details left' | t: { n: missing } }}
                                         } @else {
-                                            મારું પોસ્ટર બનાવો
-                                            <span class="pp-en" lang="en">Make my poster</span>
+                                            {{ 'Make my poster' | t }}
                                         }
                                     </button>
-                                    <button type="button" class="btn pp-btn-quiet w-100" (click)="startAgain()">ફોર્મ ખાલી કરો</button>
+                                    <button type="button" class="btn pp-btn-quiet w-100" (click)="startAgain()">{{ 'Clear the form' | t }}</button>
                                 </div>
                             </form>
                         }
@@ -266,9 +257,9 @@
 
     @if (postDetails?.info_show) {
         <footer class="pp-footer">
-            <span>PostNew પર બનાવેલું</span>
-            <a href="mailto:gujaratuvach@gmail.com" (click)="contactDialog?.show(); false">સંપર્ક</a>
-            <a routerLink="/about-us">PostNew વિશે</a>
+            <span>{{ 'Made with PostNew' | t }}</span>
+            <a href="mailto:gujaratuvach@gmail.com" (click)="contactDialog?.show(); false">{{ 'Contact' | t }}</a>
+            <a routerLink="/about-us">{{ 'About PostNew' | t }}</a>
         </footer>
     }
 </div>

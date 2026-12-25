@@ -258,7 +258,7 @@ body {
 
     &:after {
         position: relative;
-        content: "OR";
+        content: attr(data-word);
         display: block;
         margin: 0 auto;
         width: fit-content;

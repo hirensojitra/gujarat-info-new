@@ -15,7 +15,7 @@ $wide: 768px;
   min-height: 100dvh;
   background: #eceff6;
   color: $ink;
-  font: 400 17px/1.6 'Hind Vadodara', sans-serif;
+  font: 400 17px/1.6 'Hind Vadodara', 'Hind', sans-serif;
 }
 
 .in-brand,
@@ -27,6 +27,7 @@ main {
 .in-brand {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: 52px;
   background: #fff;
 
@@ -49,7 +50,7 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font-family: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
   font-weight: 700;
   line-height: 1.25;
   text-wrap: balance;
@@ -122,26 +123,15 @@ a {
   border-radius: 12px;
   background: $blue;
   color: #fff;
-  font: 700 18px/1.25 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font: 700 18px/1.25 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
   text-decoration: none;
 
   small {
-    font: 400 14px 'Hind Vadodara', sans-serif;
+    font: 400 14px 'Hind Vadodara', 'Hind', sans-serif;
   }
 
   &:hover {
     background: $blue-dark;
-  }
-}
-
-.in-english {
-  margin-top: 48px;
-  padding-top: 28px;
-  border-top: 1px solid $line;
-
-  > h2:first-child {
-    margin-top: 0;
-    font-size: 26px;
   }
 }
 

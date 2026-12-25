@@ -1,53 +1,54 @@
-<div class="about" lang="gu">
+<div class="about">
     <header class="ab-brand">
         <a routerLink="/latest" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in"></a>
+        <app-language-switch></app-language-switch>
     </header>
 
     <main>
         <section class="ab-intro">
-            <h1>તમારું&nbsp;નામ, તમારો&nbsp;ફોટો, તમારું&nbsp;પોસ્ટર</h1>
-            <p>તહેવાર, અભિનંદન, જન્મદિવસ, શ્રદ્ધાંજલી અને કાર્યક્રમનાં ગુજરાતી પોસ્ટર તમારા નામ અને ફોટા સાથે બનાવો.</p>
-            <a class="ab-btn" routerLink="/latest">પોસ્ટર જુઓ <small lang="en">See posters</small></a>
+            <h1>{{ 'Your name, your photo, your poster' | t }}</h1>
+            <p>{{ 'Make posters for festivals, congratulations, birthdays, tributes and events with your name and photo.' | t }}</p>
+            <a class="ab-btn" routerLink="/latest">{{ 'See posters' | t }}</a>
         </section>
 
         <section class="ab-how" aria-labelledby="how">
-            <h2 id="how">કેવી રીતે બનાવશો?</h2>
+            <h2 id="how">{{ 'How to make one' | t }}</h2>
             <ol>
                 <li>
-                    <img src="assets/images/about/step-1.webp" width="640" height="640" alt="ધૂળેટીનું પોસ્ટર, જેમાં ફોટા અને નામની જગ્યા ખાલી છે">
-                    <h3>પોસ્ટર પસંદ કરો</h3>
-                    <p>તમારા પ્રસંગનું પોસ્ટર ખોલો.</p>
+                    <img src="assets/images/about/step-1.webp" width="640" height="640" [alt]="'A Dhuleti poster with empty places for a photo and a name' | t">
+                    <h3>{{ 'Choose a poster' | t }}</h3>
+                    <p>{{ 'Open a poster for your occasion.' | t }}</p>
                 </li>
                 <li>
-                    <img src="assets/images/about/step-2.webp" width="640" height="640" alt="ફોર્મ, જેમાં ફોટો અને રમેશભાઈ પટેલ નામ ભરેલું છે">
-                    <h3>તમારી વિગતો ભરો</h3>
-                    <p>ફોટો મૂકો અને નામ લખો.</p>
+                    <img src="assets/images/about/step-2.webp" width="640" height="640" [alt]="'The form, with a photo and the name Rameshbhai Patel filled in' | t">
+                    <h3>{{ 'Fill in your details' | t }}</h3>
+                    <p>{{ 'Add a photo and type the name.' | t }}</p>
                 </li>
                 <li>
-                    <img src="assets/images/about/step-3.webp" width="640" height="640" alt="એ જ પોસ્ટર, હવે ફોટા અને નામ સાથે">
-                    <h3>ડાઉનલોડ કરો</h3>
-                    <p>પોસ્ટર તમારા ફોનમાં સેવ થશે.</p>
+                    <img src="assets/images/about/step-3.webp" width="640" height="640" [alt]="'The same poster, now with the photo and name' | t">
+                    <h3>{{ 'Download it' | t }}</h3>
+                    <p>{{ 'The poster is saved on your phone.' | t }}</p>
                 </li>
             </ol>
         </section>
 
         @if (shown(); as data) {
             <section class="ab-popular" aria-labelledby="popular">
-                <h2 id="popular">પ્રસંગ પ્રમાણે સૌથી વધુ ડાઉનલોડ થયેલાં પોસ્ટર</h2>
+                <h2 id="popular">{{ 'The most downloaded poster of each occasion' | t }}</h2>
                 <ul class="ab-posters">
                     @for (poster of data.posters; track poster.id) {
                         <li>
                             <a [routerLink]="['/poster', poster.id]" [attr.aria-label]="poster.title">
                                 <img [src]="preview + poster.id + '?w=480'" alt="" loading="lazy" decoding="async"
                                     [attr.width]="poster.w" [attr.height]="poster.h">
-                                <span><b>{{ poster.occasion }}</b> {{ poster.downloads }} ડાઉનલોડ</span>
+                                <span><b>{{ poster.occasion | t }}</b> {{ '{n} download|{n} downloads' | t: { n: poster.downloads } }}</span>
                             </a>
                         </li>
                     }
                 </ul>
-                <nav class="ab-chips" aria-label="પ્રસંગ પ્રમાણે પોસ્ટર">
+                <nav class="ab-chips" [attr.aria-label]="'Posters by occasion' | t">
                     @for (c of data.categories; track c.id) {
-                        <a routerLink="/latest" [queryParams]="{ category: c.id }">{{ c.label }}</a>
+                        <a routerLink="/latest" [queryParams]="{ category: c.id }">{{ c.label | t }}</a>
                     }
                 </nav>
             </section>
@@ -55,30 +56,30 @@
 
         <div class="ab-order">
             <section aria-labelledby="order">
-                <h2 id="order">તમારા કાર્યક્રમ માટે પોસ્ટર જોઈએ છે?</h2>
-                <p>પાર્ટી, સંસ્થા કે વ્યવસાય માટે અમે તમારી ડિઝાઇનમાં નામ અને ફોટાની જગ્યા ઉમેરી આપીએ છીએ.</p>
+                <h2 id="order">{{ 'Need a poster for your own event?' | t }}</h2>
+                <p>{{ 'For parties, organisations and businesses, we add places for a name and photo to your design.' | t }}</p>
                 <ul>
-                    <li>તમે પોસ્ટરની તૈયાર ડિઝાઇન મોકલો. ફાઇલ મોટી અને સ્પષ્ટ હોવી જોઈએ.</li>
-                    <li>અમે તમને એક લિંક આપીશું, જે તમે WhatsApp કે Facebook પર મોકલી શકો.</li>
-                    <li>દરેક વ્યક્તિ એ લિંકથી પોતાના નામ અને ફોટા સાથેનું પોસ્ટર બનાવી શકશે.</li>
-                    <li>પોસ્ટર કેટલી વાર ડાઉનલોડ થયું તે તમે જોઈ શકશો.</li>
+                    <li>{{ 'You send the finished design. The file should be large and clear.' | t }}</li>
+                    <li>{{ 'We give you a link that you can send on WhatsApp or Facebook.' | t }}</li>
+                    <li>{{ 'Everyone who opens the link can make the poster with their own name and photo.' | t }}</li>
+                    <li>{{ 'You can see how often the poster was downloaded.' | t }}</li>
                 </ul>
-                <p><strong>ભાવ માટે સંપર્ક કરો.</strong></p>
+                <p><strong>{{ 'Contact us for the price.' | t }}</strong></p>
             </section>
 
             <section class="ab-contact" aria-labelledby="contact">
-                <h2 id="contact">સંપર્ક</h2>
-                <p>પોસ્ટર અથવા કોઈ પ્રશ્ન માટે PostNew ટીમને લખો.</p>
-                <a class="ab-whatsapp" [href]="whatsapp" target="_blank" rel="noopener"><i class="fa fa-whatsapp" aria-hidden="true"></i><span>WhatsApp પર લખો</span></a>
-                <a href="tel:+919429558759"><i class="fa fa-phone" aria-hidden="true"></i><span>ફોન કરો <small>+91 94295 58759</small></span></a>
-                <a href="mailto:gujaratuvach@gmail.com"><i class="fa fa-envelope" aria-hidden="true"></i><span>ઈમેલ કરો <small>gujaratuvach&#64;gmail.com</small></span></a>
+                <h2 id="contact">{{ 'Contact' | t }}</h2>
+                <p>{{ 'Write to the PostNew team about a poster or any question.' | t }}</p>
+                <a class="ab-whatsapp" [href]="whatsapp()" target="_blank" rel="noopener"><i class="fa fa-whatsapp" aria-hidden="true"></i><span>{{ 'Write on WhatsApp' | t }}</span></a>
+                <a href="tel:+919429558759"><i class="fa fa-phone" aria-hidden="true"></i><span>{{ 'Call' | t }} <small>+91 94295 58759</small></span></a>
+                <a href="mailto:gujaratuvach@gmail.com"><i class="fa fa-envelope" aria-hidden="true"></i><span>{{ 'Send an email' | t }} <small>gujaratuvach&#64;gmail.com</small></span></a>
             </section>
         </div>
     </main>
 
     <footer>
-        <a routerLink="/latest">નવાં પોસ્ટર</a>
-        <a routerLink="/privacy-policy">ગોપનીયતા નીતિ</a>
-        <a routerLink="/data-deletion-instructions">તમારી માહિતી કાઢી નખાવો</a>
+        <a routerLink="/latest">{{ 'New posters' | t }}</a>
+        <a routerLink="/privacy-policy">{{ 'Privacy policy' | t }}</a>
+        <a routerLink="/data-deletion-instructions">{{ 'Delete your data' | t }}</a>
     </footer>
 </div>

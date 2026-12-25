@@ -27,7 +27,7 @@ $field: var(--pp-t-field);
   min-height: 100dvh;
   background: var(--pp-field);
   color: #fff;
-  font-family: 'Hind Vadodara', sans-serif;
+  font-family: 'Hind Vadodara', 'Hind', sans-serif;
   font-size: $text;
   transition: background-color 400ms ease;
 
@@ -44,12 +44,17 @@ $field: var(--pp-t-field);
 .pp-brand {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: 52px;
   padding-inline: max(1rem, calc((100% - 1320px) / 2 + 2rem));
   background: $paper;
 
   a {
     display: block;
+  }
+
+  app-language-switch {
+    margin-left: auto;
   }
 }
 
@@ -107,7 +112,7 @@ main {
 
   h1 {
     margin: 0 0 0.375rem;
-    font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+    font-family: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
     font-size: var(--pp-t-title);
     font-weight: 700;
     line-height: 1.15;

@@ -1,28 +1,28 @@
 <div class="d-flex flex-column align-items-center justify-content-center">
-  <h2>Email Verification</h2>
+  <h2>{{ 'Email Verification' | t }}</h2>
   <form [formGroup]="verifyForm" (ngSubmit)="verifyOtp()" class="w-100 px-3" style="max-width: 400px;">
     <div class="mb-3">
-      <label for="otp_code" class="form-label">Enter OTP</label>
+      <label for="otp_code" class="form-label">{{ 'Enter OTP' | t }}</label>
       <input id="otp_code" type="text" class="form-control" formControlName="otp_code" maxlength="6" [ngClass]="{
           'is-invalid': verifyForm.get('otp_code')?.invalid && verifyForm.get('otp_code')?.touched
         }" />
       <div *ngIf="verifyForm.get('otp_code')?.invalid && verifyForm.get('otp_code')?.touched" class="invalid-feedback">
-        Please enter a valid 6-digit code.
+        {{ 'Please enter a valid 6-digit code.' | t }}
       </div>
     </div>
 
     <div class="mb-2 text-muted">
-      Time left: {{ formatTime(timeLeft) }}
+      {{ 'Time left: {time}' | t: { time: formatTime(timeLeft) } }}
     </div>
 
     <div class="mb-3 text-center">
       <button type="button" class="btn btn-link p-0" (click)="onResend()" [disabled]="resendCooldown > 0">
-        {{ resendCooldown > 0 ? 'Resend OTP (' + resendCooldown + 's)' : 'Resend OTP' }}
+        {{ resendCooldown > 0 ? ('Resend OTP ({n}s)' | t: { n: resendCooldown }) : ('Resend OTP' | t) }}
       </button>
     </div>
 
     <button type="submit" class="btn btn-primary w-100" [disabled]="verifyForm.invalid || loading">
-      {{ loading ? 'Verifying…' : 'Verify OTP' }}
+      {{ loading ? ('Verifying…' | t) : ('Verify OTP' | t) }}
     </button>
 
     <div *ngIf="errorMessage" class="alert alert-danger mt-3">

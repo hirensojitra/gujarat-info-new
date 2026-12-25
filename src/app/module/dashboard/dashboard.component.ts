@@ -13,13 +13,12 @@ import { DashboardStat, DashboardStatsService } from './dashboard-stats.service'
 
 export interface DashboardLink {
   label: string;
-  en?: string;
   link: string;
 }
 
 export interface DashboardCard extends DashboardLink {
   icon: string;
-  /** Live counts for the section, such as "78 પોસ્ટર". */
+  /** Live counts for the section, such as "78 posters". */
   stat$: Observable<DashboardStat>;
   /** The section's pages; listed on the card when there is more than one. */
   pages: DashboardLink[];
@@ -28,7 +27,6 @@ export interface DashboardCard extends DashboardLink {
 export interface DashboardGroup {
   id: string;
   label: string;
-  en: string;
   cards: DashboardCard[];
 }
 
@@ -110,10 +108,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
 }
 
 function toCard(section: MenuItem, stat$: Observable<DashboardStat>): DashboardCard {
-  const pages = (section.subItems || []).map(({ label, en, link }) => ({ label, en, link: link || '' }));
+  const pages = (section.subItems || []).map(({ label, link }) => ({ label, link: link || '' }));
   return {
     label: section.label,
-    en: section.en,
     icon: section.icon || 'fa-circle-o',
     // Not every section has a page of its own, so open its first page.
     link: pages[0]?.link || section.link || '',

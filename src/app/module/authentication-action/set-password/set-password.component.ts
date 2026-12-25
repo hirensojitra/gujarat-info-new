@@ -1,4 +1,5 @@
 // src/app/set-password/set-password.component.ts
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -20,6 +21,7 @@ export class SetPasswordComponent implements OnInit {
   private userId!: string;
 
   constructor(
+    private i18n: I18n,
     private router: Router,
     private registerService: RegisterService,
     private authService: AuthenticationService,
@@ -36,7 +38,7 @@ export class SetPasswordComponent implements OnInit {
 
   onSubmitNewPassword(): void {
     if (this.newPassword !== this.confirmPassword) {
-      this.errorMessage = 'Passwords do not match';
+      this.errorMessage = this.i18n.t('Passwords do not match');
       return;
     }
     this.isLoading = true;
@@ -45,7 +47,7 @@ export class SetPasswordComponent implements OnInit {
       .pipe(
         catchError((err) => {
           this.isLoading = false;
-          this.toast.show(err.message || 'Could not set password', {
+          this.toast.show(this.i18n.t(err.message || 'Could not set password'), {
             class: 'bg-danger',
           });
           return of(null);
@@ -60,7 +62,7 @@ export class SetPasswordComponent implements OnInit {
           this.authService.saveSession(null, res.user);
           this.router.navigate(['/home']);
         } else {
-          this.errorMessage = 'Unexpected server response';
+          this.errorMessage = this.i18n.t('Unexpected server response');
         }
       });
   }

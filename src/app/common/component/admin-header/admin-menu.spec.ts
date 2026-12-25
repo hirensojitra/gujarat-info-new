@@ -1,14 +1,16 @@
 import { of, throwError } from 'rxjs';
 import { ADMIN_MENU, MENU_GROUPS, filterMenuByRole } from './admin-menu';
+import gu from '../../i18n/texts.gu';
+import hi from '../../i18n/texts.hi';
 import { RoleService } from '../../services/role.service';
 
 const links = (role: string) => filterMenuByRole(ADMIN_MENU, role ? [role] : []).map((item) => item.link);
 
 describe('admin menu', () => {
-  it('has a Gujarati name, an English name and a rooted link on every item', () => {
+  it('has a name in every language and a rooted link on every item', () => {
     for (const item of ADMIN_MENU.flatMap((section) => [section, ...(section.subItems || [])])) {
-      expect(item.label).toMatch(/[\u0a80-\u0aff]/);
-      expect(item.en).toBeTruthy();
+      expect(gu[item.label]).toMatch(/[\u0a80-\u0aff]/);
+      expect(hi[item.label]).toMatch(/[\u0900-\u097f]/);
       expect(item.link).toMatch(/^\//);
     }
   });

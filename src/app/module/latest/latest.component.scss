@@ -15,7 +15,7 @@ $ground: #eceff6;
   min-height: 100dvh;
   background: $ground;
   color: $ink;
-  font-family: 'Hind Vadodara', sans-serif;
+  font-family: 'Hind Vadodara', 'Hind', sans-serif;
   font-size: 16px;
 }
 
@@ -28,6 +28,7 @@ $ground: #eceff6;
 .lp-brand {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: 52px;
   background: #fff;
 }
@@ -50,7 +51,7 @@ $ground: #eceff6;
 h1,
 h2 {
   margin: 0;
-  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font-family: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -115,7 +116,7 @@ h2 {
   border-radius: 12px;
   background-color: #fff;
   color: $ink;
-  font: 400 16px 'Hind Vadodara', sans-serif;
+  font: 400 16px 'Hind Vadodara', 'Hind', sans-serif;
 
   &:focus-visible {
     border-color: $blue;
@@ -319,14 +320,14 @@ a.lp-card:hover .lp-poster {
   border-radius: 12px;
   background: $blue;
   color: #fff;
-  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font-family: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.25;
   text-decoration: none;
 
   small {
-    font-family: 'Hind Vadodara', sans-serif;
+    font-family: 'Hind Vadodara', 'Hind', sans-serif;
     font-size: 13px;
     font-weight: 400;
   }

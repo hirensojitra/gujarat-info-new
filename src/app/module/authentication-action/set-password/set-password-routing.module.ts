@@ -7,8 +7,8 @@ const routes: Routes = [{
   path: '',
   component: SetPasswordComponent,
   data: {
-    title: 'PostNew | Set Password',
-    description: 'Set your password for PostNew portal to access services',
+    title: 'Reset password | PostNew',
+    description: 'Sign in to PostNew or create an account.',
     keywords: 'PostNew, set password, authentication, portal',
     robots: 'index, follow',
   },

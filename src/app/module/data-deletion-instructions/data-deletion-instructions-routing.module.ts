@@ -6,8 +6,8 @@ const routes: Routes = [{
   path: '',
   component: DataDeletionInstructionsComponent,
   data: {
-    title: 'તમારી માહિતી કાઢી નખાવો (Data Deletion) | PostNew',
-    description: 'PostNew પરથી તમારો મોબાઇલ નંબર, પોસ્ટર ફોર્મ અને એકાઉન્ટ કેવી રીતે કઢાવવાં.',
+    title: 'Delete your data | PostNew',
+    description: 'How to have your mobile number, poster forms and account deleted from PostNew.',
     robots: 'index, follow',
     canonical: 'https://www.postnew.in/data-deletion-instructions',
   }

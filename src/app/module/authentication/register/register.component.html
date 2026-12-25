@@ -1,51 +1,51 @@
 <div class="text-center mb-4">
-    <h4>Create an account</h4>
-    <p>Please enter your email and password to sign up.</p>
+    <h4>{{ 'Create an account' | t }}</h4>
+    <p>{{ 'Please enter your email and password to sign up.' | t }}</p>
 </div>
 
 <form [formGroup]="registrationForm" (ngSubmit)="register()">
     <div class="form-group mb-3">
-        <label for="email" class="form-label">E-Mail Address</label>
-        <input type="email" id="email" class="form-control" formControlName="email" placeholder="Enter your email"
+        <label for="email" class="form-label">{{ 'E-Mail Address' | t }}</label>
+        <input type="email" id="email" class="form-control" formControlName="email" [placeholder]="'Enter your email' | t"
             [ngClass]="{ 'is-invalid': registrationForm.get('email')?.invalid && registrationForm.get('email')?.touched }" />
     </div>
     <div class="form-group mb-4">
-        <label for="pass_key" class="form-label">Password</label>
+        <label for="pass_key" class="form-label">{{ 'Password' | t }}</label>
         <input type="password" id="pass_key" class="form-control" formControlName="pass_key"
-            placeholder="Enter password"
+            [placeholder]="'Enter password' | t"
             [ngClass]="{ 'is-invalid': registrationForm.get('pass_key')?.invalid && registrationForm.get('pass_key')?.touched }" />
         <div class="invalid-feedback"
             *ngIf="registrationForm.get('pass_key')?.invalid && registrationForm.get('pass_key')?.touched">
-            <div *ngIf="registrationForm.get('pass_key')?.errors?.['required']">Password is required.</div>
+            <div *ngIf="registrationForm.get('pass_key')?.errors?.['required']">{{ 'Password is required.' | t }}</div>
             <div *ngIf="registrationForm.get('pass_key')?.errors?.['passwordStrength']">
-                Password must meet the following criteria:
+                {{ 'Password must meet the following criteria:' | t }}
                 <ul>
-                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasMinLength']">At least 8 characters</li>
-                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasUpperCase']">At least one uppercase letter</li>
-                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasLowerCase']">At least one lowercase letter</li>
-                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasDigit']">At least one digit</li>
-                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasSpecialChar']">At least one special character</li>
+                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasMinLength']">{{ 'At least 8 characters' | t }}</li>
+                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasUpperCase']">{{ 'At least one uppercase letter' | t }}</li>
+                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasLowerCase']">{{ 'At least one lowercase letter' | t }}</li>
+                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasDigit']">{{ 'At least one digit' | t }}</li>
+                    <li [class.text-success]="registrationForm.get('pass_key')?.errors?.['hasSpecialChar']">{{ 'At least one special character' | t }}</li>
                 </ul>
             </div>
         </div>
     </div>
 
     <button type="submit" class="btn btn-dark w-100 mb-3" [disabled]="registrationForm.invalid || loading">
-        Sign Up
+        {{ 'Sign Up' | t }}
     </button>
 </form>
 
 <div class="my-3" *ngIf="errorMessage">
     <div class="alert alert-danger" role="alert">
-        <h4 class="alert-heading">Registration Error</h4>
-        <p>The email address you provided is already registered with us.</p>
+        <h4 class="alert-heading">{{ 'Registration Error' | t }}</h4>
+        <p>{{ 'The email address you provided is already registered with us.' | t }}</p>
         <hr>
         <p class="mb-0">
-            Please <a routerLink="/login">log in</a> instead, or use a different email address.
+            {{ 'Sign in instead, or use a different email address.' | t }}
         </p>
     </div>
 
 </div>
 <div class="text-center">
-    <p>Already have an account? <a [routerLink]="'/authentication/login'" class="text-decoration-none">Sign In</a></p>
+    <p>{{ 'Already have an account?' | t }} <a [routerLink]="'/authentication/login'" class="text-decoration-none">{{ 'Sign In' | t }}</a></p>
 </div>

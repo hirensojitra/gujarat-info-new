@@ -8,13 +8,14 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { PosterCropDialogComponent } from './parts/poster-crop-dialog.component';
 import { PosterContactDialogComponent } from './parts/poster-contact-dialog.component';
 import { PosterReadyComponent } from './parts/poster-ready.component';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 
 @NgModule({
   declarations: [
     PosterComponent
   ],
-  imports: [
+  imports: [I18nModule, 
     CommonModule,
     PosterRoutingModule,
     SharedModule,

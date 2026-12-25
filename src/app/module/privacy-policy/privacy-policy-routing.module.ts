@@ -6,8 +6,8 @@ const routes: Routes = [{
   path: '',
   component: PrivacyPolicyComponent,
   data: {
-    title: 'ગોપનીયતા નીતિ (Privacy Policy) | PostNew',
-    description: 'PostNew તમારી કઈ માહિતી લે છે, શા માટે લે છે અને તેને કેવી રીતે કઢાવવી. પોસ્ટર માટેનો ફોટો તમારા ફોનમાં જ રહે છે.',
+    title: 'Privacy policy | PostNew',
+    description: 'What PostNew collects, why, and how to have it deleted. The photo you put on a poster stays on your phone.',
     robots: 'index, follow',
     canonical: 'https://www.postnew.in/privacy-policy',
   }

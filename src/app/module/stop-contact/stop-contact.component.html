@@ -1,39 +1,39 @@
-<div class="info" lang="gu">
+<div class="info">
     <header class="in-brand">
         <a routerLink="/latest" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in"></a>
+        <app-language-switch></app-language-switch>
     </header>
 
     <main>
-        <h1>સંપર્ક બંધ કરો</h1>
-        <p class="in-small" lang="en">Stop contact</p>
+        <h1>{{ 'Stop contact' | t }}</h1>
 
         @if (!done) {
-            <p class="in-lead">PostNew ના પોસ્ટર પર ફોર્મ ભર્યું હતું અને હવે સંપર્ક નથી જોઈતો? તમારો મોબાઇલ નંબર લખો. અમે પોસ્ટર અંગે ફરી સંપર્ક નહીં કરીએ.</p>
-            <p class="in-small" lang="en">Enter your mobile number and we will not contact it about posters again.</p>
+            <p class="in-lead">{{ 'Did you fill in a form on a PostNew poster and no longer want to be contacted? Enter your mobile number and we will not contact it about posters again.' | t }}</p>
 
             <form (ngSubmit)="submit()" novalidate>
-                <label for="sc-mobile">મોબાઇલ નંબર</label>
+                <label for="sc-mobile">{{ 'Mobile number' | t }}</label>
                 <input id="sc-mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"
                     [(ngModel)]="mobile" placeholder="98765 43210" [attr.aria-invalid]="!!error"
                     [attr.aria-describedby]="error ? 'sc-error' : null" required>
                 @if (error) {
-                    <p id="sc-error" class="in-error" role="alert">{{ error }}</p>
+                    <p id="sc-error" class="in-error" role="alert">{{ error | t }}</p>
                 }
                 <button type="submit" class="in-btn" [disabled]="!ready || sending" data-test="stop-submit">
-                    {{ sending ? 'મોકલાય છે…' : 'સંપર્ક બંધ કરો' }} <small lang="en">Stop contact</small>
+                    {{ sending ? ('Sending…' | t) : ('Stop contact' | t) }}
                 </button>
             </form>
 
-            <p class="in-small">તમારી વિગતો પણ કઢાવવી હોય તો <a routerLink="/data-deletion-instructions">આ રીતે કઢાવો</a>. ફરી ફોર્મ ભરીને સંમતિ આપશો તો અમે ફરી સંપર્ક કરી શકીએ.</p>
+            <p class="in-small">{{ 'Want your details deleted too?' | t }} <a routerLink="/data-deletion-instructions">{{ 'Delete your data' | t }}</a></p>
+            <p class="in-small">{{ 'If you fill in a form and agree again, we may contact you again.' | t }}</p>
         } @else {
-            <p class="in-done" role="status" data-test="stop-done">{{ done }}</p>
-            <a class="in-btn" routerLink="/latest">પોસ્ટર જુઓ <small lang="en">See posters</small></a>
+            <p class="in-done" role="status" data-test="stop-done">{{ done | t }}</p>
+            <a class="in-btn" routerLink="/latest">{{ 'See posters' | t }}</a>
         }
     </main>
 
     <footer>
-        <a routerLink="/latest">નવાં પોસ્ટર</a>
-        <a routerLink="/privacy-policy">ગોપનીયતા નીતિ</a>
-        <a routerLink="/data-deletion-instructions">તમારી માહિતી કાઢી નખાવો</a>
+        <a routerLink="/latest">{{ 'New posters' | t }}</a>
+        <a routerLink="/privacy-policy">{{ 'Privacy policy' | t }}</a>
+        <a routerLink="/data-deletion-instructions">{{ 'Delete your data' | t }}</a>
     </footer>
 </div>

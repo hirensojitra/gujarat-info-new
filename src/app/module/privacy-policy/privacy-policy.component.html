@@ -1,12 +1,16 @@
-<div class="info" lang="gu">
+<div class="info">
     <header class="in-brand">
         <a routerLink="/latest" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in"></a>
+        <app-language-switch></app-language-switch>
     </header>
 
     <main>
+        <!-- A legal text: each language is written out in full, and all three must say the same. -->
+        @switch (i18n.lang()) {
+        @case ('gu') {
         <h1>ગોપનીયતા નીતિ</h1>
         <p class="in-lead">PostNew (www.postnew.in) તમારી કઈ માહિતી લે છે, શા માટે લે છે અને તમે તેને કેવી રીતે કઢાવી શકો.</p>
-        <p class="in-small">છેલ્લો ફેરફાર: 24 ડિસેમ્બર 2026. <a href="/privacy-policy#english" lang="en">Read in English</a></p>
+        <p class="in-small">છેલ્લો ફેરફાર: 25 ડિસેમ્બર 2026.</p>
 
         <dl class="pp-short">
             <dt>પોસ્ટર માટેનો ફોટો તમારા ફોનમાં જ રહે છે</dt>
@@ -41,7 +45,7 @@
 
         <section>
             <h2>તમારા ફોનમાં શું સચવાય છે</h2>
-            <p>સાઇટ બરાબર ચાલે તે માટે તમારું બ્રાઉઝર થોડી માહિતી યાદ રાખે છે, જેમ કે ભાષા, પોસ્ટરનો રંગ અને સાઇન ઇન કર્યું હોય તો તેની કૂકી. અમે જાહેરાત માટે કૂકી વાપરતા નથી.</p>
+            <p>સાઇટ બરાબર ચાલે તે માટે તમારું બ્રાઉઝર થોડી માહિતી યાદ રાખે છે, જેમ કે ભાષા, રાજ્ય, પોસ્ટરનો રંગ અને સાઇન ઇન કર્યું હોય તો તેની કૂકી. અમે જાહેરાત માટે કૂકી વાપરતા નથી.</p>
         </section>
 
         <section>
@@ -78,35 +82,165 @@
             <h2>સંપર્ક</h2>
             <p>ઇમેઇલ: <a href="mailto:gujaratuvach@gmail.com">gujaratuvach&#64;gmail.com</a><br>PostNew, 13, સિટી પોઇન્ટ કોમ્પ્લેક્સ, બસ સ્ટેન્ડ પાસે, અમરેલી 365601, ગુજરાત</p>
         </section>
+        }
+        @case ('hi') {
+        <h1>गोपनीयता नीति</h1>
+        <p class="in-lead">PostNew (www.postnew.in) आपकी कौन-सी जानकारी लेता है, क्यों लेता है और आप उसे कैसे हटवा सकते हैं।</p>
+        <p class="in-small">आखिरी बदलाव: 25 दिसंबर 2026.</p>
 
-        <section id="english" class="in-english" lang="en">
-            <h2>Privacy policy in English</h2>
-            <p class="in-small">Effective 21 November 2024. Updated 24 December 2026.</p>
-            <p>This policy explains what PostNew (www.postnew.in) collects, why, and how to have it deleted.</p>
-            <h3>Photos on posters</h3>
-            <p>Posters are made on your own device. The photo you put on a poster is not sent to us.</p>
-            <h3>Poster forms</h3>
-            <p>Some posters ask for your mobile number. We save the number and the details you type, such as your name and village, only after you tick the consent box. We use them to keep a record of who made the poster and to contact you about it. Only PostNew administrators can see them. We do not sell them. To stop being contacted, use the <a routerLink="/stop-contact">Stop contact</a> page.</p>
-            <h3>Accounts</h3>
-            <p>You don't need an account to make a poster. If you create one, we keep your name, email, and the profile details and pictures you add. If you sign in with Google, we receive your name, email and picture from Google. For security we record each sign-in: the time, type of device and IP address.</p>
-            <h3>Counts and cookies</h3>
-            <p>We count how often each poster is opened, made and downloaded, without storing your name, number or IP address with the count. Your browser remembers things such as your language and, if you sign in, a sign-in cookie. We do not use advertising cookies.</p>
-            <h3>Other companies</h3>
-            <p>Fonts and Google sign-in are loaded from Google, so Google receives your IP address when you open the site. Pictures on some posters come from other sites, such as ImgBB, which receive your IP address when you open those posters. We use other companies to host the site and send email, and the server may log IP addresses for security. WhatsApp and Facebook are involved only when you follow their links or share a poster. We may have to give information to authorities where the law requires it.</p>
-            <h3>How long we keep it</h3>
-            <p>Poster forms: 12 months. Sign-in records: 90 days. Accounts: until you ask us to delete them.</p>
-            <h3>Your rights</h3>
-            <p>You can ask to see, correct or delete your information, or withdraw your consent. See <a routerLink="/data-deletion-instructions">how to delete your data</a>.</p>
-            <h3>Security</h3>
-            <p>Information is encrypted on its way to us and passwords are stored in a form that cannot be read. No website is 100% secure.</p>
-            <h3>Contact</h3>
-            <p>PostNew, 13, City Point Complex, Nr Bus Stand, Amreli 365601, Gujarat<br><a href="mailto:gujaratuvach@gmail.com">gujaratuvach&#64;gmail.com</a></p>
+        <dl class="pp-short">
+            <dt>पोस्टर का फोटो आपके फ़ोन में ही रहता है</dt>
+            <dd>पोस्टर आपके फ़ोन में ही बनता है। पोस्टर में लगाया गया फोटो हमें नहीं मिलता।</dd>
+            <dt>मोबाइल नंबर आपकी सहमति से ही सहेजा जाता है</dt>
+            <dd>जो पोस्टर नंबर माँगता है, उसमें आपके सहमति बॉक्स पर टिक करने के बाद ही।</dd>
+            <dt>आप अपनी जानकारी हटवा सकते हैं</dt>
+            <dd><a routerLink="/data-deletion-instructions">जानकारी कैसे हटवाएँ, यह देखें</a></dd>
+        </dl>
+
+        <section id="poster-forms">
+            <h2>पोस्टर फ़ॉर्म</h2>
+            <p>कुछ पोस्टर आपका मोबाइल नंबर माँगते हैं। उनमें आपके सहमति बॉक्स पर टिक करने के बाद ही हम आपका नंबर और आपकी लिखी जानकारी, जैसे नाम और गाँव, सहेजते हैं।</p>
+            <p>पोस्टर किसने बनाया इसका रिकॉर्ड रखने और उसके बारे में आपसे संपर्क करने के लिए हम यह जानकारी इस्तेमाल करते हैं। इसे सिर्फ़ PostNew के एडमिन देख सकते हैं। हम इसे बेचते नहीं हैं।</p>
+            <p>संपर्क नहीं चाहिए तो <a routerLink="/stop-contact">संपर्क बंद करें</a>।</p>
         </section>
+
+        <section>
+            <h2>आपका अकाउंट</h2>
+            <p>पोस्टर बनाने के लिए अकाउंट की ज़रूरत नहीं है। आप अकाउंट बनाते हैं तो हम यह सहेजते हैं:</p>
+            <ul>
+                <li>आपका नाम, ईमेल और प्रोफ़ाइल में आपकी जोड़ी जानकारी और फोटो।</li>
+                <li>Google से साइन इन करें तो Google से मिलने वाला नाम, ईमेल और फोटो।</li>
+                <li>साइन इन का रिकॉर्ड: समय, फ़ोन या कंप्यूटर का प्रकार और IP एड्रेस। यह अकाउंट की सुरक्षा के लिए है।</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>पोस्टर की गिनती</h2>
+            <p>हर पोस्टर कितनी बार खोला गया, बनाया गया और डाउनलोड हुआ, यह हम गिनते हैं। इस गिनती में आपका नाम, नंबर या IP एड्रेस नहीं सहेजा जाता।</p>
+        </section>
+
+        <section>
+            <h2>आपके फ़ोन में क्या सहेजा जाता है</h2>
+            <p>साइट ठीक से चले, इसके लिए आपका ब्राउज़र कुछ जानकारी याद रखता है, जैसे भाषा, राज्य, पोस्टर का रंग और साइन इन किया हो तो उसकी कुकी। हम विज्ञापन के लिए कुकी इस्तेमाल नहीं करते।</p>
+        </section>
+
+        <section>
+            <h2>दूसरी कंपनियाँ</h2>
+            <ul>
+                <li>Google: साइट के अक्षर (फ़ॉन्ट) और Google साइन इन Google से आते हैं। इसलिए साइट खोलने पर आपका IP एड्रेस Google को मिलता है।</li>
+                <li>पोस्टर के चित्र: कुछ पोस्टर के चित्र ImgBB जैसी दूसरी साइटों से आते हैं। वह पोस्टर खोलने पर आपका IP एड्रेस उस साइट को मिलता है।</li>
+                <li>सर्वर और ईमेल: साइट चलाने और ईमेल भेजने के लिए हम दूसरी कंपनियों की सेवा लेते हैं। सुरक्षा के लिए सर्वर आने वालों का IP एड्रेस दर्ज कर सकता है।</li>
+                <li>WhatsApp और Facebook: सिर्फ़ जब आप उनका लिंक दबाते हैं या पोस्टर शेयर करते हैं।</li>
+                <li>कानून के अनुसार ज़रूरी हो तो हमें सरकारी संस्था को जानकारी देनी पड़ सकती है।</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>जानकारी कितने समय तक रहती है</h2>
+            <ul>
+                <li>पोस्टर फ़ॉर्म: 12 महीने।</li>
+                <li>साइन इन का रिकॉर्ड: 90 दिन।</li>
+                <li>अकाउंट: जब तक आप हटाने के लिए न कहें।</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>आपके अधिकार</h2>
+            <p>आप अपनी जानकारी देख सकते हैं, ठीक करवा सकते हैं, हटवा सकते हैं और दी हुई सहमति वापस ले सकते हैं। जानकारी हटवाने के लिए <a routerLink="/data-deletion-instructions">इस पेज</a> से अनुरोध भेजें। बाकी के लिए नीचे के पते पर ईमेल करें।</p>
+        </section>
+
+        <section>
+            <h2>सुरक्षा</h2>
+            <p>साइट और आपके फ़ोन के बीच की जानकारी एन्क्रिप्ट होकर जाती है और पासवर्ड इस तरह सहेजा जाता है कि पढ़ा न जा सके। फिर भी कोई भी साइट 100% सुरक्षित नहीं होती।</p>
+        </section>
+
+        <section>
+            <h2>संपर्क</h2>
+            <p>ईमेल: <a href="mailto:gujaratuvach@gmail.com">gujaratuvach&#64;gmail.com</a><br>PostNew, 13, सिटी पॉइंट कॉम्प्लेक्स, बस स्टैंड के पास, अमरेली 365601, गुजरात</p>
+        </section>
+        }
+        @default {
+        <h1>Privacy policy</h1>
+        <p class="in-lead">What PostNew (www.postnew.in) collects, why, and how to have it deleted.</p>
+        <p class="in-small">Last changed: 25 December 2026.</p>
+
+        <dl class="pp-short">
+            <dt>The photo on your poster stays on your phone</dt>
+            <dd>Posters are made on your own phone. We do not receive the photo you put on a poster.</dd>
+            <dt>Your mobile number is saved only if you agree</dt>
+            <dd>On posters that ask for a number, only after you tick the consent box.</dd>
+            <dt>You can have your data deleted</dt>
+            <dd><a routerLink="/data-deletion-instructions">See how to delete your data</a></dd>
+        </dl>
+
+        <section id="poster-forms">
+            <h2>Poster forms</h2>
+            <p>Some posters ask for your mobile number. We save the number and the details you type, such as your name and village, only after you tick the consent box.</p>
+            <p>We use them to keep a record of who made the poster and to contact you about it. Only PostNew administrators can see them. We do not sell them.</p>
+            <p>If you do not want to be contacted, <a routerLink="/stop-contact">stop contact</a>.</p>
+        </section>
+
+        <section>
+            <h2>Your account</h2>
+            <p>You don’t need an account to make a poster. If you create one, we keep:</p>
+            <ul>
+                <li>Your name, email, and the details and photos you add to your profile.</li>
+                <li>If you sign in with Google, the name, email and photo we receive from Google.</li>
+                <li>A record of each sign-in: the time, type of phone or computer and IP address. This is for the security of your account.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Counting posters</h2>
+            <p>We count how often each poster is opened, made and downloaded. Your name, number or IP address is not stored with the count.</p>
+        </section>
+
+        <section>
+            <h2>What your phone keeps</h2>
+            <p>Your browser remembers a few things so that the site works well, such as your language and state, the poster’s colour and, if you sign in, a sign-in cookie. We do not use advertising cookies.</p>
+        </section>
+
+        <section>
+            <h2>Other companies</h2>
+            <ul>
+                <li>Google: the site’s fonts and Google sign-in come from Google, so Google receives your IP address when you open the site.</li>
+                <li>Poster pictures: pictures on some posters come from other sites, such as ImgBB. Those sites receive your IP address when you open the poster.</li>
+                <li>Server and email: we use other companies to run the site and send email. The server may record visitors’ IP addresses for security.</li>
+                <li>WhatsApp and Facebook: only when you follow their links or share a poster.</li>
+                <li>We may have to give information to authorities where the law requires it.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>How long we keep it</h2>
+            <ul>
+                <li>Poster forms: 12 months.</li>
+                <li>Sign-in records: 90 days.</li>
+                <li>Accounts: until you ask us to delete them.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Your rights</h2>
+            <p>You can see, correct or delete your data, and withdraw your consent. To have it deleted, send a request from <a routerLink="/data-deletion-instructions">this page</a>. For anything else, email the address below.</p>
+        </section>
+
+        <section>
+            <h2>Security</h2>
+            <p>Information is encrypted on its way between your phone and the site, and passwords are stored in a form that cannot be read. Even so, no website is 100% secure.</p>
+        </section>
+
+        <section>
+            <h2>Contact</h2>
+            <p>Email: <a href="mailto:gujaratuvach@gmail.com">gujaratuvach&#64;gmail.com</a><br>PostNew, 13, City Point Complex, Nr Bus Stand, Amreli 365601, Gujarat</p>
+        </section>
+        }
+        }
     </main>
 
     <footer>
-        <a routerLink="/latest">નવાં પોસ્ટર</a>
-        <a routerLink="/about-us">PostNew વિશે</a>
-        <a routerLink="/data-deletion-instructions">તમારી માહિતી કાઢી નખાવો</a>
+        <a routerLink="/latest">{{ 'New posters' | t }}</a>
+        <a routerLink="/about-us">{{ 'About PostNew' | t }}</a>
+        <a routerLink="/data-deletion-instructions">{{ 'Delete your data' | t }}</a>
     </footer>
 </div>

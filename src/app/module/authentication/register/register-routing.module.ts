@@ -6,8 +6,8 @@ const routes: Routes = [{
   path: '',
   component: RegisterComponent,
   data: {
-    title: 'PostNew | Register',
-    description: 'Login or register to PostNew portal for accessing services',
+    title: 'Create an account | PostNew',
+    description: 'Sign in to PostNew or create an account.',
     keywords: 'PostNew, login, register, portal',
     robots: 'index, follow',
     image: 'https://www.postnew.in/assets/images/jpg/share-1.jpg'

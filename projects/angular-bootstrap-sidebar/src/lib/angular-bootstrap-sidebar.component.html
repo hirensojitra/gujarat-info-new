@@ -10,7 +10,7 @@
         <span class="fa fa-bars" [style.transform]="menuStatus ? 'rotate(-45deg)' : 'none'"></span>
       </button>
     </div>
-    <button type="button" (click)="bootstrapAngularSidebarService.toggleMenu()" class="btn btn-md btn-mobile ms-3 btn-outline-light" aria-label="Close menu">
+    <button type="button" (click)="bootstrapAngularSidebarService.toggleMenu()" class="btn btn-md btn-mobile ms-3 btn-outline-light" [attr.aria-label]="closeLabel">
       <i class="fa fa-close" aria-hidden="true"></i>
     </button>
   </div>

@@ -5,13 +5,14 @@ import { ResetPasswordRoutingModule } from './reset-password-routing.module';
 import { ResetPasswordComponent } from './reset-password.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { SharedModule } from 'src/app/common/shared/shared.module';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 
 @NgModule({
   declarations: [
     ResetPasswordComponent
   ],
-  imports: [
+  imports: [I18nModule, 
     CommonModule,
     ResetPasswordRoutingModule,
     FormsModule,

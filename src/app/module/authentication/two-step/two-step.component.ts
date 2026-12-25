@@ -1,3 +1,4 @@
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CookieService } from 'ngx-cookie-service';
@@ -18,6 +19,7 @@ export class TwoStepComponent implements OnInit {
   errorMessage = '';
 
   constructor(
+    private i18n: I18n,
     private twoStep: TwoStepService,
     private auth: AuthenticationService,
     private cookie: CookieService,
@@ -50,7 +52,7 @@ export class TwoStepComponent implements OnInit {
         const p = this.pending!;
         this.twoStep.clearPending();
         this.auth.saveSession(null, user, p.rememberMe);
-        this.toast.show('Signed in.', { class: 'bg-success' });
+        this.toast.show(this.i18n.t('Signed in.'), { class: 'bg-success' });
         if (requiresPassword) {
           this.cookie.set('requires_password', 'true', { path: '/', secure: location.protocol === 'https:', sameSite: 'Lax' });
           this.cookie.set('google_user_id', user.id, { path: '/', secure: location.protocol === 'https:', sameSite: 'Lax' });
@@ -64,10 +66,10 @@ export class TwoStepComponent implements OnInit {
       error: (err) => {
         this.loading = false;
         const msg = String(err?.message || '').replace(/^GraphQL error:\s*/, '');
-        this.errorMessage = msg || 'That code didn\'t work.';
+        this.errorMessage = this.i18n.t(msg || 'That code didn\'t work.');
         if (/expired/i.test(msg)) {
           this.twoStep.clearPending();
-          this.toast.show(msg, { class: 'bg-danger' });
+          this.toast.show(this.i18n.t(msg), { class: 'bg-danger' });
           this.router.navigate(['/authentication/login']);
         }
       },

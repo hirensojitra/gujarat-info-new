@@ -9,7 +9,7 @@ $pp-line: #c5cad8;
 %pp-btn {
   display: block;
   border-radius: 0.75rem;
-  font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+  font-family: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
   line-height: 1.2;
   text-align: center;
 
@@ -100,7 +100,7 @@ $pp-line: #c5cad8;
 // The short English line under a Gujarati label.
 .pp-en {
   display: block;
-  font-family: 'Hind Vadodara', sans-serif;
+  font-family: 'Hind Vadodara', 'Hind', sans-serif;
   font-size: var(--pp-t-note);
   font-weight: 400;
   opacity: 0.85;

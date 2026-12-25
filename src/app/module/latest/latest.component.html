@@ -1,30 +1,31 @@
-<div class="latest-page" lang="gu">
+<div class="latest-page">
     <header class="lp-brand">
         <a routerLink="/latest" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in" class="lp-logo"></a>
+        <app-language-switch></app-language-switch>
     </header>
 
     <main class="lp-main">
         <div class="lp-intro">
-            <h1>તમારા નામ અને ફોટા સાથે પોસ્ટર બનાવો</h1>
-            <p>પોસ્ટર પસંદ કરો, તમારી વિગતો ભરો અને ડાઉનલોડ કરો.</p>
+            <h1>{{ 'Make a poster with your name and photo' | t }}</h1>
+            <p>{{ 'Choose a poster, fill in your details and download it.' | t }}</p>
         </div>
 
         <div class="lp-find">
             <form class="lp-search" role="search" action="/latest" method="get" (submit)="onSearch($event, box)">
                 <i class="fa fa-search" aria-hidden="true"></i>
                 <input #box type="search" name="search" enterkeyhint="search" autocomplete="off" maxlength="100"
-                    placeholder="પોસ્ટર શોધો" aria-label="પોસ્ટર શોધો"
+                    [placeholder]="'Search posters' | t" [attr.aria-label]="'Search posters' | t"
                     [value]="boxText()" (input)="onType(box.value)">
             </form>
-            <select class="lp-sort" aria-label="ક્રમ" (change)="show({ sortBy: order.value || null })" #order>
-                <option value="" [selected]="!popular()">નવાં પહેલાં</option>
-                <option value="download_counter" [selected]="popular()">સૌથી વધુ ડાઉનલોડ</option>
+            <select class="lp-sort" [attr.aria-label]="'Order' | t" (change)="show({ sortBy: order.value || null })" #order>
+                <option value="" [selected]="!popular()">{{ 'Newest first' | t }}</option>
+                <option value="download_counter" [selected]="popular()">{{ 'Most downloaded' | t }}</option>
             </select>
-            <div class="lp-chips" role="group" aria-label="પ્રસંગ પ્રમાણે">
+            <div class="lp-chips" role="group" [attr.aria-label]="'By occasion' | t">
                 @if (categories().length > 1) {
-                    <a [routerLink]="[]" [queryParams]="filter(null)" queryParamsHandling="merge" [attr.aria-current]="!category() || null">બધાં</a>
+                    <a [routerLink]="[]" [queryParams]="filter(null)" queryParamsHandling="merge" [attr.aria-current]="!category() || null">{{ 'All' | t }}</a>
                     @for (c of categories(); track c.id) {
-                        <a [routerLink]="[]" [queryParams]="filter(c.id)" queryParamsHandling="merge" [attr.aria-current]="category() === c.id || null">{{ c.label }}</a>
+                        <a [routerLink]="[]" [queryParams]="filter(c.id)" queryParamsHandling="merge" [attr.aria-current]="category() === c.id || null">{{ c.label | t }}</a>
                     }
                 }
             </div>
@@ -47,14 +48,14 @@
                             </span>
                             <span class="lp-text">
                                 <span class="lp-title">{{ card.title }}</span>
-                                <span class="lp-count">{{ card.downloads }} ડાઉનલોડ</span>
+                                <span class="lp-count">{{ '{n} download|{n} downloads' | t: { n: card.downloads } }}</span>
                             </span>
                         </a>
                     </li>
                 }
             </ul>
         } @else if (state() === 'loading') {
-            <p class="visually-hidden" role="status">પોસ્ટર લોડ થઈ રહ્યાં છે</p>
+            <p class="visually-hidden" role="status">{{ 'Posters are loading' | t }}</p>
             <ul class="lp-grid" aria-hidden="true">
                 @for (n of placeholders; track n) {
                     <li>
@@ -67,28 +68,27 @@
             </ul>
         } @else if (state() === 'ready') {
             <div class="lp-note">
-                <h2>કોઈ પોસ્ટર મળ્યું નથી</h2>
+                <h2>{{ 'No posters found' | t }}</h2>
                 @if (filtered()) {
-                    <p>બીજા શબ્દથી શોધો, અથવા બધાં પોસ્ટર જુઓ.</p>
-                    <a class="lp-btn" routerLink="/latest">બધાં પોસ્ટર જુઓ</a>
+                    <p>{{ 'Search with another word, or see all posters.' | t }}</p>
+                    <a class="lp-btn" routerLink="/latest">{{ 'See all posters' | t }}</a>
                 }
             </div>
         }
 
         @if (state() === 'failed') {
             <div class="lp-note" role="alert">
-                <h2>પોસ્ટર લોડ થયાં નથી</h2>
-                <p>તમારું ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.</p>
-                <button type="button" class="lp-btn" (click)="loadMore()">ફરી પ્રયત્ન કરો</button>
+                <h2>{{ 'The posters did not load' | t }}</h2>
+                <p>{{ 'Check your internet and try again.' | t }}</p>
+                <button type="button" class="lp-btn" (click)="loadMore()">{{ 'Try again' | t }}</button>
             </div>
         } @else if (cards().length) {
             <div class="lp-more">
-                <p role="status">{{ total() }} માંથી {{ cards().length }} પોસ્ટર</p>
+                <p role="status">{{ '{shown} of {total} posters' | t: { shown: cards().length, total: total() } }}</p>
                 @if (hasMore()) {
                     <button type="button" class="lp-btn" [attr.aria-disabled]="state() === 'loading'"
                         (click)="state() === 'loading' || loadMore()">
-                        {{ state() === 'loading' ? 'લોડ થઈ રહ્યાં છે...' : 'વધુ પોસ્ટર' }}
-                        <small lang="en">{{ state() === 'loading' ? 'Loading' : 'More posters' }}</small>
+                        {{ state() === 'loading' ? ('Loading…' | t) : ('More posters' | t) }}
                     </button>
                 }
             </div>
@@ -96,8 +96,8 @@
     </main>
 
     <footer class="lp-footer">
-        <a href="mailto:gujaratuvach@gmail.com" (click)="contact.show(); false">સંપર્ક</a>
-        <a routerLink="/about-us">PostNew વિશે</a>
+        <a href="mailto:gujaratuvach@gmail.com" (click)="contact.show(); false">{{ 'Contact' | t }}</a>
+        <a routerLink="/about-us">{{ 'About PostNew' | t }}</a>
     </footer>
 </div>
 <app-poster-contact-dialog #contact></app-poster-contact-dialog>

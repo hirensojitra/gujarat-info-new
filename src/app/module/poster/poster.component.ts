@@ -36,6 +36,7 @@ import { HttpClient } from '@angular/common/http';
 import { ToastService } from '../../common/services/toast.service';
 import { LoaderService } from '../../common/services/loader';
 import { BaseUrlService } from '../../common/services/baseuri.service';
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { SEOService } from 'src/app/common/services/seo.service';
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { usesTextLayout } from 'src/app/common/helpers/text-layout.helper';
@@ -186,6 +187,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     private elementRef: ElementRef,
     private baseUrlService: BaseUrlService,
     private seoService: SEOService,
+    private i18n: I18n,
     @Inject(PLATFORM_ID) private platformId: Object,
     private transferState: TransferState,
     private trackService: TrackService,
@@ -402,7 +404,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.metaService.removeTag('property="og:image:height"');
     this.metaService.updateTag({ property: 'og:image:alt', content: title });
     this.metaService.updateTag({ property: 'og:site_name', content: siteName });
-    this.metaService.updateTag({ property: 'og:locale', content: 'gu_IN' });
+    this.metaService.updateTag({ property: 'og:locale', content: `${this.i18n.lang()}_IN` });
 
     // Additional article-specific Open Graph tags
     this.metaService.updateTag({ property: 'article:author', content: author });
@@ -1517,10 +1519,10 @@ export class PosterComponent implements OnInit, OnDestroy {
   /** Clears the form and the poster, after asking. */
   async startAgain(): Promise<void> {
     const ok = await this.confirmDialog.ask({
-      title: 'ફરીથી શરૂ કરવું છે?',
-      message: 'તમે લખેલી બધી વિગતો અને ઉમેરેલા ફોટા કાઢી નાખવામાં આવશે.',
-      confirmText: 'બધું કાઢી નાખો',
-      cancelText: 'રહેવા દો',
+      title: this.i18n.t('Start again?'),
+      message: this.i18n.t('All the details you typed and the photos you added will be removed.'),
+      confirmText: this.i18n.t('Remove everything'),
+      cancelText: this.i18n.t('Keep it'),
       danger: true,
     });
     if (!ok) return;
@@ -1785,7 +1787,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     } catch (error) {
       this.loaderService.hide();
       console.error('Could not make the poster image', error);
-      this.toastService.show('પોસ્ટર તૈયાર ન થયું. ફરી પ્રયાસ કરો.', { class: 'bg-danger text-light' });
+      this.toastService.show(this.i18n.t('The poster could not be made. Try again.'), { class: 'bg-danger text-light' });
       return;
     }
     this.loaderService.hide();
@@ -1858,8 +1860,8 @@ export class PosterComponent implements OnInit, OnDestroy {
     if (!allowed.includes(file.type)) {
       input.value = '';
       this.toastService.show(
-        file.type.startsWith('image/') ? 'JPG, PNG કે WebP ફોટો પસંદ કરો.' : 'ફોટો પસંદ કરો.',
-        { class: 'bg-danger', title: 'આ ફાઇલ ચાલશે નહીં' }
+        file.type.startsWith('image/') ? this.i18n.t('Choose a JPG, PNG or WebP photo.') : this.i18n.t('Choose a photo.'),
+        { class: 'bg-danger', title: this.i18n.t('This file will not work') }
       );
       return;
     }
@@ -1890,7 +1892,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     } catch (error) {
       this.loaderService.hide();
       console.error('Could not make the poster image', error);
-      this.toastService.show('પોસ્ટર સચવાયું નહીં. ફરી પ્રયાસ કરો.', { class: 'bg-danger text-light' });
+      this.toastService.show(this.i18n.t('The poster was not saved. Try again.'), { class: 'bg-danger text-light' });
       return;
     }
     const link = document.createElement('a');
@@ -1902,7 +1904,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     link.remove();
     this.downloaded = true;
     this.loaderService.hide();
-    this.toastService.show('પોસ્ટર ડાઉનલોડ થયું', { class: 'bg-success text-light', delay: 3000 });
+    this.toastService.show(this.i18n.t('Poster downloaded'), { class: 'bg-success text-light', delay: 3000 });
     this.countDownload();
   }
 
@@ -1922,7 +1924,7 @@ export class PosterComponent implements OnInit, OnDestroy {
     });
   }
   async checkDownload(t: string): Promise<boolean> {
-    const baseUrl = `${this.baseUrl}poster/${this.postDetails?.id}`;
+    const baseUrl = this.i18n.inLink(`${this.baseUrl}poster/${this.postDetails?.id}`);
     const title = this.postDetails?.title.trim();
     const info = this.postDetails?.info.trim();
     switch (t) {
@@ -1930,7 +1932,7 @@ export class PosterComponent implements OnInit, OnDestroy {
         this.capturePhoto();
         break;
       case 'whatsapp':
-        const whatsappUrl = `*${baseUrl}*\n\n*${title}*\n*_${info}_*\n\nપોસ્ટર બનાવવા ઉપરની લિંક ક્લિક કરો\nઅન્ય સબંધિત વ્યક્તિ ને પણ શેર કરો.`;
+        const whatsappUrl = `*${baseUrl}*\n\n*${title}*\n*_${info}_*\n\n${this.i18n.t('Open the link above to make your poster.\nShare it with others too.')}`;
         window.location.href = `whatsapp://send?text=${encodeURIComponent(
           whatsappUrl
         )}`;

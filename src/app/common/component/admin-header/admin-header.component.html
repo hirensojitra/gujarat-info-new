@@ -1,16 +1,17 @@
 <div class="header-container d-flex flex-md-row">
-    <abs [menuData]="filteredMenu$ | async" [menuHover]="menuHover" [toggleOutside]="toggleOutside" [logo]="logo"
+    <abs [closeLabel]="'Close menu' | t" [menuData]="filteredMenu" [menuHover]="menuHover" [toggleOutside]="toggleOutside" [logo]="logo"
         [compactLogo]="compactLogo"></abs>
-    <button type="button" class="btn btn-primary menu-toggle m-0" (click)="toggleMenu()" aria-label="Menu"
+    <button type="button" class="btn btn-primary menu-toggle m-0" (click)="toggleMenu()" [attr.aria-label]="'Menu' | t"
         [attr.aria-expanded]="!!(menuStatus$ | async)" remSize [hPX]="46" [wPX]="46">
         <span class="fa fa-bars" [style.transform]="(menuStatus$ | async) ? 'rotate(-45deg)' : 'none'"></span>
     </button>
-    <h1 class="h4 my-0 mx-auto text-truncate px-2">{{ sectionTitle }}</h1>
+    <h1 class="h4 my-0 mx-auto text-truncate px-2">{{ sectionTitle | t }}</h1>
+    <app-language-switch [light]="true"></app-language-switch>
     <div class="d-flex align-items-center" *ngIf="user">
         <!-- Notifications bell: add back once there are real notifications to show. -->
         <div class="dropdown border-start">
             <button type="button" class="btn dropdown-toggle py-0" id="userDropdown" data-bs-toggle="dropdown"
-                aria-expanded="false" [attr.aria-label]="'Account menu for ' + userFullName">
+                aria-expanded="false" [attr.aria-label]="'Account menu for {name}' | t: { name: userFullName }">
                 <img *ngIf="imageUrl; else initialsAvatar" [src]="imageUrl" class="img-thumbnail rounded-circle p-0"
                     alt="" (error)="imageUrl = ''">
                 <ng-template #initialsAvatar>
@@ -26,9 +27,9 @@
                 <li class="d-block d-md-none p-0">
                     <hr class="dropdown-divider mb-0" />
                 </li>
-                <li><a class="dropdown-item border-bottom" routerLink="/settings/profile">My profile</a></li>
-                <li><a class="dropdown-item border-bottom" routerLink="/settings/security">Login &amp; security</a></li>
-                <li><button type="button" class="dropdown-item border-bottom" (click)="logout()">Sign out</button></li>
+                <li><a class="dropdown-item border-bottom" routerLink="/settings/profile">{{ 'My profile' | t }}</a></li>
+                <li><a class="dropdown-item border-bottom" routerLink="/settings/security">{{ 'Login & security' | t }}</a></li>
+                <li><button type="button" class="dropdown-item border-bottom" (click)="logout()">{{ 'Sign out' | t }}</button></li>
             </ul>
         </div>
     </div>

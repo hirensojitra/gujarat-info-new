@@ -1,27 +1,27 @@
 <div class="text-center mb-4">
-  <h4>Sign In to Your Account</h4>
+  <h4>{{ 'Sign In to Your Account' | t }}</h4>
 </div>
 
 <form [formGroup]="loginForm" (ngSubmit)="login()">
   <div class="form-group mb-3">
-    <label for="login_id" class="form-label">Email / Username</label>
+    <label for="login_id" class="form-label">{{ 'Email / Username' | t }}</label>
     <input type="text" id="login_id" class="form-control" formControlName="login_id"
-      placeholder="Enter your email or username" />
+      [placeholder]="'Enter your email or username' | t" />
   </div>
   <div class="form-group mb-3">
-    <label for="pass_key" class="form-label">Password</label>
+    <label for="pass_key" class="form-label">{{ 'Password' | t }}</label>
     <input type="password" id="pass_key" class="form-control" formControlName="pass_key"
-      placeholder="Enter your password" />
+      [placeholder]="'Enter your password' | t" />
   </div>
   <div class="form-group form-check mb-3">
     <input type="checkbox" class="form-check-input" id="rememberMe" formControlName="rememberMe">
-    <label class="form-check-label" for="rememberMe">Remember me</label>
+    <label class="form-check-label" for="rememberMe">{{ 'Remember me' | t }}</label>
   </div>
   <button type="submit" class="btn btn-dark w-100 mb-3" [disabled]="loginForm.invalid || loading">
-    {{ loading ? 'Signing in...' : 'Sign In' }}
+    {{ loading ? ('Signing in...' | t) : ('Sign In' | t) }}
   </button>
 </form>
 
 <div class="text-center">
-  <p>Don't have an account? <a [routerLink]="'/authentication/register'" class="text-decoration-none">Register</a></p>
+  <p>{{ 'Don\'t have an account?' | t }} <a [routerLink]="'/authentication/register'" class="text-decoration-none">{{ 'Register' | t }}</a></p>
 </div>

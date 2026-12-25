@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Inject, Input, OnInit, Output, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { TPipe } from 'src/app/common/i18n/t.pipe';
 
 /**
  * Shown once the poster is made. On phones that can share files, the main action sends the
@@ -8,38 +9,37 @@ import { isPlatformBrowser } from '@angular/common';
 @Component({
   selector: 'app-poster-ready',
   standalone: true,
+  imports: [TPipe],
   template: `
     <div id="poster-ready" class="pp-ready">
       <h2 class="pp-ready-title" role="status">
-        <i class="fa fa-check-circle" aria-hidden="true"></i> તમારું પોસ્ટર તૈયાર છે
+        <i class="fa fa-check-circle" aria-hidden="true"></i> {{ 'Your poster is ready' | t }}
       </h2>
       @if (canShareFiles) {
         <button type="button" class="btn pp-btn-send w-100" (click)="send.emit()">
-          <i class="fa fa-whatsapp me-2" aria-hidden="true"></i>WhatsApp પર મોકલો
-          <span class="pp-en" lang="en">Send on WhatsApp</span>
+          <i class="fa fa-whatsapp me-2" aria-hidden="true"></i>{{ 'Send on WhatsApp' | t }}
         </button>
         <button type="button" class="btn pp-btn-line w-100" (click)="download.emit()">
-          <i class="fa fa-download me-2" aria-hidden="true"></i>{{ downloaded ? 'ફરી ડાઉનલોડ કરો' : 'ડાઉનલોડ કરો' }}
+          <i class="fa fa-download me-2" aria-hidden="true"></i>{{ downloaded ? ('Download again' | t) : ('Download' | t) }}
         </button>
       } @else {
         <button type="button" class="btn pp-btn-main w-100" (click)="download.emit()">
-          <i class="fa fa-download me-2" aria-hidden="true"></i>{{ downloaded ? 'ફરી ડાઉનલોડ કરો' : 'પોસ્ટર ડાઉનલોડ કરો' }}
-          <span class="pp-en" lang="en">{{ downloaded ? 'Download again' : 'Download poster' }}</span>
+          <i class="fa fa-download me-2" aria-hidden="true"></i>{{ downloaded ? ('Download again' | t) : ('Download poster' | t) }}
         </button>
       }
       <button type="button" class="btn pp-btn-line w-100" (click)="edit.emit()">
-        <i class="fa fa-pencil me-2" aria-hidden="true"></i>વિગતો બદલો
+        <i class="fa fa-pencil me-2" aria-hidden="true"></i>{{ 'Change details' | t }}
       </button>
       <div class="pp-ready-links">
-        <button type="button" class="btn btn-link" (click)="shareLink.emit()">પોસ્ટરની લિંક WhatsApp પર મોકલો</button>
-        <button type="button" class="btn btn-link" (click)="startAgain.emit()">ફરીથી શરૂ કરો</button>
+        <button type="button" class="btn btn-link" (click)="shareLink.emit()">{{ 'Send the poster’s link on WhatsApp' | t }}</button>
+        <button type="button" class="btn btn-link" (click)="startAgain.emit()">{{ 'Start again' | t }}</button>
       </div>
       @if (showFollow) {
         <p class="pp-follow">
-          રોજ નવા પોસ્ટર માટે જોડાઓ:
-          <a href="https://whatsapp.com/channel/0029VaePspU1iUxd0HOsMA1d" target="_blank" rel="noopener">WhatsApp ચેનલ</a>
-          અને
-          <a href="https://www.facebook.com/postnew" target="_blank" rel="noopener">Facebook પેજ</a>
+          {{ 'New posters every day:' | t }}
+          <a href="https://whatsapp.com/channel/0029VaePspU1iUxd0HOsMA1d" target="_blank" rel="noopener">{{ 'WhatsApp channel' | t }}</a>
+          <span aria-hidden="true">/</span>
+          <a href="https://www.facebook.com/postnew" target="_blank" rel="noopener">{{ 'Facebook page' | t }}</a>
         </p>
       }
     </div>
@@ -49,7 +49,7 @@ import { isPlatformBrowser } from '@angular/common';
     :host { display: block; }
     .pp-ready { display: flex; flex-direction: column; gap: 0.75rem; }
     .pp-ready-title {
-      font-family: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+      font-family: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
       font-weight: 700; font-size: 24px; line-height: 1.2;
       color: #13773a; margin: 0 0 0.25rem;
     }

@@ -22,7 +22,7 @@ export class StopContactComponent {
   submit(): void {
     this.error = null;
     if (!isMobileNumber(this.mobile)) {
-      this.error = 'મોબાઇલ નંબર બરાબર નથી. 10 આંકડાનો નંબર લખો.';
+      this.error = 'That mobile number is not right. Enter 10 digits.';
       return;
     }
     this.sending = true;
@@ -30,11 +30,11 @@ export class StopContactComponent {
       next: () => {
         this.sending = false;
         // The same answer for every number: it must not tell whether we know it.
-        this.done = 'થઈ ગયું. આ નંબર અમારી યાદીમાં હશે તો અમે પોસ્ટર અંગે ફરી સંપર્ક નહીં કરીએ.';
+        this.done = 'Done. If this number is in our list, we will not contact it about posters again.';
       },
       error: () => {
         this.sending = false;
-        this.error = 'મોકલી શકાયું નહીં. થોડી વાર પછી ફરી પ્રયત્ન કરો.';
+        this.error = 'It could not be sent. Try again in a while.';
       },
     });
   }

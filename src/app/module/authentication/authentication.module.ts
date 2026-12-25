@@ -5,13 +5,14 @@ import { AuthenticationRoutingModule } from './authentication-routing.module';
 import { AuthenticationComponent } from './authentication.component';
 import { RouterModule } from '@angular/router';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 
 @NgModule({
   declarations: [
     AuthenticationComponent
   ],
-  imports: [
+  imports: [I18nModule, 
     CommonModule,
     RouterModule,
     AuthenticationRoutingModule,

@@ -1,3 +1,4 @@
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ResetPasswordService } from 'src/app/common/services/reset-password.service';
@@ -29,6 +30,7 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
   private timerSub: any;
 
   constructor(
+    private i18n: I18n,
     private fb: FormBuilder,
     private resetSvc: ResetPasswordService,
     private toast: ToastService,
@@ -63,11 +65,11 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
           this.authCookie.setOtpToken(payload.reset_otp_token, payload.otp_expires_at);
           this.startTimer(new Date(payload.otp_expires_at).getTime());
           this.step = 2;
-          this.toast.show('If an account uses this email, a code is on its way. Check your inbox and spam folder.', { class: 'bg-success' });
+          this.toast.show(this.i18n.t('If an account uses this email, a code is on its way. Check your inbox and spam folder.'), { class: 'bg-success' });
         },
         error: err => {
           this.loading = false;
-          this.toast.show(err.message || 'Failed to send OTP.', { class: 'bg-danger' });
+          this.toast.show(this.i18n.t(err.message || 'Failed to send OTP.'), { class: 'bg-danger' });
         }
       });
   }
@@ -89,16 +91,16 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
           this.authCookie.removeOtpToken();
           this.cookieService.delete('otp_expires_at', '/');
           if (this.twoStep.handOff(res)) {
-            this.toast.show('Password reset. Enter your two-step code to sign in.', { class: 'bg-success' });
+            this.toast.show(this.i18n.t('Password reset. Enter your two-step code to sign in.'), { class: 'bg-success' });
             return;
           }
           this.authService.saveSession(authToken, user);
-          this.toast.show('Password reset successful! You are now logged in.', { class: 'bg-success' });
+          this.toast.show(this.i18n.t('Password reset successful! You are now logged in.'), { class: 'bg-success' });
           this.router.navigate(['/home']);
         },
         error: err => {
           this.loading = false;
-          this.toast.show(err.message || 'Reset failed.', { class: 'bg-danger' });
+          this.toast.show(this.i18n.t(err.message || 'Reset failed.'), { class: 'bg-danger' });
         }
       });
   }
@@ -112,7 +114,7 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
       .subscribe(() => {
         this.timeLeft--;
         if (this.timeLeft <= 0) {
-          this.toast.show('OTP expired. Please request again.', { class: 'bg-danger' });
+          this.toast.show(this.i18n.t('OTP expired. Please request again.'), { class: 'bg-danger' });
           this.clearTimer();
           this.step = 1;
         }

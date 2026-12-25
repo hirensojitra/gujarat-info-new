@@ -7,7 +7,7 @@ $line: #c5cad8;
 $blue: #3963ee;
 $blue-dark: #2d4fd6;
 $ground: #eceff6;
-$display: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
+$display: 'Anek Gujarati', 'Anek Devanagari', 'Hind Vadodara', 'Hind', sans-serif;
 
 :host {
   display: block;
@@ -20,7 +20,7 @@ $display: 'Anek Gujarati', 'Hind Vadodara', sans-serif;
   margin-inline: auto;
   padding: 20px 14px 40px;
   color: $ink;
-  font: 400 16px/1.5 'Hind Vadodara', sans-serif;
+  font: 400 16px/1.5 'Hind Vadodara', 'Hind', sans-serif;
 
   @media (min-width: 768px) {
     padding: 28px 24px 56px;
@@ -35,13 +35,6 @@ ul {
 
 p {
   margin: 0;
-}
-
-// The short English beside each Gujarati name.
-[lang='en'] {
-  color: $ink-soft;
-  font-size: 14px;
-  font-weight: 400;
 }
 
 .dash-hello {
@@ -108,10 +101,6 @@ p {
 
 .dash-title {
   font: 600 18px/1.35 $display;
-
-  [lang='en'] {
-    font-family: 'Hind Vadodara', sans-serif;
-  }
 }
 
 .dash-stat {
@@ -172,10 +161,6 @@ button:focus-visible {
 
     &:focus-visible {
       outline-offset: 2px;
-    }
-
-    [lang='en'] {
-      color: inherit;
     }
   }
 }

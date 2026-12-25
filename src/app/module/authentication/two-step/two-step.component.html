@@ -1,14 +1,14 @@
 <div class="d-flex flex-column align-items-center justify-content-center" *ngIf="pending">
-  <h2>Two-step sign-in</h2>
+  <h2>{{ 'Two-step sign-in' | t }}</h2>
   <form (ngSubmit)="submit()" class="w-100 px-3" style="max-width: 400px;" novalidate>
     <p class="text-muted" *ngIf="!useRecovery">
-      Open your authenticator app and enter the 6-digit code for PostNew.
+      {{ 'Open your authenticator app and enter the 6-digit code for PostNew.' | t }}
     </p>
     <p class="text-muted" *ngIf="useRecovery">
-      Enter one of the recovery codes you saved when you turned on two-step sign-in. Each works once.
+      {{ 'Enter one of the recovery codes you saved when you turned on two-step sign-in. Each works once.' | t }}
     </p>
     <div class="mb-3">
-      <label for="two-step-code" class="form-label">{{ useRecovery ? 'Recovery code' : 'Code' }}</label>
+      <label for="two-step-code" class="form-label">{{ useRecovery ? ('Recovery code' | t) : ('Code' | t) }}</label>
       <input id="two-step-code" name="code" class="form-control" [(ngModel)]="code"
              [attr.inputmode]="useRecovery ? 'text' : 'numeric'" [attr.maxlength]="useRecovery ? 10 : 6"
              [attr.placeholder]="useRecovery ? 'abcd-efgh' : '123456'"
@@ -16,16 +16,16 @@
     </div>
 
     <button type="submit" class="btn btn-primary w-100" [disabled]="!ready || loading">
-      {{ loading ? 'Checking…' : 'Sign in' }}
+      {{ loading ? ('Checking…' | t) : ('Sign in' | t) }}
     </button>
 
     <div *ngIf="errorMessage" class="alert alert-danger mt-3" role="alert">{{ errorMessage }}</div>
 
     <div class="d-flex justify-content-between mt-3">
       <button type="button" class="btn btn-link p-0" (click)="toggleRecovery()">
-        {{ useRecovery ? 'Use the app code instead' : 'Lost your phone? Use a recovery code' }}
+        {{ useRecovery ? ('Use the app code instead' | t) : ('Lost your phone? Use a recovery code' | t) }}
       </button>
-      <button type="button" class="btn btn-link p-0 text-muted" (click)="cancel()">Cancel</button>
+      <button type="button" class="btn btn-link p-0 text-muted" (click)="cancel()">{{ 'Cancel' | t }}</button>
     </div>
   </form>
 </div>

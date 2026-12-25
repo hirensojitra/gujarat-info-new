@@ -1,3 +1,4 @@
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -36,6 +37,7 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
   private subscriptions = new Subscription();
 
   constructor(
+    private i18n: I18n,
     private route: ActivatedRoute,
     private fb: FormBuilder,
     private apollo: Apollo,
@@ -65,7 +67,7 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     this.emailOtpToken = this.authCookie.getOtpToken();
     const otpExpiresAtStr = this.cookieService.get('otp_expires_at');
     if (!this.emailOtpToken || !otpExpiresAtStr) {
-      this.toast.show('Verification session expired.', { class: 'bg-danger' });
+      this.toast.show(this.i18n.t('Verification session expired.'), { class: 'bg-danger' });
       // this.router.navigate(['/authentication/login']);
       return;
     }
@@ -95,7 +97,7 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
 
   private expireSession(): void {
     this.stopTimer();
-    this.toast.show('OTP expired. Please request a new one.', {
+    this.toast.show(this.i18n.t('OTP expired. Please request a new one.'), {
       class: 'bg-danger',
     });
     this.authCookie.removeOtpToken();
@@ -117,7 +119,7 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
       .pipe(
         catchError((err) => {
           this.loading = false;
-          this.toast.show(err.message || 'Verification failed.', {
+          this.toast.show(this.i18n.t(err.message || 'Verification failed.'), {
             class: 'bg-danger',
           });
           return throwError(() => err);
@@ -131,7 +133,7 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
         // Save token + user into your AuthService
         this.authService.saveSession(authToken, user);
 
-        this.toast.show('Email verified successfully!', {
+        this.toast.show(this.i18n.t('Email verified successfully!'), {
           class: 'bg-success',
         });
         this.clearSession();
@@ -146,7 +148,7 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     // Right after sign-up there is no signed-in user yet: use the address just registered.
     const email = this.user?.email || this.registerService.getEmail();
     if (!email) {
-      this.toast.show('Session expired. Please login again.', {
+      this.toast.show(this.i18n.t('Session expired. Please login again.'), {
         class: 'bg-danger',
       });
       this._navigateToLogin(this.router.url);
@@ -174,12 +176,12 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
           }
         });
 
-        this.toast.show('OTP resent. Check your inbox.', {
+        this.toast.show(this.i18n.t('OTP resent. Check your inbox.'), {
           class: 'bg-success',
         });
       },
       error: (err) => {
-        this.toast.show(err.message || 'Could not resend OTP.', {
+        this.toast.show(this.i18n.t(err.message || 'Could not resend OTP.'), {
           class: 'bg-danger',
         });
       },

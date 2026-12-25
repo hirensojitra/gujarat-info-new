@@ -1,3 +1,4 @@
+import { I18n } from 'src/app/common/i18n/i18n.service';
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -25,6 +26,7 @@ export class AuthenticationComponent {
   confirmPassword = '';
 
   constructor(
+    private i18n: I18n,
     private router: Router,
     private registerService: RegisterService,
     private authService: AuthenticationService,
@@ -46,7 +48,7 @@ export class AuthenticationComponent {
         .pipe(
           catchError((err) => {
             this.isLoading = false;
-            this.toast.show(err.message || 'Google auth failed', {
+            this.toast.show(this.i18n.t(err.message || 'Google auth failed'), {
               class: 'bg-danger',
             });
             return of(null);
@@ -81,7 +83,7 @@ export class AuthenticationComponent {
         });
     } catch (e) {
       console.error('handleGoogleCredential error:', e);
-      this.toast.show('Internal error processing Google response', {
+      this.toast.show(this.i18n.t('Internal error processing Google response'), {
         class: 'bg-danger',
       });
       this.isLoading = false;

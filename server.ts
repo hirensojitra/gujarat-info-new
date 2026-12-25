@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import AppServerModule from './src/main.server';
+import { REQUEST_LANGUAGE } from './src/app/common/i18n/i18n.service';
+import { DEFAULT_LANGUAGE, wantedLanguage } from './src/app/common/i18n/languages';
 import { safeReturnUrl } from './src/app/common/helpers/return-url.helper';
 
 // The Express app is exported so that it can be used by serverless Functions.
@@ -76,13 +78,16 @@ export function app(): express.Express {
   // these pages, with the posters of that day; giving the engine the document's text instead of its
   // path makes it skip that copy and ask the API.
   const document = readFileSync(indexHtml, 'utf8');
-  const renderLive = (url: string) =>
+  const renderLive = (url: string, lang: string) =>
     commonEngine.render({
       bootstrap: AppServerModule,
       document,
       url: `https://www.postnew.in${url}`,
       publicPath: browserDistFolder,
-      providers: [{ provide: APP_BASE_HREF, useValue: '' }],
+      providers: [
+        { provide: APP_BASE_HREF, useValue: '' },
+        { provide: REQUEST_LANGUAGE, useValue: lang },
+      ],
     });
   const keptPage = keepPages(renderLive, (html) => /latest-first-page|about-posters/.test(html));
   server.get(['/', '/latest'], (req, res, next) => {
@@ -93,11 +98,12 @@ export function app(): express.Express {
     const searched = typeof search === 'string' ? search.trim().slice(0, 100) : '';
     if (searched) wanted.set('search', searched);
     const url = wanted.size ? `/latest?${wanted}` : '/latest';
+    const lang = languageOf(req, res);
     // Searches are all different, so only the other lists are kept.
-    (searched ? renderLive(url) : keptPage(url)).then((html) => res.send(html)).catch(next);
+    (searched ? renderLive(url, lang) : keptPage(url, lang)).then((html) => res.send(html)).catch(next);
   });
   server.get('/about-us', (req, res, next) => {
-    keptPage('/about-us').then((html) => res.send(html)).catch(next);
+    keptPage('/about-us', languageOf(req, res)).then((html) => res.send(html)).catch(next);
   });
 
   // Someone already signed in skips the sign-in screen, instead of seeing it
@@ -117,20 +123,31 @@ export function app(): express.Express {
   // All regular routes use the Angular engine
   server.get('*', (req, res, next) => {
     const { protocol, originalUrl, baseUrl, headers } = req;
+    const lang = languageOf(req, res);
 
     commonEngine
       .render({
         bootstrap: AppServerModule,
-        documentFilePath: indexHtml,
+        // The build's fixed copies of pages are in English; given the document itself, the engine skips them.
+        ...(lang === DEFAULT_LANGUAGE ? { documentFilePath: indexHtml } : { document }),
         url: `${protocol}://${headers.host}${originalUrl}`,
         publicPath: browserDistFolder,
-        providers: [{ provide: APP_BASE_HREF, useValue: baseUrl }],
+        providers: [
+          { provide: APP_BASE_HREF, useValue: baseUrl },
+          { provide: REQUEST_LANGUAGE, useValue: lang },
+        ],
       })
       .then((html) => res.send(html))
       .catch((err) => next(err));
   });
 
   return server;
+}
+
+/** The language to send a page in. The same address then has several answers, so caches must look at the cookie. */
+function languageOf(req: express.Request, res: express.Response): string {
+  res.vary('Cookie');
+  return wantedLanguage(req.headers.cookie, req.query['lang']);
 }
 
 /** The signed-in user's details from the page's `user` cookie, if there are any. */
@@ -149,34 +166,35 @@ function signedInUser(cookies = ''): { id?: string; email_verified?: boolean } |
  * page at once while a new one is made; after ten minutes they wait for it.
  * Pages made while the API didn't answer (not `complete`) aren't kept.
  */
-function keepPages(render: (url: string) => Promise<string>, complete: (html: string) => boolean) {
+function keepPages(render: (url: string, lang: string) => Promise<string>, complete: (html: string) => boolean) {
   const FRESH_MS = 60 * 1000;
   const USABLE_MS = 10 * 60 * 1000;
   const pages = new Map<string, { at: number; html: string }>();
   const making = new Map<string, Promise<string>>();
 
-  const make = (url: string): Promise<string> => {
-    let page = making.get(url);
+  const make = (url: string, lang: string): Promise<string> => {
+    const key = `${lang} ${url}`;
+    let page = making.get(key);
     if (!page) {
-      page = render(url)
+      page = render(url, lang)
         .then((html) => {
           if (complete(html)) {
             if (pages.size >= 50) pages.clear();
-            pages.set(url, { at: Date.now(), html });
+            pages.set(key, { at: Date.now(), html });
           }
           return html;
         })
-        .finally(() => making.delete(url));
-      making.set(url, page);
+        .finally(() => making.delete(key));
+      making.set(key, page);
     }
     return page;
   };
 
-  return async (url: string): Promise<string> => {
-    const kept = pages.get(url);
+  return async (url: string, lang: string): Promise<string> => {
+    const kept = pages.get(`${lang} ${url}`);
     const age = kept ? Date.now() - kept.at : Infinity;
-    if (!kept || age > USABLE_MS) return make(url);
-    if (age > FRESH_MS) make(url).catch((err) => console.error(`Page ${url}:`, err));
+    if (!kept || age > USABLE_MS) return make(url, lang);
+    if (age > FRESH_MS) make(url, lang).catch((err) => console.error(`Page ${url}:`, err));
     return kept.html;
   };
 }

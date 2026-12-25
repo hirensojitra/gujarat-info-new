@@ -3,10 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { StopContactComponent } from './stop-contact.component';
+import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 @NgModule({
   declarations: [StopContactComponent],
-  imports: [
+  imports: [I18nModule, 
     CommonModule,
     FormsModule,
     RouterModule.forChild([
@@ -14,8 +15,8 @@ import { StopContactComponent } from './stop-contact.component';
         path: '',
         component: StopContactComponent,
         data: {
-          title: 'સંપર્ક બંધ કરો | PostNew',
-          description: 'PostNew પોસ્ટર અંગે તમારા મોબાઇલ નંબર પર સંપર્ક બંધ કરાવો.',
+          title: 'Stop contact | PostNew',
+          description: 'Stop PostNew from contacting your mobile number about posters.',
           robots: 'noindex, follow',
         },
       },

@@ -8,8 +8,8 @@ const routes: Routes = [{
   path: '',
   component: LatestComponent,
   data: {
-    title: 'તમારા નામ અને ફોટા સાથે પોસ્ટર બનાવો | PostNew',
-    description: 'તહેવાર, અભિનંદન, જન્મદિવસ, શ્રદ્ધાંજલી અને કાર્યક્રમનાં ગુજરાતી પોસ્ટર. પોસ્ટર પસંદ કરો, તમારું નામ અને ફોટો ઉમેરો અને ડાઉનલોડ કરો.',
+    title: 'Make a poster with your name and photo | PostNew',
+    description: 'Posters for festivals, congratulations, birthdays, tributes and events. Choose a poster, add your name and photo and download it.',
     robots: 'index, follow',
     image: 'https://www.postnew.in/assets/images/jpg/share-1.jpg',
     canonical: 'https://www.postnew.in/latest',

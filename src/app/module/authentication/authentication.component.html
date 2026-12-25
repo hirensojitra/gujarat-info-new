@@ -1,14 +1,15 @@
 <div class="container d-flex align-items-center justify-content-center min-vh-100 flex-column">
-    <div class="card shadow p-4" style="width: 400px; border-radius: 15px;">
+    <div class="align-self-center d-flex justify-content-end mb-2" style="width: min(400px, 100%);"><app-language-switch></app-language-switch></div>
+    <div class="card shadow p-4" style="width: min(400px, 100%); border-radius: 15px;">
         <img src="assets/images/svg/logo-large.svg" alt="logo" class="w-66-p mx-auto mb-3"  />
         <hr>
         <router-outlet></router-outlet>
-        <span class="or-container"></span>
-        <p class="text-center">Connect with us by</p>
+        <span class="or-container" [attr.data-word]="'or' | t"></span>
+        <p class="text-center">{{ 'Connect with us by' | t }}</p>
         <div class="d-flex justify-content-between mb-3">
             <!-- <button class="btn btn-outline-light border w-100 me-2"><i class="fa fa-apple text-dark"></i></button> -->
             <button class="btn btn-outline-danger border w-100 me-2" (click)="registerWithGoogle()" [disabled]="isLoading"><i
-                    class="fa fa-google me-3"></i>{{ isLoading ? 'Google Signing In ...' : 'Google' }}</button>
+                    class="fa fa-google me-3"></i>{{ isLoading ? ('Google Signing In ...' | t) : 'Google' }}</button>
             <!-- <button class="btn btn-outline-light border w-100" (click)="registerWithFacebook()"><i
                     class="fa fa-twitter text-primary"></i></button> -->
         </div>
