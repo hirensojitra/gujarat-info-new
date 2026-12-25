@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 
 declare const bootstrap: any;
 
-/** The poster page's "by Hiren Sojitra" contact details. */
+/** PostNew's contact details, on the poster and latest posters pages. */
 @Component({
   selector: 'app-poster-contact-dialog',
   standalone: true,
@@ -16,17 +16,16 @@ declare const bootstrap: any;
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="બંધ કરો"></button>
           </div>
           <div class="modal-body">
-            <p class="h5">હિરેન સોજીત્રા</p>
+            <p class="h5">PostNew</p>
             <dl class="mb-0">
               <dt class="form-label">ઈમેલ</dt>
-              <dd class="mb-3"><a href="mailto:hirensojitra007@gmail.com" class="form-control text-decoration-none fw-bold">hirensojitra007&#64;gmail.com</a></dd>
+              <dd class="mb-3"><a href="mailto:gujaratuvach@gmail.com" class="form-control text-decoration-none fw-bold">gujaratuvach&#64;gmail.com</a></dd>
               <dt class="form-label">મોબાઇલ</dt>
               <dd class="mb-3"><a href="tel:+919429558759" class="form-control text-decoration-none fw-bold">+919429558759</a></dd>
               <dt class="form-label">સોશિયલ મીડિયા</dt>
               <dd class="mb-0">
-                <a href="https://www.facebook.com/SOJITRAHIREN" class="btn btn-primary m-1" target="_blank" rel="noopener"><i class="fa fa-facebook me-2" aria-hidden="true"></i>Facebook</a>
-                <a href="https://www.instagram.com/HIREN_SOJITRA" class="btn btn-danger m-1" target="_blank" rel="noopener"><i class="fa fa-instagram me-2" aria-hidden="true"></i>Instagram</a>
-                <a href="https://www.twitter.com/SOJITRA_HIREN" class="btn btn-dark m-1" target="_blank" rel="noopener"><i class="fa fa-twitter me-2" aria-hidden="true"></i>Twitter</a>
+                <a href="https://www.facebook.com/postnew" class="btn btn-primary m-1" target="_blank" rel="noopener"><i class="fa fa-facebook me-2" aria-hidden="true"></i>Facebook</a>
+                <a href="https://whatsapp.com/channel/0029VaePspU1iUxd0HOsMA1d" class="btn btn-success m-1" target="_blank" rel="noopener"><i class="fa fa-whatsapp me-2" aria-hidden="true"></i>WhatsApp ચેનલ</a>
               </dd>
             </dl>
           </div>

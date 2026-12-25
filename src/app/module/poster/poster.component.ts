@@ -150,9 +150,6 @@ export class PosterComponent implements OnInit, OnDestroy {
   canDownload: boolean = false;
 
 
-  encodedText = encodeURIComponent(
-    "Hello, Hiren!\nI'm interested to create Poster Generate Link"
-  );
   selectedImage: string = '';
   baseUrl: string;
   imgUrl = environment.MasterApi + '/thumb-images/';
@@ -385,9 +382,8 @@ export class PosterComponent implements OnInit, OnDestroy {
       backgroundurl = 'https://api.postnew.in/api/v1/img/uploads/wLmyK',
       id = 'defaultID',
     } = this.postDetailsDefault || {};
-    const author = 'Hiren Sojitra';
+    const author = 'PostNew';
     const siteName = 'PostNew';
-    const twitterUsername = '@Sojitra_Hiren';
     const imageUrl = `${this.imgUrl}${id}`;
     const postUrl = `https://www.postnew.in/poster/${id}`;
 
@@ -425,14 +421,6 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.metaService.updateTag({
       property: 'twitter:image',
       content: imageUrl,
-    });
-    this.metaService.updateTag({
-      property: 'twitter:site',
-      content: twitterUsername,
-    });
-    this.metaService.updateTag({
-      property: 'twitter:creator',
-      content: twitterUsername,
     });
 
     // Canonical URL (SEO best practice)

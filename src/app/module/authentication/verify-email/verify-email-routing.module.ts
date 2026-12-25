@@ -10,7 +10,7 @@ const routes: Routes = [{
     description: 'Login or register to PostNew portal for accessing services',
     keywords: 'PostNew, login, register, portal',
     robots: 'index, follow',
-    image: 'https://test-ssr-hiren.netlify.app/assets/images/jpg/register.jpg'
+    image: 'https://www.postnew.in/assets/images/jpg/share-1.jpg'
   }
 }];
 
