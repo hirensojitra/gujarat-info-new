@@ -1575,6 +1575,7 @@ export class PosterComponent implements OnInit, OnDestroy {
 
       await this.drawSVG();
       this.canDownload = true;
+      this.posterExport.prepare(this.imageDraw?.nativeElement);
       this.activeField = this.previewField = null;
       this.endIntro();
       this.drawOutlines([]);
@@ -1640,6 +1641,7 @@ export class PosterComponent implements OnInit, OnDestroy {
   typing = false;
   onFormFocusIn(ev: FocusEvent): void {
     const wasTyping = this.typing;
+    this.posterExport.prepare(this.imageDraw?.nativeElement);
     this.typing = true;
     const owner = (ev.target as HTMLElement).closest('[data-field]') as HTMLElement | null;
     this.activeField = owner?.dataset['field'] || null;
@@ -1909,6 +1911,7 @@ export class PosterComponent implements OnInit, OnDestroy {
 
   openPhotoPicker(id: string): void {
     document.getElementById('pf-' + id + '-file')?.click();
+    this.posterExport.prepare(this.imageDraw?.nativeElement);
   }
 
   /** Bootstrap dialogs: remember what had focus when one opens, and go back to it when it closes. */

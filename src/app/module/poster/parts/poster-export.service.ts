@@ -7,9 +7,15 @@ import { FontService } from 'src/app/common/services/fonts.service';
  */
 @Injectable({ providedIn: 'root' })
 export class PosterExportService {
-  private fontCache = new Map<string, Promise<string>>();
+  private fontCache = new Map<string, Promise<string | null>>();
 
   constructor(private fontService: FontService) {}
+
+  /** Fetch the poster's fonts ahead, while the visitor fills the form, so the picture is quick to make. */
+  prepare(svg: SVGElement | HTMLElement | undefined): void {
+    // If this fails, toPng() tries again and reports it.
+    if (svg) this.loadFonts(svg).catch(() => undefined);
+  }
 
   /** A PNG data URL of the poster at its full size (the SVG's viewBox). */
   async toPng(svg: SVGElement | HTMLElement): Promise<string> {
@@ -42,19 +48,17 @@ export class PosterExportService {
     const style: Element = defs.querySelector('style') || defs.appendChild(document.createElementNS(NS, 'style'));
     const have = style.textContent || '';
     let add = '';
-    for (const [family, weights] of this.fontsUsed(svg)) {
-      for (const weight of weights) {
-        const data = await this.fontAsBase64(`assets/fonts/${this.fontService.getFontPath(family, weight)}.ttf`);
-        const rule = `@font-face {
+    for (const { family, weight, data } of await this.loadFonts(svg)) {
+      if (!data) continue;
+      const rule = `@font-face {
           font-family: '${family}';
           font-style: normal;
           font-weight: ${weight};
           font-stretch: 100%;
           font-display: swap;
-          src: url(data:font/truetype;base64,${data}) format('truetype');
+          src: url(data:font/woff2;base64,${data}) format('woff2');
         }`;
-        if (!have.includes(rule) && !add.includes(rule)) add += rule;
-      }
+      if (!have.includes(rule) && !add.includes(rule)) add += rule;
     }
     if (add) style.textContent = have + add;
   }
@@ -70,22 +74,36 @@ export class PosterExportService {
     return used;
   }
 
-  private fontAsBase64(url: string): Promise<string> {
-    let p = this.fontCache.get(url);
+  /** All the poster's fonts, fetched at the same time. */
+  private loadFonts(svg: SVGElement | HTMLElement): Promise<{ family: string; weight: string; data: string | null }[]> {
+    const wanted = [...this.fontsUsed(svg)].flatMap(([family, weights]) => [...weights].map((weight) => ({ family, weight })));
+    return Promise.all(
+      wanted.map(async ({ family, weight }) => {
+        const path = this.fontService.getFontPath(family, weight);
+        const regular = this.fontService.getFontPath(family, '');
+        const data = (await this.fontAsBase64(path)) ?? (path === regular ? null : await this.fontAsBase64(regular));
+        return { family, weight, data };
+      })
+    );
+  }
+
+  /** The font file as base64, or null when we have no such file. No connection is an error, so it can be tried again. */
+  private fontAsBase64(path: string): Promise<string | null> {
+    let p = this.fontCache.get(path);
     if (!p) {
-      p = fetch(url)
-        .then((r) => r.arrayBuffer())
-        .then((buf) => {
-          // In pieces: String.fromCharCode on a whole font at once overflows the call stack.
-          const bytes = new Uint8Array(buf);
-          let bin = '';
-          for (let i = 0; i < bytes.length; i += 0x8000) {
-            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000) as unknown as number[]);
-          }
-          return btoa(bin);
-        });
-      p.catch(() => this.fontCache.delete(url));
-      this.fontCache.set(url, p);
+      p = fetch(`assets/fonts/${path}.woff2`).then(async (r) => {
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error(`Font ${path}: ${r.status}`);
+        // In pieces: String.fromCharCode on a whole font at once overflows the call stack.
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000) as unknown as number[]);
+        }
+        return btoa(bin);
+      });
+      p.catch(() => this.fontCache.delete(path));
+      this.fontCache.set(path, p);
     }
     return p;
   }
