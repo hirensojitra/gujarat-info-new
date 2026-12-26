@@ -3,7 +3,7 @@ import { DEFAULT_LANGUAGE, LANGUAGES } from '../i18n/languages';
 const SITE = 'https://www.postnew.in';
 /** The poster's picture, at the address its page shows. */
 const PICTURES = 'https://api.postnew.in/api/v1/thumb-images';
-const PAGES = ['/latest', '/about-us', '/privacy-policy', '/data-deletion-instructions'];
+const PAGES = ['/', '/about-us', '/privacy-policy', '/data-deletion-instructions'];
 const KEEP_MS = 60 * 60 * 1000;
 /** The most the API gives at a time. */
 const AT_A_TIME = 100;
@@ -43,7 +43,7 @@ export function sitemapXml(posters: ListedPoster[], categoryIds: string[] = []):
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
     PAGES.map((path) => entry(path)).join('') +
-    categoryIds.map((id) => entry(`/latest?category=${encodeURIComponent(id)}`)).join('') +
+    categoryIds.map((id) => entry(`/?category=${encodeURIComponent(id)}`)).join('') +
     posters.map((p) => entry(`/poster/${encodeURIComponent(p.id)}`, dayOf(p.created_at), `${PICTURES}/${encodeURIComponent(p.id)}?quality=100`)).join('') +
     '</urlset>\n'
   );

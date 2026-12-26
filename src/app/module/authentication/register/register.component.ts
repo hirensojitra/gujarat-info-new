@@ -40,7 +40,7 @@ export class RegisterComponent implements OnInit {
         this.loading = false;
         // Sign-up gives no session yet: that comes when the email is verified.
         if (res.is_email_verified) {
-          this.router.navigate(['/latest']);
+          this.router.navigate(['/']);
         } else {
           if (res.email_otp_token && res.otp_expires_at) {
             this.authCookie.setOtpToken(res.email_otp_token,res.otp_expires_at)

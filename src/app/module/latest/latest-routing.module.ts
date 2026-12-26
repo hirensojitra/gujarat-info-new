@@ -12,7 +12,7 @@ const routes: Routes = [{
     description: 'Posters for festivals, congratulations, birthdays, tributes and events. Choose a poster, add your name and photo and download it.',
     robots: 'index, follow',
     image: 'https://www.postnew.in/assets/images/jpg/share-1.jpg',
-    canonical: 'https://www.postnew.in/latest',
+    canonical: 'https://www.postnew.in/',
     paged: true,
   }
 }, {

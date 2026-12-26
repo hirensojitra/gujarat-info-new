@@ -5,13 +5,19 @@ import { AuthGuard } from './common/guards/auth.guard';
 import { RoleGuard } from './common/guards/role.guard';
 
 const routes: Routes = [
-  { path: '', redirectTo: 'latest', pathMatch: 'full' },
-  { path: 'poster', redirectTo: 'latest', pathMatch: 'full' },
+  // The poster list is the site's front page. Its earlier address still leads there.
+  { path: 'latest', redirectTo: '', pathMatch: 'full' },
+  { path: 'poster', redirectTo: '', pathMatch: 'full' },
   {
     path: '',
     component: LayoutComponent,
     data: { layout: 'empty-layout' },
     children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadChildren: () => import('./module/latest/latest.module').then((m) => m.LatestModule),
+      },
       {
         path: 'fabric-canvas',
         loadChildren: () =>
@@ -135,6 +141,7 @@ const routes: Routes = [
         ],
       },
       {
+        // For /latest/org-showcase/… and /latest/candidate-showcase/…
         path: 'latest',
         children: [
           {

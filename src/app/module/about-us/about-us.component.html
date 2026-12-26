@@ -1,6 +1,6 @@
 <div class="about">
     <header class="ab-brand">
-        <a routerLink="/latest" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in"></a>
+        <a routerLink="/" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in"></a>
         <app-language-switch></app-language-switch>
     </header>
 
@@ -8,7 +8,7 @@
         <section class="ab-intro">
             <h1>{{ 'Your name, your photo, your poster' | t }}</h1>
             <p>{{ 'Make posters for festivals, congratulations, birthdays, tributes and events with your name and photo.' | t }}</p>
-            <a class="ab-btn" routerLink="/latest">{{ 'See posters' | t }}</a>
+            <a class="ab-btn" routerLink="/">{{ 'See posters' | t }}</a>
         </section>
 
         <section class="ab-how" aria-labelledby="how">
@@ -48,7 +48,7 @@
                 </ul>
                 <nav class="ab-chips" [attr.aria-label]="'Posters by occasion' | t">
                     @for (c of data.categories; track c.id) {
-                        <a routerLink="/latest" [queryParams]="{ category: c.id }">{{ c.label | t }}</a>
+                        <a routerLink="/" [queryParams]="{ category: c.id }">{{ c.label | t }}</a>
                     }
                 </nav>
             </section>
@@ -78,7 +78,7 @@
     </main>
 
     <footer>
-        <a routerLink="/latest">{{ 'New posters' | t }}</a>
+        <a routerLink="/">{{ 'New posters' | t }}</a>
         <a routerLink="/privacy-policy">{{ 'Privacy policy' | t }}</a>
         <a routerLink="/data-deletion-instructions">{{ 'Delete your data' | t }}</a>
     </footer>

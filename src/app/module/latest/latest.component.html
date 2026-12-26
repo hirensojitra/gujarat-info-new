@@ -1,6 +1,6 @@
 <div class="latest-page">
     <header class="lp-brand">
-        <a routerLink="/latest" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in" class="lp-logo"></a>
+        <a routerLink="/" aria-label="PostNew.in"><img src="assets/images/svg/logo-large.svg" alt="PostNew.in" class="lp-logo"></a>
         <app-language-switch></app-language-switch>
     </header>
 
@@ -11,7 +11,7 @@
         </div>
 
         <div class="lp-find">
-            <form class="lp-search" role="search" action="/latest" method="get" (submit)="onSearch($event, box)">
+            <form class="lp-search" role="search" action="/" method="get" (submit)="onSearch($event, box)">
                 <i class="fa fa-search" aria-hidden="true"></i>
                 <input #box type="search" name="search" enterkeyhint="search" autocomplete="off" maxlength="100"
                     [placeholder]="'Search posters' | t" [attr.aria-label]="'Search posters' | t"
@@ -71,7 +71,7 @@
                 <h2>{{ 'No posters found' | t }}</h2>
                 @if (filtered() || firstPage() > 1) {
                     <p>{{ 'Search with another word, or see all posters.' | t }}</p>
-                    <a class="lp-btn" routerLink="/latest">{{ 'See all posters' | t }}</a>
+                    <a class="lp-btn" routerLink="/">{{ 'See all posters' | t }}</a>
                 }
             </div>
         }
@@ -91,7 +91,7 @@
                     </a>
                 }
                 @if (firstPage() > 1) {
-                    <p><a routerLink="/latest">{{ 'See all posters' | t }}</a></p>
+                    <p><a routerLink="/">{{ 'See all posters' | t }}</a></p>
                 }
             </div>
         }

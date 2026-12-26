@@ -30,7 +30,7 @@ const SERVER_WAIT_MS = 1500;
             </li>
           }
         </ul>
-        <a class="all" [attr.href]="link(s.categoryId ? '/latest?category=' + s.categoryId : '/latest')">{{ 'See all posters' | t }}</a>
+        <a class="all" [attr.href]="link(s.categoryId ? '/?category=' + s.categoryId : '/')">{{ 'See all posters' | t }}</a>
       </section>
     }
   `,

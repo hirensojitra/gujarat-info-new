@@ -9,7 +9,7 @@ import { I18nModule } from 'src/app/common/i18n/i18n.module';
   imports: [RouterLink, I18nModule],
   template: `
     <header>
-      <a routerLink="/latest" [attr.aria-label]="'PostNew home page' | t">
+      <a routerLink="/" [attr.aria-label]="'PostNew home page' | t">
         <img src="assets/images/svg/logo-large.svg" alt="PostNew.in" width="200" height="40">
       </a>
       <app-language-switch></app-language-switch>
@@ -17,7 +17,7 @@ import { I18nModule } from 'src/app/common/i18n/i18n.module';
     <main>
       <h1>{{ 'This page was not found' | t }}</h1>
       <p>{{ 'The link may be wrong, or the page was removed.' | t }}</p>
-      <a class="btn" routerLink="/latest">{{ 'See new posters' | t }}</a>
+      <a class="btn" routerLink="/">{{ 'See new posters' | t }}</a>
     </main>
   `,
   styles: `

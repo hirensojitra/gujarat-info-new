@@ -28,7 +28,7 @@ import { MinimalPost } from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
 
 /** As its route names it. */
-const LIST_ADDRESS = 'https://www.postnew.in/latest';
+const LIST_ADDRESS = 'https://www.postnew.in/';
 /** Posters fetched at a time. */
 const PAGE_SIZE = 24;
 /** Taller posters are drawn narrower, so one of them doesn't stretch its whole row. */
@@ -237,7 +237,7 @@ export class LatestComponent implements OnInit, OnDestroy {
     if (this.category()) wanted.set('category', this.category());
     if (this.popular()) wanted.set('sortBy', 'download_counter');
     wanted.set('page', String(this.page + 1));
-    return this.i18n.inLink(`/latest?${wanted}`);
+    return this.i18n.inLink(`/?${wanted}`);
   }
 
   /** A plain click adds them to this list instead. */

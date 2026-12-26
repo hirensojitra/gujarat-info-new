@@ -111,7 +111,12 @@ export function app(): express.Express {
     }).then((html) => ({ html, code: status.code }));
   };
   const keptPage = keepPages(renderLive, (html) => /latest-first-page|about-posters/.test(html));
-  server.get(['/', '/latest'], (req, res, next) => {
+  // The list's earlier address: shared links and Google's go to the front page, with their filters.
+  server.get('/latest', (req, res) => {
+    const from = req.originalUrl.indexOf('?');
+    res.redirect(301, from < 0 ? '/' : `/${req.originalUrl.slice(from)}`);
+  });
+  server.get('/', (req, res, next) => {
     const { search, category, sortBy, page, limit } = req.query;
     const wanted = new URLSearchParams();
     if (typeof category === 'string' && /^\d{1,6}$/.test(category)) wanted.set('category', category);
@@ -120,7 +125,7 @@ export function app(): express.Express {
     if (searched) wanted.set('search', searched);
     // Beside a limit it is an old link's page, of another size.
     if (typeof page === 'string' && /^[1-9]\d{0,3}$/.test(page) && page !== '1' && !limit) wanted.set('page', page);
-    const url = wanted.size ? `/latest?${wanted}` : '/latest';
+    const url = wanted.size ? `/?${wanted}` : '/';
     const reader = readerOf(req, res);
     // Searches are all different, so only the other lists are kept.
     (searched ? renderLive(url, reader) : keptPage(url, reader)).then(({ html, code }) => res.status(code).send(html)).catch(next);

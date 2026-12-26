@@ -1,7 +1,7 @@
 <div class="poster-page" [style.--pp-field]="fieldColor">
     <header class="pp-brand">
         @if (postDetails?.info_show || preview?.info_show || problem) {
-            <a routerLink="/latest" [attr.aria-label]="'PostNew home page' | t">
+            <a routerLink="/" [attr.aria-label]="'PostNew home page' | t">
                 <img src="assets/images/svg/logo-large.svg" alt="PostNew.in" width="200" height="40" class="pp-logo">
             </a>
         }
@@ -28,7 +28,7 @@
                     }
                 }
                 @if (problem !== 'failed') {
-                    <a class="btn pp-btn-main" routerLink="/latest">{{ 'See new posters' | t }}</a>
+                    <a class="btn pp-btn-main" routerLink="/">{{ 'See new posters' | t }}</a>
                 }
             </div>
         } @else if (!postDetails && !isInAppBrowser) {
@@ -150,7 +150,7 @@
                                 @if (artGone) {
                                     <strong>{{ 'This poster is not available now' | t }}</strong>
                                     <span>{{ 'Its picture is missing. Choose another poster.' | t }}</span>
-                                    <a class="btn pp-btn-main" routerLink="/latest">{{ 'See new posters' | t }}</a>
+                                    <a class="btn pp-btn-main" routerLink="/">{{ 'See new posters' | t }}</a>
                                 } @else {
                                     <strong>{{ 'The poster’s picture did not load' | t }}</strong>
                                     <span>{{ 'Check your internet and try again.' | t }}</span>
