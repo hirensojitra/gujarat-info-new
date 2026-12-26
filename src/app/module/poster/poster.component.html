@@ -279,6 +279,10 @@
         }
     </main>
 
+    @if (moreFor; as id) {
+        <app-poster-more [posterId]="id"></app-poster-more>
+    }
+
     @if (postDetails?.info_show) {
         <footer class="pp-footer">
             <span>{{ 'Made with PostNew' | t }}</span>

@@ -1526,6 +1526,28 @@ const texts: Texts = {
   'Page not found | PostNew': 'પેજ મળ્યું નથી | PostNew',
   'This page was not found': 'આ પેજ મળ્યું નથી',
   'The link may be wrong, or the page was removed.': 'લિંક ખોટી હોઈ શકે, અથવા પેજ કાઢી નાખવામાં આવ્યું છે.',
+
+  // Pages for Google
+  'Festival posters': 'તહેવારનાં પોસ્ટર',
+  'Event and invitation posters': 'કાર્યક્રમ અને આમંત્રણનાં પોસ્ટર',
+  'Campaign and election posters': 'પ્રચાર અને ચૂંટણીનાં પોસ્ટર',
+  'Congratulations posters': 'અભિનંદનનાં પોસ્ટર',
+  'Birthday posters': 'જન્મદિવસનાં પોસ્ટર',
+  'Tribute posters': 'શ્રદ્ધાંજલીનાં પોસ્ટર',
+  'Posters: {name}': 'પોસ્ટર: {name}',
+  'Posters for festivals and special days, such as Holi, Ram Navami, Hanuman Jayanti and New Year. Add a name and photo and download.': 'હોળી, રામ નવમી, હનુમાન જયંતી, નૂતન વર્ષ જેવા તહેવાર અને ખાસ દિવસોનાં પોસ્ટર. નામ અને ફોટો ઉમેરો અને ડાઉનલોડ કરો.',
+  'Posters to invite people to events, rallies and celebrations. Add a name and photo and download.': 'કાર્યક્રમ, રેલી અને મહોત્સવમાં આમંત્રણ આપવાનાં પોસ્ટર. નામ અને ફોટો ઉમેરો અને ડાઉનલોડ કરો.',
+  'Posters for election campaigns and public campaigns. Add a name and photo and download.': 'ચૂંટણી પ્રચાર અને જન અભિયાનનાં પોસ્ટર. નામ અને ફોટો ઉમેરો અને ડાઉનલોડ કરો.',
+  'Posters to congratulate winners and newly appointed people. Add a name and photo and download.': 'વિજેતા અને નવનિયુક્ત હોદ્દેદારોને અભિનંદન આપવાનાં પોસ્ટર. નામ અને ફોટો ઉમેરો અને ડાઉનલોડ કરો.',
+  'Posters to wish someone a happy birthday. Add a name and photo and download.': 'જન્મદિવસની શુભેચ્છા આપવાનાં પોસ્ટર. નામ અને ફોટો ઉમેરો અને ડાઉનલોડ કરો.',
+  'Shraddhanjali and besna posters. Add the name, photo and date and download.': 'શ્રદ્ધાંજલી અને બેસણાનાં પોસ્ટર. નામ, ફોટો અને તારીખ ઉમેરો અને ડાઉનલોડ કરો.',
+  'Choose a poster, add a name and photo and download it.': 'પોસ્ટર પસંદ કરો, નામ અને ફોટો ઉમેરો અને ડાઉનલોડ કરો.',
+  '{title}: add a name and photo': '{title}: નામ અને ફોટા સાથે બનાવો',
+  '{title}: poster with name and photo': '{title}: નામ અને ફોટા સાથે પોસ્ટર',
+  '{title}: poster with name': '{title}: નામ સાથે પોસ્ટર',
+  'Add a name and photo and download the poster.': 'નામ અને ફોટો ઉમેરો અને પોસ્ટર ડાઉનલોડ કરો.',
+  'Add a name and download the poster.': 'નામ ઉમેરો અને પોસ્ટર ડાઉનલોડ કરો.',
+  'Similar posters': 'આવાં બીજાં પોસ્ટર',
 };
 
 export default texts;

@@ -19,13 +19,16 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
 import { Observable, Subject, Subscription, catchError, debounceTime, forkJoin, map, of, skip, timeout } from 'rxjs';
 
-import { categoryLabel } from 'src/app/common/helpers/poster-category.helper';
+import { categoryLabel, categoryPage } from 'src/app/common/helpers/poster-category.helper';
 import { PAGE_STATUS } from 'src/app/common/helpers/page-status';
 import { I18n } from 'src/app/common/i18n/i18n.service';
+import { SEOService } from 'src/app/common/services/seo.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { MinimalPost } from 'src/app/graphql/types/post-detail.types';
 import { environment } from 'src/environments/environment';
 
+/** As its route names it. */
+const LIST_ADDRESS = 'https://www.postnew.in/latest';
 /** Posters fetched at a time. */
 const PAGE_SIZE = 24;
 /** Taller posters are drawn narrower, so one of them doesn't stretch its whole row. */
@@ -81,6 +84,7 @@ interface KeptList {
 })
 export class LatestComponent implements OnInit, OnDestroy {
   private readonly i18n = inject(I18n);
+  private readonly seo = inject(SEOService);
   private readonly posts = inject(NewPostDetailService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -98,6 +102,12 @@ export class LatestComponent implements OnInit, OnDestroy {
   readonly category = signal('');
   readonly popular = signal(false);
   readonly categories = signal<Category[]>([]);
+  /** The chosen category's name, once the list of them is there. */
+  private readonly categoryName = computed(() => this.categories().find((c) => c.id === this.category())?.label ?? '');
+  readonly heading = computed(() => {
+    const name = this.categoryName();
+    return name ? this.i18n.t(categoryPage(name).heading, { name: this.i18n.t(name) }) : this.i18n.t('Make a poster with your name and photo');
+  });
   /** The list on screen is about to be replaced by a new search or filter. */
   readonly replacing = signal(false);
   readonly filtered = computed(() => !!(this.search() || this.category()));
@@ -128,8 +138,8 @@ export class LatestComponent implements OnInit, OnDestroy {
     }
     const sent = this.transferState.get(FIRST_PAGE, null);
     this.transferState.remove(FIRST_PAGE);
-    if (sent?.categories.length) this.categories.set(sent.categories);
-    else this.categoriesSub = this.loadCategories().subscribe((list) => this.categories.set(list));
+    if (sent?.categories.length) this.showCategories(sent.categories);
+    else this.categoriesSub = this.loadCategories().subscribe((list) => this.showCategories(list));
     this.typedSub = this.typed.pipe(debounceTime(400)).subscribe((text) => this.find(text));
     let comingBack = this.isComingBack();
     let first = true;
@@ -145,7 +155,7 @@ export class LatestComponent implements OnInit, OnDestroy {
     // Another state has other posters, and maybe other categories.
     this.stateSub = this.stateChanged.subscribe(() => {
       this.categoriesSub?.unsubscribe();
-      this.categoriesSub = this.loadCategories().subscribe((list) => this.categories.set(list));
+      this.categoriesSub = this.loadCategories().subscribe((list) => this.showCategories(list));
       if (this.category()) this.show({ category: null });
       else this.startList();
     });
@@ -161,6 +171,7 @@ export class LatestComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.keep();
+    this.seo.describe(null);
     this.routeSub?.unsubscribe();
     this.typedSub?.unsubscribe();
     this.stateSub?.unsubscribe();
@@ -267,13 +278,32 @@ export class LatestComponent implements OnInit, OnDestroy {
     this.listSub = forkJoin([this.askForPage(this.firstPage()), this.loadCategories()]).subscribe({
       next: ([{ posts, pagination }, categories]) => {
         const page = { key: this.listKey(), cards: posts.map(toCard), total: pagination.totalPosts, categories };
-        this.categories.set(categories);
+        this.showCategories(categories);
         this.showFirstPage(page);
         this.transferState.set(FIRST_PAGE, page);
-        if (!posts.length && this.firstPage() > 1 && this.status) this.status.code = 404;
+        if (!posts.length && !this.search() && (this.firstPage() > 1 || this.category()) && this.status) this.status.code = 404;
         clearTimeout(giveUp);
       },
       error: () => clearTimeout(giveUp),
+    });
+  }
+
+  private showCategories(list: Category[]): void {
+    this.categories.set(list);
+    this.describe();
+  }
+
+  /** A category is a page of its own for Google. */
+  private describe(): void {
+    const name = this.categoryName();
+    if (!name) return this.seo.describe(null);
+    this.seo.describe({
+      route: LIST_ADDRESS,
+      address: `${LIST_ADDRESS}?category=${this.category()}`,
+      texts: () => ({
+        title: `${this.i18n.t('{title}: add a name and photo', { title: this.heading() })} | PostNew`,
+        description: this.i18n.t(categoryPage(name).description),
+      }),
     });
   }
 
@@ -358,6 +388,7 @@ export class LatestComponent implements OnInit, OnDestroy {
     // Beside a limit it is an old link's page, of another size.
     this.firstPage.set(/^[1-9]\d{0,3}$/.test(page) && !params.has('limit') ? Number(page) : 1);
     this.popular.set(params.get('sortBy') === 'download_counter');
+    this.describe();
   }
 
   private listKey(): string {

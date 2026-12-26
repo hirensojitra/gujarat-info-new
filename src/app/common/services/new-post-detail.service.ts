@@ -2,8 +2,8 @@
 
 import { Injectable } from '@angular/core';
 import { Apollo, QueryRef } from 'apollo-angular';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
 
 import {
   GET_ALL_POSTS,
@@ -14,7 +14,9 @@ import {
   GET_DOWNLOAD_COUNTER,
   UPDATE_DOWNLOAD_COUNTER,
   GET_ALL_POSTS_MINIMAL,
-  GET_POSTER_CATEGORIES
+  GET_POSTER_CATEGORIES,
+  GET_POSTER_OCCASION,
+  GET_POSTERS_OF_OCCASION,
 } from 'src/app/graphql/queries/post-detail.queries';
 
 import {
@@ -33,6 +35,11 @@ import {
   Pagination,
   MinimalPostListResponse
 } from 'src/app/graphql/types/post-detail.types';
+
+export interface SimilarPosters {
+  categoryId: string | null;
+  posters: { id: string; title: string; w: number; h: number }[];
+}
 
 @Injectable({
   providedIn: 'root'
@@ -68,6 +75,29 @@ export class NewPostDetailService {
         map(result => result.data.getAllPosts)
       );
   }
+  /** The newest posters of the same category, those of the same subcategory first. Null for a poster that isn't listed. */
+  getSimilarPosters(id: string, state: string, most = 6): Observable<SimilarPosters | null> {
+    return this.apollo.query<any>({ query: GET_POSTER_OCCASION, variables: { id } }).pipe(
+      switchMap(({ data }) => {
+        const about = data?.getPostById;
+        if (!about) return of(null);
+        const categoryId: string | null = about.category?.id ?? null;
+        return this.apollo.query<any>({ query: GET_POSTERS_OF_OCCASION, variables: { category: categoryId, limit: 40, state } }).pipe(
+          map((res) => {
+            const others = res.data.getAllPosts.posts.filter((p: any) => p.id !== id);
+            const same = (p: any) => !!about.subcategory_id && p.subcategory_id === about.subcategory_id;
+            return {
+              categoryId,
+              posters: [...others.filter(same), ...others.filter((p: any) => !same(p))]
+                .slice(0, most)
+                .map(({ id, title, w, h }: any) => ({ id, title: (title || '').trim(), w, h })),
+            };
+          })
+        );
+      })
+    );
+  }
+
   /** Categories that hold posters visitors can see, largest first. */
   getPosterCategories(state: string): Observable<{ id: string; name: string; count: number }[]> {
     return this.apollo

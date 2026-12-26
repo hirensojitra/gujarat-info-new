@@ -8,6 +8,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { PosterCropDialogComponent } from './parts/poster-crop-dialog.component';
 import { PosterContactDialogComponent } from './parts/poster-contact-dialog.component';
 import { PosterReadyComponent } from './parts/poster-ready.component';
+import { PosterMoreComponent } from './parts/poster-more.component';
 import { I18nModule } from 'src/app/common/i18n/i18n.module';
 
 
@@ -24,6 +25,7 @@ import { I18nModule } from 'src/app/common/i18n/i18n.module';
     PosterCropDialogComponent,
     PosterContactDialogComponent,
     PosterReadyComponent,
+    PosterMoreComponent,
   ],
   exports: [
     PosterComponent

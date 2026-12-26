@@ -1526,6 +1526,28 @@ const texts: Texts = {
   'Page not found | PostNew': 'पेज नहीं मिला | PostNew',
   'This page was not found': 'यह पेज नहीं मिला',
   'The link may be wrong, or the page was removed.': 'लिंक गलत हो सकता है, या पेज हटा दिया गया है।',
+
+  // Pages for Google
+  'Festival posters': 'त्योहार के पोस्टर',
+  'Event and invitation posters': 'कार्यक्रम और निमंत्रण के पोस्टर',
+  'Campaign and election posters': 'प्रचार और चुनाव के पोस्टर',
+  'Congratulations posters': 'बधाई के पोस्टर',
+  'Birthday posters': 'जन्मदिन के पोस्टर',
+  'Tribute posters': 'श्रद्धांजलि के पोस्टर',
+  'Posters: {name}': 'पोस्टर: {name}',
+  'Posters for festivals and special days, such as Holi, Ram Navami, Hanuman Jayanti and New Year. Add a name and photo and download.': 'होली, राम नवमी, हनुमान जयंती, नव वर्ष जैसे त्योहारों और खास दिनों के पोस्टर। नाम और फोटो जोड़ें और डाउनलोड करें।',
+  'Posters to invite people to events, rallies and celebrations. Add a name and photo and download.': 'कार्यक्रम, रैली और महोत्सव में निमंत्रण देने के पोस्टर। नाम और फोटो जोड़ें और डाउनलोड करें।',
+  'Posters for election campaigns and public campaigns. Add a name and photo and download.': 'चुनाव प्रचार और जन अभियान के पोस्टर। नाम और फोटो जोड़ें और डाउनलोड करें।',
+  'Posters to congratulate winners and newly appointed people. Add a name and photo and download.': 'विजेताओं और नवनियुक्त पदाधिकारियों को बधाई देने के पोस्टर। नाम और फोटो जोड़ें और डाउनलोड करें।',
+  'Posters to wish someone a happy birthday. Add a name and photo and download.': 'जन्मदिन की शुभकामना देने के पोस्टर। नाम और फोटो जोड़ें और डाउनलोड करें।',
+  'Shraddhanjali and besna posters. Add the name, photo and date and download.': 'श्रद्धांजलि और बेसना के पोस्टर। नाम, फोटो और तारीख जोड़ें और डाउनलोड करें।',
+  'Choose a poster, add a name and photo and download it.': 'पोस्टर चुनें, नाम और फोटो जोड़ें और डाउनलोड करें।',
+  '{title}: add a name and photo': '{title}: नाम और फोटो के साथ बनाएँ',
+  '{title}: poster with name and photo': '{title}: नाम और फोटो के साथ पोस्टर',
+  '{title}: poster with name': '{title}: नाम के साथ पोस्टर',
+  'Add a name and photo and download the poster.': 'नाम और फोटो जोड़ें और पोस्टर डाउनलोड करें।',
+  'Add a name and download the poster.': 'नाम जोड़ें और पोस्टर डाउनलोड करें।',
+  'Similar posters': 'ऐसे और पोस्टर',
 };
 
 export default texts;

@@ -8,6 +8,14 @@ import { I18n } from '../i18n/i18n.service';
 import { LANGUAGES } from '../i18n/languages';
 import { addressIn } from '../helpers/sitemap';
 
+export interface OwnPage {
+  /** The address its route names. */
+  route: string;
+  address: string;
+  /** In the language on screen. */
+  texts: () => { title: string; description: string };
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -30,6 +38,16 @@ export class SEOService {
   private shown: any;
   private shownTitle = '';
 
+  /** What a page says about itself beyond its route: one category of the poster list. */
+  private own: OwnPage | null = null;
+
+  describe(own: OwnPage | null): void {
+    const before = this.own;
+    this.own = own;
+    const route = this.shown?.['canonical'];
+    if (route && (route === own?.route || route === before?.route)) this.show(this.shown);
+  }
+
   initSEO() {
     this.router.events
       .pipe(
@@ -50,7 +68,13 @@ export class SEOService {
   private show(data: any) {
     this.shown = data;
     const text = (value?: string) => (value ? this.i18n.t(value) : value);
-    const told = { ...data, title: text(data['title']), description: text(data['description']) };
+    const own = this.own?.route === data['canonical'] ? this.own : null;
+    const told = {
+      ...data,
+      title: text(data['title']),
+      description: text(data['description']),
+      ...(own ? { canonical: own.address, ...own.texts() } : {}),
+    };
     this.updateTitle(told.title);
     this.updateMetaTags(told);
     this.shownTitle = this.titleService.getTitle();
@@ -85,8 +109,9 @@ export class SEOService {
 
   /** Page 2 and on of a list hold other posters, so each is a page of its own. */
   private withPage(url: string): string {
-    const { page, lang, ...others } = this.router.parseUrl(this.router.url).queryParams;
-    return /^[1-9]\d{0,3}$/.test(page) && page !== '1' && !Object.keys(others).length ? `${url}?page=${page}` : url;
+    const { page, lang, category, ...others } = this.router.parseUrl(this.router.url).queryParams;
+    const listed = !Object.keys(others).length && !!category === url.includes('category=');
+    return listed && /^[1-9]\d{0,3}$/.test(page) && page !== '1' ? `${url}${url.includes('?') ? '&' : '?'}page=${page}` : url;
   }
 
   /** The page's one address for Google and link previews. Pages that don't name one have none. */

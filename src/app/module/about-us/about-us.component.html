@@ -39,7 +39,7 @@
                     @for (poster of data.posters; track poster.id) {
                         <li>
                             <a [routerLink]="['/poster', poster.id]" [attr.aria-label]="poster.title">
-                                <img [src]="preview + poster.id + '?w=480'" alt="" loading="lazy" decoding="async"
+                                <img [src]="preview + poster.id + '?w=480'" [alt]="poster.title" loading="lazy" decoding="async"
                                     [attr.width]="poster.w" [attr.height]="poster.h">
                                 <span><b>{{ poster.occasion | t }}</b> {{ '{n} download|{n} downloads' | t: { n: poster.downloads } }}</span>
                             </a>

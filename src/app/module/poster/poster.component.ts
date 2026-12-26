@@ -368,6 +368,12 @@ export class PosterComponent implements OnInit, OnDestroy {
     const post = this.postDetailsDefault;
     return post && !this.postDetails && !this.problem && !post.deleted && post.published ? post : null;
   }
+  /** The poster to show others like. Not on a candidate's own link, or an unlisted poster. */
+  get moreFor(): string {
+    const post: any = this.postDetailsDefault;
+    const listed = post?.info_show && post.published && !post.deleted && !this.problem;
+    return listed && !this.route.snapshot.queryParams['candidate_id'] ? String(post.id) : '';
+  }
   previewUrl(id: string): string {
     return `${this.imgUrl}${id}?quality=100`;
   }
@@ -415,8 +421,8 @@ export class PosterComponent implements OnInit, OnDestroy {
     const postUrl = `https://www.postnew.in/poster/${id}`;
 
     // Set the document title and description
-    this.titleService.setTitle(title);
-    this.metaService.updateTag({ name: 'description', content: info });
+    this.titleService.setTitle(this.titleForGoogle(title));
+    this.metaService.updateTag({ name: 'description', content: this.describeForGoogle(info) });
 
     // Open Graph metadata
     this.metaService.updateTag({ property: 'og:title', content: title });
@@ -450,6 +456,36 @@ export class PosterComponent implements OnInit, OnDestroy {
 
     // Its one address in this language, and in the others; also og:url and og:locale
     this.seoService.updateCanonical(postUrl);
+  }
+
+  /** What the visitor can put on the poster. */
+  private get fillable(): { name: boolean; photo: boolean } {
+    const items: any[] = this.postDetailsDefault?.data ?? [];
+    return { name: items.some((i) => i.editable && i.text), photo: items.some((i) => i.editable && i.image) };
+  }
+
+  /** The poster's title, and that a name and photo can be added. Link previews keep the bare title. */
+  private titleForGoogle(title: string): string {
+    const { name, photo } = this.fillable;
+    const plain = title.trim();
+    // Google cuts long titles.
+    if (plain.length > 45 || !name) return `${plain} | PostNew`;
+    const values = { title: plain };
+    const saysPoster = /poster|પોસ્ટર|पोस्टर/i.test(plain);
+    const full = !photo
+      ? this.i18n.t('{title}: poster with name', values)
+      : saysPoster
+        ? this.i18n.t('{title}: add a name and photo', values)
+        : this.i18n.t('{title}: poster with name and photo', values);
+    return `${full} | PostNew`;
+  }
+
+  private describeForGoogle(info: string): string {
+    const { name, photo } = this.fillable;
+    const plain = (info || '').trim();
+    if (plain.length > 110 || !name) return plain;
+    const how = photo ? this.i18n.t('Add a name and photo and download the poster.') : this.i18n.t('Add a name and download the poster.');
+    return !plain ? how : `${plain}${/[.!?।…]$/.test(plain) ? '' : '.'} ${how}`;
   }
 
   async getPostById(): Promise<void> {

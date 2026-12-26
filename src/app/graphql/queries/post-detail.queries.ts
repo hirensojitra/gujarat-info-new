@@ -11,6 +11,33 @@ export const GET_POSTER_CATEGORIES = gql`
   }
 `;
 
+/** What a poster is about, to find others like it. */
+export const GET_POSTER_OCCASION = gql`
+  query GetPosterOccasion($id: String!) {
+    getPostById(id: $id) {
+      id
+      subcategory_id
+      category {
+        id
+      }
+    }
+  }
+`;
+
+export const GET_POSTERS_OF_OCCASION = gql`
+  query GetPostersOfOccasion($category: ID, $limit: Int, $state: String) {
+    getAllPosts(page: 1, limit: $limit, category_id: $category, state: $state, published: true, info_show: true) {
+      posts {
+        id
+        title
+        w
+        h
+        subcategory_id
+      }
+    }
+  }
+`;
+
 export const GET_ALL_POSTS_MINIMAL = gql`
   query GetAllPostsMinimal(
     $page: Int!

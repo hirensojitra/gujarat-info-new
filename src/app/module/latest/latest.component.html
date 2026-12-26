@@ -6,7 +6,7 @@
 
     <main class="lp-main">
         <div class="lp-intro">
-            <h1>{{ 'Make a poster with your name and photo' | t }}</h1>
+            <h1>{{ heading() }}</h1>
             <p>{{ 'Choose a poster, fill in your details and download it.' | t }}</p>
         </div>
 
@@ -35,18 +35,18 @@
             <ul class="lp-grid" [class.lp-stale]="replacing()" [attr.aria-busy]="replacing()">
                 @for (card of cards(); track card.id; let i = $index) {
                     <li>
-                        <a class="lp-card" [routerLink]="['/poster', card.id]">
+                        <a class="lp-card" [routerLink]="['/poster', card.id]" [attr.aria-labelledby]="'poster-' + card.id">
                             <span class="lp-poster" [style.width.%]="card.width" [style.aspect-ratio]="card.w + ' / ' + card.h">
                                 @if (noPicture().has(card.id)) {
                                     <i class="fa fa-image" aria-hidden="true"></i>
                                 } @else {
-                                    <img alt="" decoding="async" [attr.fetchpriority]="i < 4 ? 'high' : null" [attr.loading]="i < 4 ? 'eager' : 'lazy'"
+                                    <img [alt]="card.title" decoding="async" [attr.fetchpriority]="i < 4 ? 'high' : null" [attr.loading]="i < 4 ? 'eager' : 'lazy'"
                                         sizes="(min-width: 1200px) 230px, (min-width: 768px) 24vw, 46vw"
                                         [attr.srcset]="previewSet(card.id)" [src]="previewUrl(card.id, 480)"
                                         (error)="onPictureError(card.id)">
                                 }
                             </span>
-                            <span class="lp-text">
+                            <span class="lp-text" [id]="'poster-' + card.id">
                                 <span class="lp-title">{{ card.title }}</span>
                                 <span class="lp-count">{{ '{n} download|{n} downloads' | t: { n: card.downloads } }}</span>
                             </span>
