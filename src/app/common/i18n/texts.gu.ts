@@ -1521,6 +1521,11 @@ const texts: Texts = {
   'most in a day: {n}': 'એક દિવસમાં સૌથી વધુ: {n}',
   '{n} in the 7 days before': 'તેના પહેલાંના 7 દિવસમાં {n}',
   '{n} in the last 7 days': 'છેલ્લા 7 દિવસમાં {n}',
+
+  // Page not found
+  'Page not found | PostNew': 'પેજ મળ્યું નથી | PostNew',
+  'This page was not found': 'આ પેજ મળ્યું નથી',
+  'The link may be wrong, or the page was removed.': 'લિંક ખોટી હોઈ શકે, અથવા પેજ કાઢી નાખવામાં આવ્યું છે.',
 };
 
 export default texts;

@@ -69,7 +69,7 @@
         } @else if (state() === 'ready') {
             <div class="lp-note">
                 <h2>{{ 'No posters found' | t }}</h2>
-                @if (filtered()) {
+                @if (filtered() || firstPage() > 1) {
                     <p>{{ 'Search with another word, or see all posters.' | t }}</p>
                     <a class="lp-btn" routerLink="/latest">{{ 'See all posters' | t }}</a>
                 }
@@ -86,10 +86,12 @@
             <div class="lp-more">
                 <p role="status">{{ '{shown} of {total} posters' | t: { shown: cards().length, total: total() } }}</p>
                 @if (hasMore()) {
-                    <button type="button" class="lp-btn" [attr.aria-disabled]="state() === 'loading'"
-                        (click)="state() === 'loading' || loadMore()">
+                    <a class="lp-btn" [attr.href]="moreUrl()" [attr.aria-disabled]="state() === 'loading'" (click)="onMore($event)">
                         {{ state() === 'loading' ? ('Loading…' | t) : ('More posters' | t) }}
-                    </button>
+                    </a>
+                }
+                @if (firstPage() > 1) {
+                    <p><a routerLink="/latest">{{ 'See all posters' | t }}</a></p>
                 }
             </div>
         }

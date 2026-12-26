@@ -20,6 +20,7 @@ import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
 import { Observable, Subject, Subscription, catchError, debounceTime, forkJoin, map, of, skip, timeout } from 'rxjs';
 
 import { categoryLabel } from 'src/app/common/helpers/poster-category.helper';
+import { PAGE_STATUS } from 'src/app/common/helpers/page-status';
 import { I18n } from 'src/app/common/i18n/i18n.service';
 import { NewPostDetailService } from 'src/app/common/services/new-post-detail.service';
 import { MinimalPost } from 'src/app/graphql/types/post-detail.types';
@@ -33,7 +34,7 @@ const TALLEST = 1.4;
 const KEEP_KEY = 'latest-posters';
 const KEEP_FOR_MS = 30 * 60 * 1000;
 
-/** Old links may carry these. They no longer apply, so new addresses drop them. */
+/** Old links may carry limit and order, which no longer apply. A new search or filter starts at page 1. */
 const OLD_PARAMS: Params = { page: null, limit: null, order: null };
 
 interface Card {
@@ -85,6 +86,7 @@ export class LatestComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly status = inject(PAGE_STATUS, { optional: true });
   private readonly transferState = inject(TransferState);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -100,7 +102,10 @@ export class LatestComponent implements OnInit, OnDestroy {
   readonly replacing = signal(false);
   readonly filtered = computed(() => !!(this.search() || this.category()));
   readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
-  readonly hasMore = computed(() => this.cards().length < this.total());
+  /** Links for Google, and for visitors whose scripts didn't load, open the list further on: ?page=2. */
+  readonly firstPage = signal(1);
+  private readonly skipped = computed(() => (this.firstPage() - 1) * PAGE_SIZE);
+  readonly hasMore = computed(() => this.skipped() + this.cards().length < this.total());
   readonly noPicture = signal<ReadonlySet<string>>(new Set());
   readonly placeholders = Array.from({ length: 10 }, (_, i) => i);
 
@@ -202,7 +207,7 @@ export class LatestComponent implements OnInit, OnDestroy {
           this.page++;
           this.cards.set([...before, ...added]);
           // An empty answer ends the list, whatever total it reports.
-          this.total.set(posts.length ? pagination.totalPosts : before.length);
+          this.total.set(posts.length ? pagination.totalPosts : this.skipped() + before.length);
           this.state.set('ready');
           if (before.length && added.length) this.focusCard(before.length);
         },
@@ -212,6 +217,23 @@ export class LatestComponent implements OnInit, OnDestroy {
           this.state.set('failed');
         },
       });
+  }
+
+  /** The next posters as a page of their own, for Google and for opening in a new tab. */
+  moreUrl(): string {
+    const wanted = new URLSearchParams();
+    if (this.search()) wanted.set('search', this.search());
+    if (this.category()) wanted.set('category', this.category());
+    if (this.popular()) wanted.set('sortBy', 'download_counter');
+    wanted.set('page', String(this.page + 1));
+    return this.i18n.inLink(`/latest?${wanted}`);
+  }
+
+  /** A plain click adds them to this list instead. */
+  onMore(event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (this.state() !== 'loading') this.loadMore();
   }
 
   private askForPage(page: number) {
@@ -242,12 +264,13 @@ export class LatestComponent implements OnInit, OnDestroy {
     // Angular sends the page once this timer has run or is cleared. Without an
     // answer it holds placeholders, and the browser asks again.
     const giveUp = setTimeout(() => this.listSub?.unsubscribe(), SERVER_WAIT_MS);
-    this.listSub = forkJoin([this.askForPage(1), this.loadCategories()]).subscribe({
+    this.listSub = forkJoin([this.askForPage(this.firstPage()), this.loadCategories()]).subscribe({
       next: ([{ posts, pagination }, categories]) => {
         const page = { key: this.listKey(), cards: posts.map(toCard), total: pagination.totalPosts, categories };
         this.categories.set(categories);
         this.showFirstPage(page);
         this.transferState.set(FIRST_PAGE, page);
+        if (!posts.length && this.firstPage() > 1 && this.status) this.status.code = 404;
         clearTimeout(giveUp);
       },
       error: () => clearTimeout(giveUp),
@@ -257,7 +280,7 @@ export class LatestComponent implements OnInit, OnDestroy {
   private showFirstPage(page: FirstPage): void {
     this.cards.set(page.cards);
     this.total.set(page.total);
-    this.page = 1;
+    this.page = this.firstPage();
     this.state.set('ready');
   }
 
@@ -320,11 +343,10 @@ export class LatestComponent implements OnInit, OnDestroy {
 
   private startList(): void {
     this.replacing.set(this.cards().length > 0);
-    this.page = 0;
+    this.page = this.firstPage() - 1;
     this.loadMore();
   }
 
-  /** Old links may also carry page, limit and order, which no longer apply. */
   private readAddress(params: ParamMap): void {
     this.search.set((params.get('search') ?? '').trim());
     if (this.search() !== this.askedFor) {
@@ -332,11 +354,14 @@ export class LatestComponent implements OnInit, OnDestroy {
       this.boxText.set(this.search());
     }
     this.category.set(/^\d+$/.test(params.get('category') ?? '') ? params.get('category')! : '');
+    const page = params.get('page') ?? '';
+    // Beside a limit it is an old link's page, of another size.
+    this.firstPage.set(/^[1-9]\d{0,3}$/.test(page) && !params.has('limit') ? Number(page) : 1);
     this.popular.set(params.get('sortBy') === 'download_counter');
   }
 
   private listKey(): string {
-    return JSON.stringify([this.i18n.state(), this.search(), this.category(), this.popular()]);
+    return JSON.stringify([this.i18n.state(), this.search(), this.category(), this.popular(), this.firstPage()]);
   }
 
   private isComingBack(): boolean {

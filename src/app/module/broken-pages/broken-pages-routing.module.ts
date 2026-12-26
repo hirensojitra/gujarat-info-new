@@ -9,7 +9,7 @@ const routes: Routes = [{
       title: 'PostNew | Authentication',
       description: 'Login or register to PostNew portal for accessing services',
       keywords: 'PostNew, login, register, authentication, portal',
-      robots: 'index, follow',
+      robots: 'noindex',
     },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'unauthorized' },

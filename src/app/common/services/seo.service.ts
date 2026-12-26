@@ -5,7 +5,8 @@ import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
 import { filter, map } from 'rxjs/operators';
 import { I18n } from '../i18n/i18n.service';
-import { DEFAULT_LANGUAGE, LANGUAGES } from '../i18n/languages';
+import { LANGUAGES } from '../i18n/languages';
+import { addressIn } from '../helpers/sitemap';
 
 @Injectable({
   providedIn: 'root',
@@ -62,7 +63,7 @@ export class SEOService {
   }
 
   updateMetaTags(data: any) {
-    this.updateCanonical(data['canonical']);
+    this.updateCanonical(data['paged'] ? this.withPage(data['canonical']) : data['canonical']);
     if (data['title']) {
       this.metaService.updateTag({ property: 'og:title', content: data['title'] });
     }
@@ -82,8 +83,14 @@ export class SEOService {
     }
   }
 
+  /** Page 2 and on of a list hold other posters, so each is a page of its own. */
+  private withPage(url: string): string {
+    const { page, lang, ...others } = this.router.parseUrl(this.router.url).queryParams;
+    return /^[1-9]\d{0,3}$/.test(page) && page !== '1' && !Object.keys(others).length ? `${url}?page=${page}` : url;
+  }
+
   /** The page's one address for Google and link previews. Pages that don't name one have none. */
-  private updateCanonical(url?: string) {
+  updateCanonical(url?: string) {
     this.document.querySelector('link[rel="canonical"]')?.remove();
     this.document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
     this.metaService.removeTag('property="og:url"');
@@ -96,10 +103,10 @@ export class SEOService {
       link.setAttribute('href', href);
       this.document.head.appendChild(link);
     };
-    const own = this.i18n.inLink(url);
+    const own = addressIn(url, this.i18n.lang());
     add('canonical', own);
     // The same page in each language, so Google can show people theirs.
-    LANGUAGES.forEach(({ code }) => add('alternate', code === DEFAULT_LANGUAGE ? url : `${url}?lang=${code}`, code));
+    LANGUAGES.forEach(({ code }) => add('alternate', addressIn(url, code), code));
     add('alternate', url, 'x-default');
     this.metaService.updateTag({ property: 'og:url', content: own });
   }

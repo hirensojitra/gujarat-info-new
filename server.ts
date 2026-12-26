@@ -8,6 +8,9 @@ import { dirname, join, resolve } from 'node:path';
 import AppServerModule from './src/main.server';
 import { REQUEST_LANGUAGE, REQUEST_STATE } from './src/app/common/i18n/i18n.service';
 import { DEFAULT_LANGUAGE, HOME_STATE, wantedLanguage, wantedState } from './src/app/common/i18n/languages';
+import { PAGE_STATUS, PageStatus } from './src/app/common/helpers/page-status';
+import { ROBOTS, keptSitemap } from './src/app/common/helpers/sitemap';
+import { environment } from './src/environments/environment';
 import { safeReturnUrl } from './src/app/common/helpers/return-url.helper';
 
 // The Express app is exported so that it can be used by serverless Functions.
@@ -53,6 +56,20 @@ export function app(): express.Express {
   });
   server.disable('x-powered-by');
 
+  // For Google: what it may read, and every page and poster there is.
+  const sitemap = keptSitemap(`${environment.GraphApi}/graphql`);
+  server.get('/robots.txt', (req, res) => {
+    res.type('text/plain').send(ROBOTS);
+  });
+  server.get('/sitemap.xml', compression(), (req, res) => {
+    sitemap()
+      .then((xml) => res.type('application/xml').send(xml))
+      .catch((err) => {
+        console.error('No sitemap:', err);
+        res.status(503).set('Retry-After', '600').type('text/plain').send('Try again later.');
+      });
+  });
+
   // Scripts, styles and SVGs go out compressed (about a quarter of their size).
   // nginx only compresses the pages themselves.
   server.get('*.*', compression());
@@ -78,8 +95,9 @@ export function app(): express.Express {
   // these pages, with the posters of that day; giving the engine the document's text instead of its
   // path makes it skip that copy and ask the API.
   const document = readFileSync(indexHtml, 'utf8');
-  const renderLive = (url: string, reader: Reader) =>
-    commonEngine.render({
+  const renderLive = (url: string, reader: Reader): Promise<Page> => {
+    const status: PageStatus = { code: 200 };
+    return commonEngine.render({
       bootstrap: AppServerModule,
       document,
       url: `https://www.postnew.in${url}`,
@@ -88,23 +106,27 @@ export function app(): express.Express {
         { provide: APP_BASE_HREF, useValue: '' },
         { provide: REQUEST_LANGUAGE, useValue: reader.lang },
         { provide: REQUEST_STATE, useValue: reader.state },
+        { provide: PAGE_STATUS, useValue: status },
       ],
-    });
+    }).then((html) => ({ html, code: status.code }));
+  };
   const keptPage = keepPages(renderLive, (html) => /latest-first-page|about-posters/.test(html));
   server.get(['/', '/latest'], (req, res, next) => {
-    const { search, category, sortBy } = req.query;
+    const { search, category, sortBy, page, limit } = req.query;
     const wanted = new URLSearchParams();
     if (typeof category === 'string' && /^\d{1,6}$/.test(category)) wanted.set('category', category);
     if (sortBy === 'download_counter') wanted.set('sortBy', sortBy);
     const searched = typeof search === 'string' ? search.trim().slice(0, 100) : '';
     if (searched) wanted.set('search', searched);
+    // Beside a limit it is an old link's page, of another size.
+    if (typeof page === 'string' && /^[1-9]\d{0,3}$/.test(page) && page !== '1' && !limit) wanted.set('page', page);
     const url = wanted.size ? `/latest?${wanted}` : '/latest';
     const reader = readerOf(req, res);
     // Searches are all different, so only the other lists are kept.
-    (searched ? renderLive(url, reader) : keptPage(url, reader)).then((html) => res.send(html)).catch(next);
+    (searched ? renderLive(url, reader) : keptPage(url, reader)).then(({ html, code }) => res.status(code).send(html)).catch(next);
   });
   server.get('/about-us', (req, res, next) => {
-    keptPage('/about-us', readerOf(req, res)).then((html) => res.send(html)).catch(next);
+    keptPage('/about-us', readerOf(req, res)).then(({ html, code }) => res.status(code).send(html)).catch(next);
   });
 
   // Someone already signed in skips the sign-in screen, instead of seeing it
@@ -125,6 +147,7 @@ export function app(): express.Express {
   server.get('*', (req, res, next) => {
     const { protocol, originalUrl, baseUrl, headers } = req;
     const reader = readerOf(req, res);
+    const status: PageStatus = { code: 200 };
 
     commonEngine
       .render({
@@ -137,13 +160,20 @@ export function app(): express.Express {
           { provide: APP_BASE_HREF, useValue: baseUrl },
           { provide: REQUEST_LANGUAGE, useValue: reader.lang },
           { provide: REQUEST_STATE, useValue: reader.state },
+          { provide: PAGE_STATUS, useValue: status },
         ],
       })
-      .then((html) => res.send(html))
+      .then((html) => res.status(status.code).send(html))
       .catch((err) => next(err));
   });
 
   return server;
+}
+
+/** A finished page and its HTTP status. */
+interface Page {
+  html: string;
+  code: number;
 }
 
 /** Whom a page is made for: their language, and the state whose posters they see. */
@@ -174,24 +204,24 @@ function signedInUser(cookies = ''): { id?: string; email_verified?: boolean } |
  * page at once while a new one is made; after ten minutes they wait for it.
  * Pages made while the API didn't answer (not `complete`) aren't kept.
  */
-function keepPages(render: (url: string, reader: Reader) => Promise<string>, complete: (html: string) => boolean) {
+function keepPages(render: (url: string, reader: Reader) => Promise<Page>, complete: (html: string) => boolean) {
   const FRESH_MS = 60 * 1000;
   const USABLE_MS = 10 * 60 * 1000;
-  const pages = new Map<string, { at: number; html: string }>();
-  const making = new Map<string, Promise<string>>();
+  const pages = new Map<string, { at: number; page: Page }>();
+  const making = new Map<string, Promise<Page>>();
   const keyOf = (url: string, { lang, state }: Reader) => `${lang} ${state} ${url}`;
 
-  const make = (url: string, reader: Reader): Promise<string> => {
+  const make = (url: string, reader: Reader): Promise<Page> => {
     const key = keyOf(url, reader);
     let page = making.get(key);
     if (!page) {
       page = render(url, reader)
-        .then((html) => {
-          if (complete(html)) {
+        .then((made) => {
+          if (complete(made.html)) {
             if (pages.size >= 50) pages.clear();
-            pages.set(key, { at: Date.now(), html });
+            pages.set(key, { at: Date.now(), page: made });
           }
-          return html;
+          return made;
         })
         .finally(() => making.delete(key));
       making.set(key, page);
@@ -199,12 +229,12 @@ function keepPages(render: (url: string, reader: Reader) => Promise<string>, com
     return page;
   };
 
-  return async (url: string, reader: Reader): Promise<string> => {
+  return async (url: string, reader: Reader): Promise<Page> => {
     const kept = pages.get(keyOf(url, reader));
     const age = kept ? Date.now() - kept.at : Infinity;
     if (!kept || age > USABLE_MS) return make(url, reader);
     if (age > FRESH_MS) make(url, reader).catch((err) => console.error(`Page ${url}:`, err));
-    return kept.html;
+    return kept.page;
   };
 }
 

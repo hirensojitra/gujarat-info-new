@@ -1,6 +1,6 @@
 <div class="poster-page" [style.--pp-field]="fieldColor">
     <header class="pp-brand">
-        @if (postDetails?.info_show || problem) {
+        @if (postDetails?.info_show || preview?.info_show || problem) {
             <a routerLink="/latest" [attr.aria-label]="'PostNew home page' | t">
                 <img src="assets/images/svg/logo-large.svg" alt="PostNew.in" width="200" height="40" class="pp-logo">
             </a>
@@ -32,11 +32,36 @@
                 }
             </div>
         } @else if (!postDetails && !isInAppBrowser) {
-            <div class="pp-message" role="status">
-                <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
-                <p>{{ 'The poster is getting ready…' | t }}</p>
-                <ng-container [ngTemplateOutlet]="slowNote"></ng-container>
-            </div>
+            @if (preview; as post) {
+                <!-- Sent by the server, so the poster shows at once, and to Google -->
+                <div class="pp-layout" [style.--pp-w]="post.w || 1" [style.--pp-h]="post.h || 1.42">
+                    <div class="pp-title">
+                        <h1 [attr.lang]="langOf(post.title)">{{post.title}}</h1>
+                        @if (post.info) {
+                            <p class="pp-info" [attr.lang]="langOf(post.info)">{{post.info}}</p>
+                        }
+                        @if (post.download_counter) {
+                            <p class="pp-count"><i class="fa fa-download me-1" aria-hidden="true"></i>{{ '{n} download|{n} downloads' | t: { n: +post.download_counter } }}</p>
+                        }
+                    </div>
+                    <section class="pp-poster-col" [attr.aria-label]="'Poster' | t">
+                        <div class="pp-frame">
+                            <img [src]="previewUrl($any(post).id)" [alt]="post.title" fetchpriority="high" class="pp-poster pp-thumb"
+                                [attr.width]="post.w || null" [attr.height]="post.h || null">
+                            <div class="pp-wait" role="status">
+                                <span>{{ 'The poster is getting ready…' | t }}</span>
+                                <ng-container [ngTemplateOutlet]="slowNote"></ng-container>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            } @else {
+                <div class="pp-message" role="status">
+                    <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
+                    <p>{{ 'The poster is getting ready…' | t }}</p>
+                    <ng-container [ngTemplateOutlet]="slowNote"></ng-container>
+                </div>
+            }
         }
 
         <ng-template #slowNote>
@@ -93,7 +118,7 @@
                         @if (showThumbnail && thumbnailUrl) {
                             <img #thumb [src]="thumbnailUrl" [alt]="postDetailsDefault?.title"
                                 [attr.width]="postDetails.w || null" [attr.height]="postDetails.h || null"
-                                class="pp-poster pp-thumb" [class.d-none]="!colors.length"
+                                class="pp-poster pp-thumb"
                                 (load)="onThumbLoad($event)" (error)="onThumbError($event)">
                         }
                         <svg #imageDraw class="pp-poster" role="img"
@@ -116,8 +141,7 @@
                             </div>
                         }
                         @if (!colors.length) {
-                            <div class="pp-loading" role="status">
-                                <img src="assets/images/svg/loader.svg" alt="" width="56" height="56">
+                            <div class="pp-wait" role="status">
                                 <span>{{ 'The poster is getting ready…' | t }}</span>
                                 <ng-container [ngTemplateOutlet]="slowNote"></ng-container>
                             </div>

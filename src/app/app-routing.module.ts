@@ -6,6 +6,7 @@ import { RoleGuard } from './common/guards/role.guard';
 
 const routes: Routes = [
   { path: '', redirectTo: 'latest', pathMatch: 'full' },
+  { path: 'poster', redirectTo: 'latest', pathMatch: 'full' },
   {
     path: '',
     component: LayoutComponent,
@@ -299,8 +300,15 @@ const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'latest',
-    pathMatch: 'full',
+    component: LayoutComponent,
+    data: { layout: 'empty-layout' },
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./module/not-found/not-found.component').then((m) => m.NotFoundComponent),
+        data: { title: 'Page not found | PostNew', robots: 'noindex' },
+      },
+    ],
   },
 ];
 @NgModule({

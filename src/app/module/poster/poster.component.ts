@@ -1,5 +1,6 @@
 import { currentApiUrl } from 'src/app/common/helpers/api-url.helper';
 import { isDistrictList, placeName, placesUrl } from 'src/app/common/helpers/place.helper';
+import { PAGE_STATUS } from 'src/app/common/helpers/page-status';
 import { HOME_STATE } from 'src/app/common/i18n/languages';
 import {
   AfterViewInit,
@@ -54,6 +55,7 @@ import { skip,
   switchMap,
   take,
   tap,
+  throwError,
   timeout,
 } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -101,6 +103,7 @@ const BROWSER_WAIT_MS = 45000;
 })
 export class PosterComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pageStatus = inject(PAGE_STATUS, { optional: true });
   /** The form's own subscriptions; replaced each time the form is rebuilt. */
   private formSubs = new Subscription();
   /** The poster before the visitor typed anything (JSON). */
@@ -161,6 +164,7 @@ export class PosterComponent implements OnInit, OnDestroy {
   imgModalTitle: string = '';
   isInAppBrowser: boolean = false;
   POST_DETAILS_KEY = makeStateKey<PostDetails>('postDetails');
+  private readonly PROBLEM_KEY = makeStateKey<string | null>('posterProblem');
   isBrowser: boolean;
   thumbnailUrl: string | null = null;
   public showThumbnail = false;
@@ -216,27 +220,9 @@ export class PosterComponent implements OnInit, OnDestroy {
       // 1a) kick off any default SEO (fonts, baseline tags, etc)
       await this.seoService.initSEO();
 
-      // 1b) pull in any static data from your route config
-      const data = await firstValueFrom(this.route.data);
-      this.titleService.setTitle(data['title'] || 'Poster Download');
-      this.metaService.updateTag({
-        name: 'description',
-        content:
-          data['description'] || 'Discover our web app for generating posters…',
-      });
-      this.metaService.updateTag({
-        name: 'keywords',
-        content:
-          data['keywords'] ||
-          'poster generation, campaign, festival, customization…',
-      });
-      this.metaService.updateTag({
-        name: 'robots',
-        content: data['robots'] || 'index, follow',
-      });
-      // Link previews keep the site's own title and picture until the poster is found.
+      // The route's own title and picture stay until the poster is found.
 
-      // 1c) read the :img param once
+      // 1b) read the :img param once
       const params = await firstValueFrom(this.route.paramMap);
       const id = params.get('img');
       if (id) {
@@ -245,16 +231,25 @@ export class PosterComponent implements OnInit, OnDestroy {
         } catch (err: any) {
           // Not found, or the API is stuck: send the page anyway. The browser asks again.
           console.error(`Poster ${id} not rendered on the server:`, err?.status || err?.name || err);
+          if (err?.status === 404) this.isNotFound = true;
+          // Google comes back later instead of listing an empty page.
+          else this.answer(503);
         }
-        if (this.postDetailsDefault) {
-          normalizePostTextData(this.postDetailsDefault);
+        const post = this.postDetailsDefault;
+        if (post) {
+          this.isDeleted = post.deleted;
+          this.isUnpublished = !post.published;
+        }
+        if (post && !this.problem) {
+          normalizePostTextData(post);
           // now override all SEO tags with the actual post data
           await this.changeMetadataDynamically();
           // stash for the browser to hydrate
-          this.transferState.set(
-            this.POST_DETAILS_KEY,
-            this.postDetailsDefault
-          );
+          this.transferState.set(this.POST_DETAILS_KEY, post);
+        }
+        if (this.problem) {
+          this.answer(404);
+          this.transferState.set(this.PROBLEM_KEY, this.problem);
         }
       }
 
@@ -264,17 +259,23 @@ export class PosterComponent implements OnInit, OnDestroy {
 
     // --- 2) BROWSER: reuse TransferState + RxJS load & render pipeline ---
     if (this.isBrowser) {
-      this.detectInAppBrowser();
       this.stateChanged.subscribe(() => this.newPlaces());
       const slowTimer = setTimeout(() => (this.slow = true), 12000);
       this.destroyRef.onDestroy(() => clearTimeout(slowTimer));
-      await this.seoService.initSEO();
-      // hydrate from TransferState if present
+      // hydrate from TransferState if present. The first drawing has to match the server's page:
+      // anything else would show beside it for a while.
+      const problem = this.transferState.get(this.PROBLEM_KEY, null);
+      this.transferState.remove(this.PROBLEM_KEY);
+      if (problem === 'unpublished') this.isUnpublished = true;
+      else if (problem) this.isNotFound = true;
       const saved = this.transferState.get(this.POST_DETAILS_KEY, null as any);
       if (saved) {
         this.postDetailsDefault = normalizePostTextData(saved);
         this.transferState.remove(this.POST_DETAILS_KEY);
       }
+      await new Promise((drawn) => setTimeout(drawn));
+      this.detectInAppBrowser();
+      await this.seoService.initSEO();
 
       this.route.paramMap
         .pipe(
@@ -320,6 +321,7 @@ export class PosterComponent implements OnInit, OnDestroy {
               ? 'This image is not published'
               : 'loading';
             this.isUnpublished = !post.published;
+            this.isNotFound = false;
             if (!post.deleted && post.published) {
               this.changeMetadataDynamically();
               this.setupThumbnail();
@@ -348,14 +350,32 @@ export class PosterComponent implements OnInit, OnDestroy {
 
   /** Election posters first, then the regular ones. */
   private findPost(id: string) {
-    return this.electionPostService.getPostById(id, true).pipe(catchError(() => this.PS.getPostById(id, true)));
+    return this.electionPostService.getPostById(id, true).pipe(catchError((first) =>
+      this.PS.getPostById(id, true).pipe(
+        // "Not here" only counts if the election posters answered too.
+        catchError((err) => throwError(() => (err?.status === 404 && first?.status !== 404 ? first : err)))
+      )
+    ));
+  }
+
+  private answer(code: number): void {
+    if (this.pageStatus) this.pageStatus.code = code;
+    this.metaService.updateTag({ name: 'robots', content: 'noindex' });
+  }
+
+  /** What the page shows first: the poster as it was made, before the drawing is ready. */
+  get preview(): PostDetails | null {
+    const post = this.postDetailsDefault;
+    return post && !this.postDetails && !this.problem && !post.deleted && post.published ? post : null;
+  }
+  previewUrl(id: string): string {
+    return `${this.imgUrl}${id}?quality=100`;
   }
 
   private async setupThumbnail() {
     if (!this.postDetailsDefault) return;
     // construct the URL
-    this.thumbnailUrl =
-      this.imgUrl + this.postDetailsDefault.id + '?quality=100';
+    this.thumbnailUrl = this.previewUrl(String(this.postDetailsDefault.id));
     if (this.isBrowser) {
       try {
         const known = localStorage.getItem(this.colorKey());
@@ -402,14 +422,12 @@ export class PosterComponent implements OnInit, OnDestroy {
     this.metaService.updateTag({ property: 'og:title', content: title });
     this.metaService.updateTag({ property: 'og:description', content: info });
     this.metaService.updateTag({ property: 'og:image', content: imageUrl });
-    this.metaService.updateTag({ property: 'og:url', content: postUrl });
     this.metaService.updateTag({ property: 'og:type', content: 'website' });
     // The site's own share picture has a fixed size; posters come in many.
     this.metaService.removeTag('property="og:image:width"');
     this.metaService.removeTag('property="og:image:height"');
     this.metaService.updateTag({ property: 'og:image:alt', content: title });
     this.metaService.updateTag({ property: 'og:site_name', content: siteName });
-    this.metaService.updateTag({ property: 'og:locale', content: `${this.i18n.lang()}_IN` });
 
     // Additional article-specific Open Graph tags
     this.metaService.updateTag({ property: 'article:author', content: author });
@@ -430,8 +448,8 @@ export class PosterComponent implements OnInit, OnDestroy {
       content: imageUrl,
     });
 
-    // Canonical URL (SEO best practice)
-    this.metaService.updateTag({ rel: 'canonical', href: postUrl });
+    // Its one address in this language, and in the others; also og:url and og:locale
+    this.seoService.updateCanonical(postUrl);
   }
 
   async getPostById(): Promise<void> {

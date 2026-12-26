@@ -13,6 +13,7 @@ const routes: Routes = [{
     robots: 'index, follow',
     image: 'https://www.postnew.in/assets/images/jpg/share-1.jpg',
     canonical: 'https://www.postnew.in/latest',
+    paged: true,
   }
 }, {
   path: 'candidate-showcase/:id',

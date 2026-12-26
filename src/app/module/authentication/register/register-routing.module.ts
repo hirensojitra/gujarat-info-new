@@ -9,7 +9,7 @@ const routes: Routes = [{
     title: 'Create an account | PostNew',
     description: 'Sign in to PostNew or create an account.',
     keywords: 'PostNew, login, register, portal',
-    robots: 'index, follow',
+    robots: 'noindex',
     image: 'https://www.postnew.in/assets/images/jpg/share-1.jpg'
   }
 }];

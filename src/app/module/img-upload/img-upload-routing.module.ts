@@ -9,7 +9,7 @@ const routes: Routes = [
     data: {
       title: 'Mobile back cover | PostNew',
       description: 'Put your photo on a mobile back cover and download the design.',
-      robots: 'index, follow',
+      robots: 'noindex',
       'og:image': 'https://api.postnew.in/api/v1/img/uploads/wLmyK?quality=10',
       'og:image:alt': 'PostNew Logo',
       'og:image:type': 'image/svg+xml',
