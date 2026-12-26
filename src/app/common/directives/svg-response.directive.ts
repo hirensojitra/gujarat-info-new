@@ -559,7 +559,7 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
     if (this.el.nativeElement && d.text) {
       const svg = this.el.nativeElement;
       const t = this.renderer.createElement('text', 'http://www.w3.org/2000/svg');
-      const { x, y, fs, fw, text, type, controlName, api, lang, dependency, color, fontStyle, rotate, fontFamily, textShadow, backgroundColor, textEffects, textAnchor, alignmentBaseline, letterSpacing, lineHeight, textTransformation, originX, originY, opacity, wordSpacing, fontVariant, direction, writingMode, dx, dy, textLength, lengthAdjust, dominantBaseline, baselineShift, unicodeBidi, kerning, whiteSpace, fillOpacity, stroke, strokeWidth, strokeOpacity, fontSizeAdjust, fontStretch, visibility } = d.text;
+      const { x, y, fs, fw, text, type, controlName, api, lang, dependency, color, fontStyle, rotate, fontFamily, backgroundColor, textEffects, textAnchor, alignmentBaseline, letterSpacing, lineHeight, textTransformation, originX, originY, opacity, wordSpacing, fontVariant, direction, writingMode, dx, dy, textLength, lengthAdjust, dominantBaseline, baselineShift, unicodeBidi, kerning, whiteSpace, fillOpacity, stroke, strokeWidth, strokeOpacity, fontSizeAdjust, fontStretch, visibility } = d.text;
       let textAttributes: Record<string, string> = {
         'data-type': 'text',
         'x': x.toString(),
@@ -617,9 +617,6 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
         'line-height': d.text.lineHeight ? `${d.text.lineHeight}` : '1.5',
         'text-transform': textTransformation || 'none',
       };
-      if (d.text.textShadow.enable) {
-        textAttributes['filter'] = `drop-shadow(${textShadow.offsetX}px ${textShadow.offsetY}px ${textShadow.blur}px ${textShadow.color})` || 'none'
-      }
       textAttributes = sanitizeSvgTextAttributes(textAttributes);
       Object.entries(textAttributes).forEach(([key, value]) => {
         // 1) Skip null / undefined / empty-string values
@@ -954,6 +951,7 @@ export class SvgResponseDirective implements OnChanges, AfterViewInit {
    * belong to its layer and are removed with it.
    */
   private applyTextDecor(t: any, s: any): void {
+    if (!this.platformService.isBrowser()) return;
     const rect = applyTextDecor(t, s);
     if (rect) this.textBackgrounds.set(t, rect);
   }

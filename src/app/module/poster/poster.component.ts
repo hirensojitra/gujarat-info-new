@@ -723,7 +723,6 @@ export class PosterComponent implements OnInit, OnDestroy {
                 fontStyle,
                 rotate,
                 fontFamily,
-                textShadow,
                 backgroundColor,
                 textEffects,
                 textAnchor,
@@ -901,11 +900,6 @@ export class PosterComponent implements OnInit, OnDestroy {
                 'line-height': lineHeight ? `${lineHeight}` : '1.5',
                 'text-transform': textTransformation || 'none',
               };
-              if (textShadow.enable) {
-                textAttributes['filter'] =
-                  `drop-shadow(${textShadow.offsetX}px ${textShadow.offsetY}px ${textShadow.blur}px ${textShadow.color})` ||
-                  'none';
-              }
               textAttributes = sanitizeSvgTextAttributes(textAttributes);
               Object.entries(textAttributes).forEach(([key, value]) => {
                 // 1) Skip null / undefined / empty-string values

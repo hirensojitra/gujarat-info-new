@@ -106,7 +106,7 @@ export function applyTextRotation(t: SVGGraphicsElement, s: any): void {
 }
 
 /**
- * Text effects (gradient, outline, glow) and the background box. Only what is
+ * Text effects (gradient, outline, glow), the shadow and the background box. Only what is
  * switched on is drawn; the extra elements go just before the text (which must
  * already be in the svg) so they belong to its layer. Returns the background
  * box, if one was drawn, so the caller can keep it fitted while dragging.
@@ -128,6 +128,11 @@ export function applyTextDecor(t: SVGTextElement, s: any): SVGRectElement | null
       parent.insertBefore(defs, t);
     }
     defs.appendChild(el);
+  };
+  const merge = (inputs: string[], attrs: Record<string, string>) => {
+    const el = make('feMerge', attrs);
+    inputs.forEach((n) => el.appendChild(make('feMergeNode', { in: n })));
+    return el;
   };
   const uid = () => `pt-${Math.random().toString(36).slice(2, 8)}${(decorSeq++).toString(36)}`;
 
@@ -157,20 +162,35 @@ export function applyTextDecor(t: SVGTextElement, s: any): SVGRectElement | null
     }
   }
 
-  if (on('glow')) {
-    const gl = fx.glow;
-    const blur = Number(gl.blur) > 0 ? Number(gl.blur) : 6;
+  const shadow = s?.textShadow?.enable ? s.textShadow : null;
+  if (on('glow') || shadow) {
+    // One SVG filter for both. Safari ignores CSS drop-shadow() on SVG text, and lists of filters.
     const id = uid();
-    const f = make('filter', { id, x: '-50%', y: '-50%', width: '200%', height: '200%' });
-    f.appendChild(make('feGaussianBlur', { in: 'SourceAlpha', stdDeviation: blur, result: 'blur' }));
-    f.appendChild(make('feFlood', { 'flood-color': gl.color || '#ffffff' }));
-    f.appendChild(make('feComposite', { in2: 'blur', operator: 'in', result: 'glow' }));
-    const merge = make('feMerge', {});
-    ['glow', 'glow', 'SourceGraphic'].forEach((n) => merge.appendChild(make('feMergeNode', { in: n })));
-    f.appendChild(merge);
+    const glowBlur = Number(fx?.glow?.blur) > 0 ? Number(fx.glow.blur) : 6;
+    const dx = Number(shadow?.offsetX) || 0;
+    const dy = Number(shadow?.offsetY) || 0;
+    const blur = Math.max(0, Number(shadow?.blur) || 0);
+    const margin = shadow ? shadowMargin(t, Number(s.fs) || 40, dx, dy, blur, on('glow') ? glowBlur : 0) : 50;
+    const f = make('filter', { id, x: `-${margin}%`, y: `-${margin}%`, width: `${100 + margin * 2}%`, height: `${100 + margin * 2}%` });
+    if (on('glow')) {
+      f.appendChild(make('feGaussianBlur', { in: 'SourceAlpha', stdDeviation: glowBlur, result: 'blur' }));
+      f.appendChild(make('feFlood', { 'flood-color': fx.glow.color || '#ffffff' }));
+      f.appendChild(make('feComposite', { in2: 'blur', operator: 'in', result: 'glow' }));
+      f.appendChild(merge(['glow', 'glow', 'SourceGraphic'], { result: 'text' }));
+    }
+    if (shadow) {
+      // Mixed as Chrome mixes drop-shadow(): plain colours, but the glow's own way after a glow.
+      const mix: Record<string, string> = on('glow') ? {} : { 'color-interpolation-filters': 'sRGB' };
+      const from = on('glow') ? 'text' : 'SourceGraphic';
+      f.appendChild(make('feOffset', { ...mix, in: from, dx, dy, result: 'moved' }));
+      // Some browsers draw nothing for a blur of 0, so it is left out then.
+      if (blur > 0) f.appendChild(make('feGaussianBlur', { ...mix, in: 'moved', stdDeviation: blur, result: 'moved' }));
+      f.appendChild(make('feFlood', { ...mix, 'flood-color': shadow.color || '#000000', result: 'colour' }));
+      f.appendChild(make('feComposite', { ...mix, in: 'colour', in2: 'moved', operator: 'in', result: 'shadow' }));
+      f.appendChild(merge(['shadow', from], mix));
+    }
     addDef(f);
-    const shadow = t.getAttribute('filter');
-    t.setAttribute('filter', shadow ? `url(#${id}) ${shadow}` : `url(#${id})`);
+    t.setAttribute('filter', `url(#${id})`);
   }
 
   if (s?.bgEnable) {
@@ -180,6 +200,21 @@ export function applyTextDecor(t: SVGTextElement, s: any): SVGRectElement | null
     return rect;
   }
   return null;
+}
+
+/** Room around the text for its shadow, in % of the text's own size. Kept small: a phone blurs a big area badly. */
+function shadowMargin(t: SVGTextElement, fs: number, dx: number, dy: number, blur: number, glow: number): number {
+  let side = fs;
+  try {
+    const b = t.getBBox();
+    // The text may still change (typing, or its font arriving), so never count on more than its font size.
+    side = Math.min(fs, b.width || fs, b.height || fs);
+  } catch {
+    /* use the font size */
+  }
+  const stroke = parseFloat(t.getAttribute('stroke-width') || '') || 0;
+  const reach = Math.max(Math.abs(dx), Math.abs(dy)) + (blur + glow) * 3 + stroke;
+  return Math.max(10, Math.ceil((reach / Math.max(side, 1)) * 100));
 }
 
 /** Fit a text's background box around it (also while it is dragged). */
@@ -211,5 +246,5 @@ export function syncTextBackground(rect: SVGRectElement, t: SVGTextElement, s: a
 /** True when a text layer uses anything this helper draws. */
 export function usesTextDecor(s: any): boolean {
   const fx = s?.textEffects;
-  return !!s?.bgEnable || (!!fx?.enable && ['gradient', 'outline', 'glow'].some((k) => !!fx?.[k]?.enable));
+  return !!s?.bgEnable || !!s?.textShadow?.enable || (!!fx?.enable && ['gradient', 'outline', 'glow'].some((k) => !!fx?.[k]?.enable));
 }
