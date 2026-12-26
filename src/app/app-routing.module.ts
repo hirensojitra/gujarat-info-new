@@ -19,13 +19,6 @@ const routes: Routes = [
         loadChildren: () => import('./module/latest/latest.module').then((m) => m.LatestModule),
       },
       {
-        path: 'fabric-canvas',
-        loadChildren: () =>
-          import('./module/fabric-canvas/fabric-canvas.module').then(
-            (m) => m.FabricCanvasModule
-          ),
-      },
-      {
         path: 'home',
         canActivate: [AuthGuard],
         children: [
@@ -33,18 +26,6 @@ const routes: Routes = [
             path: '',
             loadChildren: () =>
               import('./module/home/home.module').then((m) => m.HomeModule),
-          },
-        ],
-      },
-      {
-        path: 'shape-manager',
-        children: [
-          {
-            path: '',
-            loadChildren: () =>
-              import('./module/shape-manager/shape-manager.module').then(
-                (m) => m.ShapeManagerModule
-              ),
           },
         ],
       },
@@ -230,19 +211,6 @@ const routes: Routes = [
         ],
       },
       {
-        path: 'file-manager',
-        canActivate: [AuthGuard],
-        children: [
-          {
-            path: '',
-            loadChildren: () =>
-              import('./module/file-manager/file-manager.module').then(
-                (m) => m.FileManagerModule
-              ),
-          },
-        ],
-      },
-      {
         path: 'view',
         children: [
           {
@@ -265,6 +233,8 @@ const routes: Routes = [
       },
       // The older Images page was retired: the Image Manager does the same, with sharing.
       { path: 'img', redirectTo: '/settings/image-manager', pathMatch: 'full' },
+      // The older File Manager showed the same folders and pictures.
+      { path: 'file-manager', redirectTo: '/settings/image-manager' },
       {
         path: 'user-img',
         canActivate: [AuthGuard],

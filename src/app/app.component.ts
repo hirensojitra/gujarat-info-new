@@ -42,20 +42,13 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this.router.events.pipe(takeUntil(this.destroy$)).subscribe((event) => {
       if (event instanceof NavigationStart) {
-        const url = event.url;
-        const isFileManagerSubRoute = url.startsWith('/file-manager/folders/') || url.startsWith('/file-manager/details/');
-
-        if (!isFileManagerSubRoute) {
-          this.loaderService.startNavigation();
-        }
+        this.loaderService.startNavigation();
       } else if (
         event instanceof NavigationEnd ||
         event instanceof NavigationError ||
         // e.g. "Leave without saving?" answered with Cancel, or a guard redirect
         event instanceof NavigationCancel
       ) {
-        // Always end it: a page change that redirects into a file-manager page
-        // must not leave the loader on.
         this.loaderService.endNavigation();
       }
       this.cdr.detectChanges();
